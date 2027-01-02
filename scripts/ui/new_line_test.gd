@@ -49,8 +49,7 @@ func _run() -> void:
 	_time = _game.get_node("TimeSystem")
 	_squad.technique_launched.connect(func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: _launched.append([slot, technique, origin, a, b]))
 	await _frames(5)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(10)
 	_check(_squad.monsters.size() == 3 and _squad.monsters[SELF] == _line, "%s è in squadra" % _line.display_name, _squad.monsters.map(func(data: MonsterData) -> String: return data.display_name))
 	_game.get_node("RunSystem").process_mode = Node.PROCESS_MODE_DISABLED
@@ -86,7 +85,7 @@ func _run() -> void:
 # --- I dati ---
 
 func _test_dati() -> void:
-	_check(ROSTER.monsters.has(_line) and _line.elements().size() == 2, "è nel roster, con due elementi", _line.elements().size())
+	_check(ROSTER.monsters.has(_line) and _line.elements().size() == _element_count(), "è nel roster, con %d element%s" % [_element_count(), "o" if _element_count() == 1 else "i"], _line.elements().size())
 	var kinds: Array = _horde.enemy_types.filter(func(kind: EnemyData) -> bool: return kind.monster == _line)
 	_check(kinds.size() == 3 and kinds.filter(func(kind: EnemyData) -> bool: return kind.elite).size() == 1, "sta nella folla nei primi due stadi, e il terzo è un élite", kinds.size())
 	for stage: StageData in _line.stages:
@@ -103,6 +102,11 @@ func _test_dati() -> void:
 ## Quasi tutte le linee nuove hanno una riserva; chi non ce l'ha lo dice qui.
 func _has_gauge() -> bool:
 	return true
+
+
+## Quanti elementi ha: quasi tutte le linee nuove ne hanno due.
+func _element_count() -> int:
+	return 2
 
 
 ## Un attacco base della linea in prova, da sé.
@@ -183,3 +187,13 @@ func _fresh_growth() -> EvolutionSystem:
 # Lascia sul nemico i il segno di un elemento, come farebbe un compagno.
 func _leave_mark(i: int, element: String) -> void:
 	_horde._mark_from(i, _horde._type_index[load("res://data/types/%s.tres" % element)], AttackInfo.new())
+
+
+# La riserva piena o vuota non cambia l'attacco base: per questa linea weight_damage dice quanto fa altro.
+func _weightless() -> void:
+	var before: float = _squad._gauges.value(SELF)
+	_squad._gauges._values[SELF] = 0.0
+	var empty: float = _squad._base_damage(SELF)
+	_squad._gauges._values[SELF] = _squad._gauges.usual(SELF)
+	_check(is_equal_approx(empty, _squad._base_damage(SELF)), "con la riserva piena l'attacco base resta quello", [empty, _squad._base_damage(SELF)])
+	_squad._gauges._values[SELF] = before

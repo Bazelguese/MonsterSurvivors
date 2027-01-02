@@ -7702,6 +7702,63 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - **Verificato**: 436 prove, poi rifatte quelle toccate dalle correzioni. Restano rosse le stesse del sesto gruppo, che lo erano già.
 - Da fare: la scheda dei frutti per i sedici mostri degli ultimi quattro gruppi; il giudizio di Davide giocando sui gruppi dal secondo al settimo.
 
+## 2026-12-30 — L'ottavo gruppo: la proposta da leggere
+
+- I 28 mostri del piano sono finiti, ma nel progetto ce ne sono **altri 18 disegnati e con le ossa che nel gioco non ci sono** (grillo, canocchia, casuario, diavolo spinoso e le 14 linee dalla 41 in poi, `docs/PIANO_SCHELETRI.md`). Davide: "Sì fallo" alla pagina dei primi quattro.
+- Scritta la proposta (wiki, pagina "L'ottavo gruppo"; copia in `docs/nuovo_sistema/gli_altri_mostri.md`): meccanica, attacco base, due firme e tre passive a testa, valori, evoluzioni, mosse che imparano, nomi. **È tutto da decidere, niente è nel gioco.**
+- Aperto: il suo giudizio; poi le schede complete delle otto firme e la costruzione.
+
+## 2026-12-30 — L'ottavo gruppo di mostri è nel gioco (da giudicare giocando)
+
+- Grillo lottatore (Zompino, Tenagrillo, Cantabrace), canocchia (Gancetto, Guantonda, Pavonda), casuario (Raspino, Calciosauro, Elmosauro) e diavolo spinoso (Spinotto, Fiorfinto, Saguardo). Davide: "Sì poi fai i prossimi, se ti serve usa dei sub agenti": da qui i gruppi si fanno di fila, ognuno con la sua pagina nella wiki. **I mostri sono 40, le mosse 185.**
+- Pezzi nuovi: il rivale e la folla che resta a guardare, le bolle che prendono il colore dei compagni, i sassi che restano sul campo e si calciano di nuovo, la testa finta che prende i morsi al posto del domatore. Ognuno col suo segno a schermo (`BoutView`).
+- **Nel duello di prova** (tasto B dal titolo, in Modalità) il tasto M arriva alla squadra dei quattro.
+- Scelte di Claude nel duello: Bluff una volta per duello; con Te la lascio qui servono almeno 2 morsi; Assist vale per la prima mossa di un compagno dopo la sua, in quel giro; Lo senti nelle ossa una volta per giro; la testa finta non vale contro l'attacco speciale; Burst Your Bubble non preparata è un colpo solo e non spende bolle.
+- Equilibrio misurato, in `docs/DESIGN.md`. **Da guardare:** con quattro mostri il 38% dei duelli si vince senza intervenire mai, per la testa finta.
+- Da fare: la scheda dei frutti per i venti mostri degli ultimi cinque gruppi; il giudizio di Davide giocando sui gruppi dal secondo all'ottavo.
+
+## 2027-01-01 — "Con chi parti?": scelto lo schedario, bozza filmata
+Davide ha scelto il bozzetto **A**. Rifatto sui 40 mostri di adesso (erano 20): una fila per elemento; Tab accende chi ha più di una statistica invece di rimescolare la fila; la mossa guardata dice cosa fa; la classe ("Come combatti?") è in fondo alla stessa via, nella sartoria, così da lì si apre il guardaroba senza stacchi. Progetto in `docs/superpowers/specs/2027-01-01-con-chi-parti-schedario-design.md`, foto `A2_*` e sorgenti in `docs/bozze/interfaccia/26_scelta_tecnica/`.
+Nel gioco non è cambiato niente. Aperto: il suo ok per costruirla; B (confronto) e C (strada) restano fuori finché non li chiede; il patto con lo strappo aspetta ancora il suo sì.
+
+## 2026-12-29 — Tre bozzetti per "Con chi parti?", più tecnici (da scegliere)
+Davide, vista la prima schermata com'è oggi: "servirebbe un menù diverso rispetto alla scelta nell'habitat, qualcosa di più tecnico". Tre modi, coi dati veri del gioco e dietro i posti dell'hub, in `docs/bozze/interfaccia/26_scelta_tecnica/`: **A, lo schedario** (bottega con la zampa: i venti mostri insieme, il mostro in mezzo al grafico delle sue dieci statistiche, mosse in tabella); **B, fianco a fianco** (i bagni: due mostri e chi vince in ogni statistica); **C, la strada** (i tre stadi in scala col domatore, e a che livello impara cosa). Consiglio di Claude: A come schermata, B e C aperti da lì.
+Nel gioco non è cambiato niente. Aperto: quale sceglie; dove va la classe; il patto con lo strappo aspetta ancora il suo sì.
+
+## 2027-01-01 — "Con chi parti?": lo schedario è nel gioco
+"Sì, costruiscila" (Davide). La prima schermata è lo schedario, in brughiera, Bosco, arena, canyon e prova da soli: tutto di un mostro in una pagina sola, poi la classe nella sartoria, e il guardaroba continua la stessa ripresa. Due Invio invece di tre. Scelte di Claude: 1 e 2 sono la passiva e i numeri non scelgono più i mostri; Tab "chi ha più…"; Spazio legge le mosse. Le prove che scelgono la squadra passano da `SquadKeys`.
+Verificato: schermata 85 controlli più 9 sulla telecamera; rilanciate le prove che passano da qui (circa settanta lanci) e cinque partite automatiche corte. Trovato e **non** corretto, c'era già prima: `test_zones_checks -- --only=giant --class=2` sbaglia "feriti anche i mostri nell'area" (con la classe di sempre passa).
+Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera si muove nella via.
+
+## 2027-01-01 — Progetto: sei eventi nuovi per la brughiera e undici ritoccati (da approvare)
+
+- Davide: "Vorrei aggiungessi altri eventi e migliorarsi gli attuali", poi "Attinenti a solo la brughiera". Scritto il progetto in `docs/superpowers/specs/2027-01-01-eventi-brughiera-design.md`, passi V1-V6. Nel gioco non c'è ancora niente.
+- Aperto: il suo sì; se il boss può farsi vedere prima della seconda roccaforte; se i ritocchi valgono anche nel Bosco. La pagina web degli eventi si rifà alla fine (V6).
+
+## 2027-01-01 — Eventi della brughiera, passo V1: orari e sei ritocchi (da giudicare giocando)
+
+- Davide: "Approvo, comincia dai ritocchi". Fatti: ogni atto comincia fino a un minuto prima o dopo; il temporale segue il domatore e si ferma sulla roccaforte a cui lui è vicino; il filone risale ogni dieci caduti insieme; i colpi dei luoghi fanno il triplo al guardiano che insegue; i pestoni del Colosso schiacciano anche i suoi; la luna rossa ha tre premi (200, 500, 900 battuti) e dopo il secondo manda élite; nella guerra fra corrotti si sceglie chi perde.
+- Visto nelle foto e corretto: le due parti della guerra erano tutte viola uguali, ora sopra ognuna c'è scritto "con te" o "da battere", anche nel Focus (`ZonesWarSigns`).
+- Visto nelle partite automatiche e corretto: coi primi numeri (100, 200, 300) i tre premi della luna arrivavano in 14 secondi.
+- I ritocchi valgono anche nel Bosco. Prove degli eventi aggiornate (gruppi `events*` di `test_zones_checks`).
+- Da fare: il giudizio di Davide, poi V2.
+
+## 2027-01-02 — "Con chi parti?": i puntini dietro ai mostri
+
+- Giudizio di Davide sullo schedario: "Mi piace, i puntini devono stare dietro i mostri e non avanti". Fatto: i puntini agli angoli del disegno delle statistiche stanno col disegno, sotto al mostro (`first_figure.gd`).
+- Aperto: gli fps dello schedario sul suo PC.
+
+## 2027-01-01 — Eventi della brughiera, passo V2: cinque ritocchi e le scene corte (da giudicare giocando)
+
+- Davide: "Unisci la PR 259 e fai il V2". Fatti: il raduno dorme (a piedi lo sorprendi, in sella lo svegli); il viandante può dire un segreto sulla tana invece di scambiare, e riporta un cimelio rubato; un ladro ha il cimelio in bocca e si vede; i primi venti dell'assalto hanno lo scudo; la creatura rara lascia le impronte.
+- Scene corte (due o tre secondi, Invio salta) per Colosso, guerra, schieramento, carica e luna rossa; si spengono da Opzioni, "Scene degli eventi".
+- Scelte di Claude: senza cimeli il viandante cura e dice anche il segreto; un colpo dato proprio sopra uno scudo passa intero; il viandante che riporta il cimelio non conta come evento dell'atto.
+- Visto nelle foto e corretto: guerra e schieramento partivano a campo ancora vuoto (ora la scena aspetta la folla), il nome copriva il domatore, gli scudi erano dello stesso viola dei nemici e coprivano gli occhi, il cimelio in bocca non si notava (ora ha una luce sopra).
+- L'orda senza questi eventi fa gli stessi conti di prima (8 impronte su 8 uguali al ramo principale).
+- `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
+- Da fare: il giudizio di Davide su V1 e V2, poi V3.
+- Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
 ## 2026-12-30 — Il trailer introduttivo, seconda stesura
 
 - Chiesto da Davide: più meccaniche, mosse, passive, mostri e varietà, un po' più svelto, senza ripetizioni. 2 minuti e 59, 142 inquadrature (prima 83), tutte diverse.

@@ -64,8 +64,9 @@ func _ready() -> void:
 	_done.position = Vector2(KEYS_AT.x - _done.size.x, KEYS_AT.y)
 
 
-## Si apre con quello che indossa adesso, sopra gli abiti di questa classe.
-func open(look: TamerLook, tamer_class: ClassData) -> void:
+## Si apre con quello che indossa adesso, sopra gli abiti di questa classe. from = da dove guardava la telecamera di
+## prima, se era già nella sartoria: la ripresa continua da lì.
+func open(look: TamerLook, tamer_class: ClassData, from: LakeShot = null) -> void:
 	_look = look.copy()
 	_class = tamer_class
 	_tried = null
@@ -74,7 +75,7 @@ func open(look: TamerLook, tamer_class: ClassData) -> void:
 	visible = true
 	_choices = choices_of(_row)
 	_find_cursor()
-	_stage.open(_row)
+	_stage.open(_row, from)
 	_board.wait_for(_stage.words_after())
 	_refresh(true)
 

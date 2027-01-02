@@ -22,6 +22,8 @@ class Show:
 	var total: float = 1.0
 	var count: int = 0
 	var goal: int = 0
+	## La luna rossa: quanti premi sono già arrivati.
+	var step: int = 0
 	var size: int = 0
 	var reward: String = ""
 	## Il tempo è fermo (la caccia, dentro casa sua).
@@ -34,13 +36,32 @@ class Show:
 	var life: float = 1.0
 	## L'ultimo schieramento: il guardiano di questa roccaforte è già uscito.
 	var fighting: bool = false
-	## Quanti ne erano già caduti quando hanno cominciato: quelli non li fanno arrabbiare.
-	var before: int = 0
 	## La guerra fra corrotti: le due roccaforti, quanti ne restano fuori casa (fighting: si
 	## combattono ancora), e quanto è vicino il domatore.
 	var rivals: Vector2i = Vector2i(-1, -1)
 	var fielded: Vector2i = Vector2i.ZERO
+	## La guerra: quanti ne ha battuti la squadra di ognuna (before: prima che cominciassero, e non
+	## conta), quanti erano in tutto, quella che il domatore ha scelto di battere (0 o 1, -1 = nessuna).
+	var fallen: Vector2i = Vector2i.ZERO
+	var before: Vector2i = Vector2i.ZERO
+	var wholes: Vector2i = Vector2i.ZERO
+	var picked: int = -1
+	## Il temporale: la roccaforte è abbastanza vicina da fermare le nuvole. La guerra: lo si vede.
 	var close: bool = false
+	## Il raduno dorme ancora.
+	var resting: bool = false
+	## I ladri: quante volte il cimelio è caduto di bocca. Il viandante: il cimelio rubato che riporta.
+	var passes: int = 0
+	var gift: RelicData
+	## La creatura rara: è già passata dal punto d'incontro; la si vede; le impronte bastano.
+	var passed: bool = false
+	var seen: bool = false
+	var guided: bool = false
+	## Dove portano freccia, colonna e segni, se non è dov'è l'evento (INF = lì).
+	var sign: Vector2 = Vector2.INF
+
+	func spot() -> Vector2:
+		return sign if sign.is_finite() else at
 
 
 signal told(what: String, more: String, color: Color)
@@ -79,12 +100,19 @@ signal squad_healed
 signal levels_shared(levels: float)
 ## I ladri: si prendono un cimelio; battuti, torna indietro con un'altra scelta.
 signal theft_wanted
+## Uno di loro ha questo cimelio in bocca (null = non più).
+signal loot_carried(relic: RelicData)
+## Il viandante: dice un segreto della tana; ridà il cimelio che avevano preso i ladri.
+signal secret_wanted
+signal relic_brought
 signal loot_won
 ## La luna rossa: per eserciti, orda e disegno; per quanto si moltiplicano esperienza e carica;
 ## il duello comincerà con l'All-Out pieno.
 signal moon_changed(active: bool)
 signal gain_scaled(factor: float)
 signal all_out_gifted
+## La luna rossa, dopo il secondo premio: arriva un élite.
+signal elite_wanted(kind: EnemyData)
 ## Il temporale: le nuvole corrono lì e ci arrivano in tanti secondi; riprendono la loro strada.
 signal storm_called(at: Vector2, seconds: float)
 signal storm_released
@@ -95,7 +123,8 @@ signal muster_changed(active: bool)
 ## La guerra fra corrotti: questi due escono, e in tanti secondi sono qui; si combattono da tanto
 ## (0-1); smettono; è finita (winner: chi si prende i superstiti di loser; -1 = nessuno).
 signal war_called(rivals: Vector2i, at: Vector2, seconds: float)
-signal war_worn(share: float)
+signal war_worn(shares: Vector2)
+signal war_picked(side: int)
 signal war_broken
 signal war_ended(won: bool, winner: int, loser: int)
 ## La camera si allontana di tante volte, per guardarla.
@@ -139,13 +168,11 @@ const ROAD_END: float = 3.0
 const MARCH_TRIES: int = 48
 const MARCH_ASIDE: float = 8.0
 ## Il posto della guerra: quanto alla larga dai luoghi, quanti se ne provano e ogni quanto; quanto
-## pesa la distanza fra le due roccaforti rispetto a quella dal domatore; e quanto più in là di
-## dove vedrebbero il domatore gli si dice di stare.
+## pesa la distanza fra le due roccaforti rispetto a quella dal domatore.
 const WAR_CLEAR: float = 26.0
 const WAR_TRIES: int = 31
 const WAR_STEP: float = 6.0
 const WAR_APART: float = 0.5
-const WAR_CLOSE: float = 5.0
 ## Come arriva chi stringe il patto già cresciuto, per stadio.
 const GROWN: Dictionary[int, String] = {1: "dal raduno", 2: "patto col Colosso"}
 
@@ -185,6 +212,21 @@ var _defeated_from: int = 0
 # La creatura rara o il Colosso sono nell'orda (se no li porta avanti qui).
 var _walker_seen: bool = false
 var _wide: bool = false
+# Il filone: chi è appena caduto (fra quanto non conta più, quanti). La guerra: a che punto si era
+# quando il domatore ha scelto. La luna: fra quanto arriva il prossimo élite. I cartelli già detti.
+var _gush: Array[Vector2] = []
+var _worn_at: float = 0.0
+var _elite_left: float = 0.0
+var _hinted: bool = false
+# Il cimelio che i ladri si sono portati via, fra quanto il viandante lo riporta, e se sta venendo per
+# quello. La roccaforte in cui è finito l'ultimo raduno lasciato andare (-1 = nessuna). Dove passa la
+# creatura rara, e dov'è già passata.
+var _owed: RelicData
+var _owed_left: float = 0.0
+var _gift: RelicData
+var _joined: int = -1
+var _cross: Vector2 = Vector2.ZERO
+var _steps: PackedVector2Array = PackedVector2Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -217,6 +259,7 @@ func _process(delta: float) -> void:
 	match _phase:
 		Phase.IDLE:
 			_consider(sim_delta)
+			_owe(sim_delta)
 		Phase.CALLING:
 			_show.left -= sim_delta
 			_run_call()
@@ -287,6 +330,11 @@ func on_guardian_settled(index: int) -> void:
 
 func on_stronghold_freed(index: int) -> void:
 	_freed[index] = true
+	# Il cimelio rubato è già tornato da solo: il viandante non ha più niente da ridare.
+	_owed = null
+	if _phase != Phase.IDLE and _show.gift != null:
+		_halt()
+		return
 	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.MUSTER:
 		_show.count += 1
 
@@ -309,7 +357,10 @@ func on_host_beaten(total: int) -> void:
 		return
 	var before: int = _show.count
 	_show.count = total
+	if _show.event.kind == ZonesEventData.Kind.GUSHER and _phase == Phase.RUNNING:
+		_raise_gusher(total - before)
 	if _show.event.kind == ZonesEventData.Kind.RALLY and total >= _show.goal:
+		_show.resting = false
 		captive_wanted.emit(_show.event.line)
 		_finish(true)
 	elif _show.event.kind == ZonesEventData.Kind.CHARGE and _phase == Phase.RUNNING:
@@ -327,9 +378,10 @@ func on_warriors_changed(left: Vector2i) -> void:
 	_show.fielded = left
 
 
-func on_warriors_beaten(total: int) -> void:
+func on_warriors_beaten(fallen: Vector2i) -> void:
 	if _show != null and _show.event.kind == ZonesEventData.Kind.WAR:
-		_show.count = total
+		_show.fallen = fallen
+		_show.count = fallen.x + fallen.y
 
 
 ## Dall'orda: tutti i battuti. La luna rossa li conta ovunque.
@@ -337,11 +389,11 @@ func on_enemies_defeated(total: int) -> void:
 	_defeated = total
 	if _phase != Phase.RUNNING or _show.event.kind != ZonesEventData.Kind.MOON:
 		return
-	var before: int = _show.count
 	_show.count = total - _defeated_from
-	if before < _show.goal and _show.count >= _show.goal:
-		all_out_gifted.emit()
-		told.emit("All-Out pieno per il duello!", "Esperienza doppia ancora per %d secondi" % ceili(_show.left), WON_COLOR)
+	while _show.step < config.moon_goals.size() and _show.count >= config.moon_goals[_show.step]:
+		_moon_prize(_show.step)
+		_show.step += 1
+		_show.goal = config.moon_goals[mini(_show.step, config.moon_goals.size() - 1)]
 
 
 func on_relics_changed(owned: Array[RelicData]) -> void:
@@ -362,6 +414,7 @@ func on_trade_ended(how: Trade) -> void:
 		return
 	if how == Trade.NOTHING:
 		_cure("Non ha cimeli che ti servano: vi rimette in sesto")
+		secret_wanted.emit()
 	_finish(true)
 
 
@@ -369,8 +422,37 @@ func on_trade_ended(how: Trade) -> void:
 func on_relic_stolen(relic: RelicData) -> void:
 	_stolen = relic
 	if relic != null:
-		told.emit("Ti hanno rubato %s!" % relic.display_name, "Fermali prima della tana: battine %d" % maxi(_show.goal - _show.count, 1), LOST_COLOR)
+		loot_carried.emit(relic)
+		told.emit("Ti hanno rubato %s!" % relic.display_name, "Ferma chi ce l'ha in bocca: se cade lo prende un altro", LOST_COLOR)
 		sound_wanted.emit(call_sound)
+
+
+## Dall'orda: chi aveva il cimelio è caduto; dov'è chi ce l'ha adesso.
+func on_loot_passed(times: int) -> void:
+	if _phase != Phase.RUNNING or _show.event.kind != ZonesEventData.Kind.THIEVES:
+		return
+	_show.passes = times
+	if times >= config.loot_passes:
+		_finish(true)
+	else:
+		told.emit("È caduto!", "L'ha preso un altro: ancora %d e torna a te" % (config.loot_passes - times), WON_COLOR)
+
+
+func on_bearer_moved(at: Vector2, _tall: float) -> void:
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.THIEVES:
+		_show.sign = at
+
+
+## Dall'orda: il raduno si è svegliato.
+func on_host_woken() -> void:
+	if _phase != Phase.IDLE and _show.event.kind == ZonesEventData.Kind.RALLY and _show.resting:
+		_show.resting = false
+		told.emit("Si sono svegliati!", "Mandane a terra %d" % _show.goal, _show.event.color)
+
+
+## Da ZonesWar: il raduno lasciato andare è arrivato in questa roccaforte.
+func on_host_joined(index: int) -> void:
+	_joined = index
 
 
 ## Da ZonesWar: dov'è il gruppo dell'evento; ha raggiunto il domatore; è arrivato alla tana.
@@ -422,6 +504,23 @@ func on_walker_fell(id: int) -> void:
 			choice_granted.emit(id)
 		_show.life = 0.0
 		_finish(true)
+
+
+## Dall'orda: un luogo ha colpito il guardiano che insegue; il pestone del Colosso ha preso i suoi.
+func on_hunter_struck() -> void:
+	_hint("Il luogo lo ferisce!", "Mentre ti insegue, i colpi dei luoghi gli fanno il triplo")
+
+
+func on_crushed(_count: int) -> void:
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.COLOSSUS:
+		_hint("Ha schiacciato i suoi!", "Fagli pestare dove sono di più")
+
+
+# Una volta per evento.
+func _hint(what: String, more: String) -> void:
+	if _phase == Phase.RUNNING and not _hinted:
+		_hinted = true
+		told.emit(what, more, WON_COLOR)
 
 
 ## Da ZonesGuard: il guardiano che era uscito a caccia è caduto.
@@ -521,10 +620,13 @@ func _call(event: ZonesEventData) -> void:
 	_show.size = event.size
 	_show.reward = event.reward
 	_stolen = null
+	_hinted = false
+	_gush.clear()
 	match event.kind:
 		ZonesEventData.Kind.RALLY:
 			_show.at = _rally_spot()
-			told.emit("Raduno %s" % ZonesErrands.side_of(_tamer, _show.at), "%d corrotti della stessa linea: %s" % [event.size, event.line.monster.display_name], event.color)
+			_show.resting = true
+			told.emit("Raduno %s" % ZonesErrands.side_of(_tamer, _show.at), "%d corrotti che dormono: vacci a piedi, in sella li svegli" % event.size, event.color)
 			host_called.emit(event, _show.at, _show.size)
 		ZonesEventData.Kind.HUNT:
 			_target = _hunter_home()
@@ -544,8 +646,18 @@ func _call(event: ZonesEventData) -> void:
 			host_called.emit(event, _show.at, _show.size)
 		ZonesEventData.Kind.TRADER:
 			_show.at = _roadside()
+			if _gift != null:
+				_show.gift = _gift
+				_gift = null
+				_show.reward = "Ti ridà %s" % _show.gift.display_name
+				told.emit("Torna il viandante", "Ha il cimelio che ti avevano rubato: è %s" % ZonesErrands.side_of(_tamer, _show.at), event.color)
+				_phase = Phase.CALLING
+				_show.phase = _phase
+				event_changed.emit(true)
+				sound_wanted.emit(call_sound)
+				return
 			if _relics.is_empty():
-				_show.reward = "Non hai cimeli da dare: vi cura tutti"
+				_show.reward = "Non hai cimeli da dare: vi cura, e dice un segreto"
 			told.emit("C'è un viandante %s" % ZonesErrands.side_of(_tamer, _show.at), "Se ne va fra un minuto e mezzo", event.color)
 		ZonesEventData.Kind.GUSHER:
 			_show.at = _rally_spot()
@@ -559,22 +671,24 @@ func _call(event: ZonesEventData) -> void:
 			_show.at = config.strongholds[_target].center
 			_show.home = config.strongholds[_target]
 			_show.size = floori(_armies[_target] * config.assault_share)
-			told.emit("Assalto %s!" % _show.home.after("da"), "Escono in %d: arrivano da due lati fra %d secondi" % [_show.size, roundi(event.call_seconds)], event.color)
+			told.emit("Assalto %s!" % _show.home.after("da"), ("Ci sono anche quelli del raduno: in %d, fra %d secondi" if _target == _joined else "Escono in %d: arrivano da due lati fra %d secondi") % [_show.size, roundi(event.call_seconds)], event.color)
+			_joined = -1
 			host_called.emit(event, _show.at, _show.size)
 		ZonesEventData.Kind.MOON:
 			_show.at = _tamer
+			_show.goal = config.moon_goals[0]
 			told.emit("Sorge la luna rossa", "Per un minuto saranno tutti cresciuti", event.color)
 		ZonesEventData.Kind.STORM:
-			_target = _closest_standing()
-			_show.at = config.strongholds[_target].center
-			_show.home = config.strongholds[_target]
-			told.emit("Il temporale si ferma", "Le nuvole corrono %s" % _show.home.after("su"), event.color)
-			storm_called.emit(_show.at, event.call_seconds)
+			_aim_storm()
+			told.emit("Il temporale ti segue", "Portalo su una roccaforte: fra %d secondi si ferma" % roundi(event.call_seconds), event.color)
+			storm_called.emit(_tamer, event.call_seconds)
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
 			told.emit("Sale la nebbia", "Avvicinati %s: fra %d secondi non ti vedranno" % [_show.home.after("a"), roundi(event.call_seconds)], event.color)
 		ZonesEventData.Kind.RARE:
 			_draw_road()
+			_cross = _show.at
+			_steps.clear()
 			told.emit("Una creatura rara!", "%s passerà %s: tagliale la strada" % [event.line.monster.name_at(0), ZonesErrands.side_of(_tamer, _show.at)], event.color)
 		ZonesEventData.Kind.COLOSSUS:
 			_target = _closest_freed()
@@ -589,6 +703,7 @@ func _call(event: ZonesEventData) -> void:
 			if _show.rivals.x < 0:
 				return  # un guardiano non è ancora tornato a casa: niente guerra
 			_show.at = _war_spot(_show.rivals)
+			_show.wholes = Vector2i(_armies[_show.rivals.x], _armies[_show.rivals.y])
 			told.emit("Guerra fra corrotti", "%s contro %s: si scontrano %s" % [_name_of(_show.rivals.x), _name_of(_show.rivals.y), ZonesErrands.side_of(_tamer, _show.at)], event.color)
 			war_called.emit(_show.rivals, _show.at, event.call_seconds)
 	_phase = Phase.CALLING
@@ -620,6 +735,7 @@ func _run_call() -> void:
 				return
 			_begin()
 			hunt_called.emit(_target)
+			told.emit("Il guardiano è qui", "I colpi dei luoghi gli fanno il triplo: portacelo", _show.event.color)
 		ZonesEventData.Kind.GUSHER:
 			if _show.left <= 0.0 or _tamer.distance_to(_show.at) < config.gusher_opens:
 				_begin()
@@ -634,6 +750,7 @@ func _run_call() -> void:
 				_begin()
 				_show.at = _tamer
 				host_sent.emit()
+				told.emit("Davanti hanno gli scudi", "Da davanti reggono: prendili di lato, spingili o buttali giù", _show.event.color)
 				shaken.emit(config.giant_shake.x)
 				sound_wanted.emit(charge_sound)
 		ZonesEventData.Kind.MOON:
@@ -642,15 +759,16 @@ func _run_call() -> void:
 				_defeated_from = _defeated
 				moon_changed.emit(true)
 				gain_scaled.emit(config.moon_gain)
-				told.emit("LUNA ROSSA", "Battine %d in un minuto" % _show.goal, _show.event.color)
+				_elite_left = config.moon_elite_every
+				told.emit("LUNA ROSSA", "Tre premi: a %d, %d e %d battuti" % Array(config.moon_goals), _show.event.color)
 				sound_wanted.emit(charge_sound)
 				shaken.emit(config.giant_shake.x)
 		ZonesEventData.Kind.STORM:
+			_aim_storm()
+			storm_called.emit(_tamer, maxf(_show.left, 0.0))
 			if _show.left <= 0.0:
 				_begin()
-				army_thinned.emit(_target, config.storm_keeps)
-				told.emit("Fulmini %s!" % _show.home.after("su"), "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
-				shaken.emit(config.giant_shake.x)
+				_settle_storm()
 		ZonesEventData.Kind.FOG:
 			_aim_fog(_closest_holding())
 			if _show.left <= 0.0:
@@ -661,9 +779,10 @@ func _run_call() -> void:
 			if _show.left <= 0.0:
 				_begin()
 				_show.at = _show.from
+				_show.sign = _cross
 				_show.total = _show.from.distance_to(_show.to) / config.rare_speed
 				_show.left = _show.total
-				told.emit("Eccola!", "Arriva d%s: fra %d secondi è fuori dalla mappa" % [ZonesErrands.side_of(_tamer, _show.from), roundi(_show.total)], _show.event.color)
+				told.emit("Sta arrivando", "Aspettala dove passa, o segui le sue impronte: %d secondi" % roundi(_show.total), _show.event.color)
 		ZonesEventData.Kind.COLOSSUS:
 			if _show.left <= 0.0:
 				_begin()
@@ -682,13 +801,13 @@ func _run_call() -> void:
 				sound_wanted.emit(charge_sound)
 				shaken.emit(config.giant_shake.x)
 		ZonesEventData.Kind.WAR:
-			_show.close = _tamer.distance_to(_show.at) < config.war_notice + WAR_CLOSE
 			if _show.left <= 0.0:
 				_begin()
 				_show.fighting = true
-				_show.before = _show.count
-				war_worn.emit(0.0)
-				told.emit("Si scontrano!", "Più aspetti, meno ne restano. Se ti vedono smettono", _show.event.color)
+				_show.before = _show.fallen
+				_worn_at = 0.0
+				war_worn.emit(Vector2.ZERO)
+				told.emit("Si scontrano!", "Battine %d di una parte sola e aiuti l'altra. O aspetta" % config.war_anger, _show.event.color)
 				sound_wanted.emit(charge_sound)
 				shaken.emit(config.giant_shake.x)
 		_:
@@ -714,8 +833,12 @@ func _run(sim_delta: float) -> void:
 	if _show.event.kind == ZonesEventData.Kind.WAR:
 		_run_war()
 		return
-	if _show.event.kind == ZonesEventData.Kind.STORM and _inside == _target:
+	if _show.event.kind == ZonesEventData.Kind.STORM and _target >= 0 and _inside == _target:
 		_show.count = 1
+	if _show.event.kind == ZonesEventData.Kind.MOON:
+		_call_elites(sim_delta)
+	if _show.event.kind == ZonesEventData.Kind.GUSHER:
+		_forget_gush(sim_delta)
 	if _show.event.kind == ZonesEventData.Kind.FOG and _show.count == 0:
 		_aim_fog(_closest_holding())
 	if _show.event.kind == ZonesEventData.Kind.MUSTER:
@@ -726,31 +849,61 @@ func _run(sim_delta: float) -> void:
 	if _show.event.kind == ZonesEventData.Kind.ASSAULT and _tamer.distance_to(_show.at) > config.assault_leave:
 		_finish(false)
 	elif _show.left <= 0.0:
-		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and _show.count >= _show.goal)
+		# La luna: conta il premio per il duello, gli altri sono già arrivati.
+		_finish(_show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.STORM, ZonesEventData.Kind.FOG, ZonesEventData.Kind.MUSTER] and (_show.step >= 2 if _show.event.kind == ZonesEventData.Kind.MOON else _show.count >= _show.goal))
 
 
-# La guerra: si aspetta che si consumino; poi, o appena vedono il domatore, si colpisce chi resta.
+# La guerra: o si sceglie chi perde battendone un po' di una parte sola, o si aspetta che si
+# consumino e si colpisce chi resta. Colpirne tanti di tutte e due le fa smettere.
 func _run_war() -> void:
 	var far: float = _tamer.distance_to(_show.at)
-	_show.close = far < config.war_notice + WAR_CLOSE
 	if not _show.fighting:
 		if _show.count >= _show.goal:
 			_finish(true)
 		elif _show.left <= 0.0:
 			_finish(false)
 		return
-	war_worn.emit(clampf(1.0 - _show.left / _show.total, 0.0, 1.0))
-	var seen: bool = far < config.war_notice or _show.count - _show.before >= config.war_anger
-	_widen(not seen and _show.left > 0.0 and far < config.war_watch)
-	if not seen and _show.left > 0.0:
+	var gone: float = clampf(1.0 - _show.left / _show.total, 0.0, 1.0)
+	_widen(_show.left > 0.0 and far < config.war_watch and far > config.war_notice)
+	if _show.picked >= 0:
+		_run_ruin(gone)
 		return
+	war_worn.emit(Vector2(gone, gone))
+	var fallen: Vector2i = _show.fallen - _show.before
+	var least: int = mini(fallen.x, fallen.y)
+	var most: int = maxi(fallen.x, fallen.y)
+	if _show.left <= 0.0 or least >= config.war_anger:
+		_break_war(_show.left > 0.0)
+	elif most >= config.war_anger and most >= least * 2:
+		_show.picked = 0 if fallen.x > fallen.y else 1
+		_worn_at = gone
+		war_picked.emit(_show.picked)
+		told.emit("Aiuti %s" % config.strongholds[_show.rivals[1 - _show.picked]].after(""), "Combattete insieme contro %s" % config.strongholds[_show.rivals[_show.picked]].after(""), _show.event.color)
+		sound_wanted.emit(call_sound)
+
+
+# Solo chi è stato scelto perde ancora, fino a restare in pochi.
+func _run_ruin(gone: float) -> void:
+	var end: float = (1.0 - config.war_ruin) / (1.0 - config.war_keeps)
+	var ruin: float = lerpf(_worn_at, end, inverse_lerp(_worn_at, 1.0, gone) if _worn_at < 1.0 else 1.0)
+	war_worn.emit(Vector2(ruin, _worn_at) if _show.picked == 0 else Vector2(_worn_at, ruin))
+	if _show.left <= 0.0 or _armies[_show.rivals[_show.picked]] <= _ruined_army():
+		_finish(true)
+
+
+func _ruined_army() -> int:
+	return ceili(_show.wholes[_show.picked] * config.war_ruin)
+
+
+func _break_war(angry: bool) -> void:
+	_widen(false)
 	_show.fighting = false
 	war_broken.emit()
 	_show.total = config.war_after
 	_show.left = config.war_after
 	_show.goal = mini(_show.goal, _show.fielded.x + _show.fielded.y)
 	var how: String = "Restano in %d: battine %d in %d secondi" % [_show.fielded.x + _show.fielded.y, _show.goal, roundi(config.war_after)]
-	told.emit("Ti hanno visto!" if seen else "Sono allo stremo", how, _show.event.color)
+	told.emit("Ce l'hanno con te!" if angry else "Sono allo stremo", how, _show.event.color)
 	sound_wanted.emit(call_sound)
 
 
@@ -772,16 +925,129 @@ func _run_walker(sim_delta: float) -> void:
 		_show.at = _show.at.move_toward(_show.to, speed * sim_delta)
 		if _tamer.distance_to(_show.at) < config.elite_wake:
 			(rare_wanted if is_rare else colossus_wanted).emit(_show.event.line, _show.at, _show.to, _show.life)
-	if not is_rare:
+	if is_rare:
+		_aim_trail()
+	else:
+		_show.seen = _walker_seen
 		host_led.emit(_show.at)
 	_show.left = _show.at.distance_to(_show.to) / speed
 	if _show.at.distance_to(_show.to) < ROAD_END:
 		_finish(false)
 
 
+# Dove portano i segni: da vicino su di lei; prima che passi, dove passerà; poi sulle sue impronte.
+func _aim_trail() -> void:
+	if _steps.is_empty() or _steps[-1].distance_to(_show.at) >= config.rare_step * 2.0:
+		_steps.append(_show.at)
+	_show.passed = _show.passed or _show.from.distance_to(_show.at) >= _show.from.distance_to(_cross)
+	_show.seen = _walker_seen and _tamer.distance_to(_show.at) < config.rare_seen
+	_show.guided = false
+	if _show.seen:
+		_show.sign = Vector2.INF
+	elif not _show.passed:
+		_show.sign = _cross
+	else:
+		var near: Vector2 = _steps[0]
+		for step: Vector2 in _steps:
+			if _tamer.distance_squared_to(step) < _tamer.distance_squared_to(near):
+				near = step
+		_show.sign = near
+		_show.guided = _tamer.distance_to(near) < config.rare_trail
+
+
+# I ladri sono scappati col cimelio: dopo un po' il viandante lo riporta. Non conta come evento.
+func _owe(sim_delta: float) -> void:
+	if _owed == null or _phase != Phase.IDLE:
+		return
+	_owed_left -= sim_delta
+	if _owed_left > 0.0 or not _guarded.is_empty() or _busy or _choosing or _inside >= 0 or due() != null:
+		return
+	for event: ZonesEventData in config.events:
+		if event.kind == ZonesEventData.Kind.TRADER:
+			_gift = _owed
+			_owed = null
+			_call(event)
+			return
+	_owed = null
+
+
 ## Quanti livelli restano nel filone.
 func gusher_left() -> float:
-	return config.gusher_levels * clampf(_show.left / _show.total, 0.0, 1.0)
+	return config.gusher_levels * maxf(_show.left / _show.total, 0.0)
+
+
+# Tanti caduti insieme: il filone risale, e con lui il suo tempo.
+func _raise_gusher(fallen: int) -> void:
+	_gush.append(Vector2(config.gusher_together_seconds, fallen))
+	var together: int = 0
+	for some: Vector2 in _gush:
+		together += int(some.y)
+	var times: int = together / config.gusher_together
+	if times <= 0:
+		return
+	_gush.clear()
+	_gush.append(Vector2(config.gusher_together_seconds, together % config.gusher_together))
+	var per_level: float = _show.total / config.gusher_levels
+	_show.left = maxf(minf(_show.left + config.gusher_rise * per_level * times, config.gusher_most * per_level), _show.left)
+	_hint("Il filone risale!", "Ogni %d caduti insieme ne esce un po' di più" % config.gusher_together)
+
+
+func _forget_gush(sim_delta: float) -> void:
+	for n: int in range(_gush.size() - 1, -1, -1):
+		_gush[n].x -= sim_delta
+		if _gush[n].x <= 0.0:
+			_gush.remove_at(n)
+
+
+# --- La luna rossa ------------------------------------------------------------------------
+
+func _moon_prize(step: int) -> void:
+	match step:
+		0:
+			_show.left += config.moon_more
+			tamer_healed.emit(1.0)
+			squad_healed.emit()
+			told.emit("Tutti sani", "E la luna dura %d secondi in più" % roundi(config.moon_more), WON_COLOR)
+		1:
+			_show.left += config.moon_more
+			all_out_gifted.emit()
+			told.emit("All-Out pieno per il duello!", "Da adesso arrivano gli élite", WON_COLOR)
+		2:
+			levels_shared.emit(config.moon_levels)
+			told.emit("%s a tutta la squadra" % levels_text(config.moon_levels), "Hai preso tutto quello che la luna aveva", WON_COLOR)
+	_show.total = maxf(_show.total, _show.left)
+
+
+func _call_elites(sim_delta: float) -> void:
+	if _show.step < 2:
+		return
+	_elite_left -= sim_delta
+	if _elite_left <= 0.0:
+		_elite_left = config.moon_elite_every
+		elite_wanted.emit(_show.event.line)
+
+
+# --- Il temporale ---------------------------------------------------------------------------
+
+# Dove si fermerebbero le nuvole adesso: la roccaforte più vicina, se è abbastanza vicina.
+func _aim_storm() -> void:
+	_target = _closest_standing()
+	_show.home = config.strongholds[_target] if _target >= 0 else null
+	_show.at = _show.home.center if _show.home != null else _tamer
+	_show.close = _show.home != null and _show.home.depth(_tamer) < config.storm_grab
+
+
+func _settle_storm() -> void:
+	shaken.emit(config.giant_shake.x)
+	if not _show.close:
+		_target = -1
+		_show.home = null
+		_show.at = _tamer
+		told.emit("Le nuvole si fermano qui", "Sopra di te: esperienza doppia, e fulmini", _show.event.color)
+		return
+	storm_called.emit(_show.at, config.storm_settle)
+	army_thinned.emit(_target, config.storm_keeps)
+	told.emit("Fulmini %s!" % _show.home.after("su"), "Il %d%% dell'esercito in meno: entra ora, l'esperienza è doppia" % roundi((1.0 - config.storm_keeps) * 100.0), _show.event.color)
 
 
 # Il viandante a portata di mano: un patto da stringere passa prima.
@@ -794,8 +1060,12 @@ func _check_prompt() -> void:
 
 
 func _deal() -> void:
-	if _relics.is_empty():
+	if _show.gift != null:
+		relic_brought.emit()
+		_finish(true)
+	elif _relics.is_empty():
 		_cure("Non hai cimeli da dargli: vi rimette in sesto")
+		secret_wanted.emit()
 		_finish(true)
 	else:
 		trade_wanted.emit()
@@ -828,7 +1098,7 @@ func _finish(won: bool, tells: bool = true) -> void:
 			_settle_charge(won)
 		ZonesEventData.Kind.TRADER:
 			if not won:
-				told.emit("Il viandante se ne va", "Ha ripreso la strada", LOST_COLOR)
+				told.emit("Il viandante se ne va", "Ha ripreso la strada" if _show.gift == null else "Il cimelio torna con una roccaforte libera", LOST_COLOR)
 		ZonesEventData.Kind.GUSHER:
 			host_left.emit(false)
 			if won:
@@ -837,6 +1107,7 @@ func _finish(won: bool, tells: bool = true) -> void:
 			else:
 				told.emit("Il filone si è svuotato", "Non è rimasto niente", LOST_COLOR)
 		ZonesEventData.Kind.THIEVES:
+			loot_carried.emit(null)
 			host_left.emit(false)
 			_settle_theft(won)
 		ZonesEventData.Kind.ASSAULT:
@@ -878,12 +1149,21 @@ func _finish(won: bool, tells: bool = true) -> void:
 				shaken.emit(config.giant_shake.x)
 	event_shown.emit(null)
 	event_changed.emit(false)
-	event_finished.emit(event, won)
+	if _show.gift == null:
+		event_finished.emit(event, won)
 
 
 # Chi resta torna a casa. Lasciati stare, chi ne ha di più si prende gli altri.
 func _end_war(won: bool) -> void:
 	var rivals: Vector2i = _show.rivals
+	if _show.picked >= 0:
+		var ruined: int = rivals[_show.picked]
+		var helped: int = rivals[1 - _show.picked]
+		_widen(false)
+		war_broken.emit()
+		war_ended.emit(true, helped, -1)
+		told.emit("%s: un esercito a pezzi" % _name_of(ruined), "Ne restano %d. Con te ha vinto %s" % [_armies[ruined], config.strongholds[helped].after("")], WON_COLOR)
+		return
 	if won:
 		war_ended.emit(true, -1, -1)
 		told.emit("Hanno perso tutti e due!", "%s: %d. %s: %d. I guardiani sono feriti" % [_name_of(rivals.x), _armies[rivals.x], _name_of(rivals.y), _armies[rivals.y]], WON_COLOR)
@@ -907,6 +1187,8 @@ func _settle_theft(won: bool) -> void:
 		told.emit("Ladri presi!", "%s torna, e si alza un altare" % _stolen.display_name if _stolen != null else "Avevano un cimelio: si alza un altare", WON_COLOR)
 		loot_won.emit()
 	elif _stolen != null:
+		_owed = _stolen
+		_owed_left = config.trader_returns
 		told.emit("Sono arrivati alla tana", "%s resta spento finché liberi una roccaforte" % _stolen.display_name, LOST_COLOR)
 	else:
 		told.emit("I ladri rinunciano", "Non hanno preso niente", LOST_COLOR)
@@ -959,6 +1241,8 @@ func _halt() -> void:
 			_dismiss_walker()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
+		if _show.event.kind == ZonesEventData.Kind.THIEVES:
+			loot_carried.emit(null)
 		_phase = Phase.IDLE
 		_check_prompt()
 		event_shown.emit(null)
@@ -1065,9 +1349,12 @@ func _closest_standing() -> int:
 	return best
 
 
-# L'esercito più vicino che può mandarne fuori metà (-1 = nessuno): non quello di dove si è.
+# L'esercito che può mandarne fuori metà (-1 = nessuno), non quello di dove si è: quello ingrossato dal
+# raduno lasciato andare, se no il più vicino.
 func _besieger() -> int:
 	var best: int = -1
+	if _joined >= 0 and _joined != _inside and _armies[_joined] * config.assault_share >= _assault_goal():
+		return _joined
 	for k: int in _armies.size():
 		if k == _inside or _armies[k] * config.assault_share < _assault_goal():
 			continue

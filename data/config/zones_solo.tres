@@ -37,6 +37,10 @@
 [ext_resource type="Resource" path="res://data/monsters/rana.tres" id="rana"]
 [ext_resource type="Resource" path="res://data/monsters/gipeto.tres" id="gipeto"]
 [ext_resource type="Resource" path="res://data/monsters/bruco.tres" id="bruco"]
+[ext_resource type="Resource" path="res://data/monsters/grillo.tres" id="grillo"]
+[ext_resource type="Resource" path="res://data/monsters/canocchia.tres" id="canocchia"]
+[ext_resource type="Resource" path="res://data/monsters/casuario.tres" id="casuario"]
+[ext_resource type="Resource" path="res://data/monsters/diavolo.tres" id="diavolo"]
 
 [resource]
 script = ExtResource("1")
@@ -54,7 +58,7 @@ creature_clear = 22.0
 creature_near = 14.0
 creature_waits = 3600.0
 creature_leaves = 8.0
-print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl"), ExtResource("cavalluccio"), ExtResource("cervo"), ExtResource("scoiattolo"), ExtResource("clamidosauro"), ExtResource("elefante"), ExtResource("pescepalla"), ExtResource("upupa"), ExtResource("formica"), ExtResource("cuculo"), ExtResource("martin"), ExtResource("istrice"), ExtResource("lucciola"), ExtResource("ghepardo"), ExtResource("rana"), ExtResource("gipeto"), ExtResource("bruco")]
+print_lines = [ExtResource("furetto"), ExtResource("talpa"), ExtResource("tartaruga"), ExtResource("tasso"), ExtResource("lemure"), ExtResource("medusa"), ExtResource("colibri"), ExtResource("lumaca"), ExtResource("falena"), ExtResource("scarabeo"), ExtResource("barracuda"), ExtResource("sfinge"), ExtResource("squalo"), ExtResource("lombrico"), ExtResource("coniglio"), ExtResource("leone"), ExtResource("agnello"), ExtResource("scorpione"), ExtResource("pipistrello"), ExtResource("axolotl"), ExtResource("cavalluccio"), ExtResource("cervo"), ExtResource("scoiattolo"), ExtResource("clamidosauro"), ExtResource("elefante"), ExtResource("pescepalla"), ExtResource("upupa"), ExtResource("formica"), ExtResource("cuculo"), ExtResource("martin"), ExtResource("istrice"), ExtResource("lucciola"), ExtResource("ghepardo"), ExtResource("rana"), ExtResource("gipeto"), ExtResource("bruco"), ExtResource("grillo"), ExtResource("canocchia"), ExtResource("casuario"), ExtResource("diavolo")]
 print_step = 2.0
 print_sway = 3.5
 print_from = 4.0

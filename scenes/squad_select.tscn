@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="3"]
 [ext_resource type="Resource" path="res://data/tamer/gear_wardrobe.tres" id="4"]
-[ext_resource type="Script" path="res://scripts/ui/sunset_stage.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/shop_stage.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/ui/first_page.gd" id="6"]
 [ext_resource type="Resource" path="res://data/config/first_screen.tres" id="7"]
 
@@ -25,7 +25,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Stage" type="Control" parent="Screen"]
+[node name="Stage" type="TextureRect" parent="Screen"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -46,3 +46,5 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("6")
 config = ExtResource("7")
+
+[connection signal="came_in" from="Screen/Page" to="Screen/Stage" method="darken"]

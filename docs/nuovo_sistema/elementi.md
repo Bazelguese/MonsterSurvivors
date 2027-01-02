@@ -40,7 +40,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Furetto, Falena, Scarabeo, Montone, Clamidosauro, Pesce palla, Upupa, Ghepardo.
+Furetto, Falena, Scarabeo, Montone, Clamidosauro, Pesce palla, Upupa, Ghepardo, Grillo lottatore.
 
 ### Le sue mosse
 
@@ -97,7 +97,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Medusa, Barracuda, Squalo, Axolotl, Cavalluccio, Elefante d’argilla, Pesce palla, Rana che medita.
+Medusa, Barracuda, Squalo, Axolotl, Cavalluccio, Elefante d’argilla, Pesce palla, Rana che medita, Canocchia.
 
 ### Le sue mosse
 
@@ -154,7 +154,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Talpa, Sfinge, Lombrico, Montone, Scorpione, Elefante d’argilla, Formica corazzata, Gipeto.
+Talpa, Sfinge, Lombrico, Montone, Scorpione, Elefante d’argilla, Formica corazzata, Gipeto, Casuario.
 
 ### Le sue mosse
 
@@ -210,7 +210,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Lumaca, Coniglio, Leone, Cavalluccio, Cervo, Upupa, Formica corazzata, Bruco di ferro.
+Lumaca, Coniglio, Leone, Cavalluccio, Cervo, Upupa, Formica corazzata, Bruco di ferro, Diavolo spinoso.
 
 ### Le sue mosse
 

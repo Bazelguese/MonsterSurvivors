@@ -70,8 +70,7 @@ func _start_game() -> void:
 	_time = _game.get_node("TimeSystem")
 	_flying = _game.get_node_or_null("FruitShots")
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(10)
 	_game.get_node("RunSystem").process_mode = Node.PROCESS_MODE_DISABLED
 	for name: String in ["MonsterLevels", "MovesSystem", "ProgressionSystem"]:

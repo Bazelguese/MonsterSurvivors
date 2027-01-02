@@ -8,7 +8,7 @@ extends Node
 
 const SCENES: Dictionary[String, String] = {"arena": "res://scenes/main.tscn", "moor": "res://scenes/moor.tscn", "canyon": "res://scenes/tests/test_canyon_game.tscn"}
 ## Le linee che hanno la scena. Una nuova va aggiunta qui.
-const LINES: Dictionary[String, String] = {"furetto": "furetto_mascherato", "talpa": "talpa_geode", "lumaca": "lumaca_felce", "tartaruga": "tartaruga_cyborg", "medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lemure": "lemure", "tasso": "tasso_occhi", "falena": "falena", "scarabeo": "scarabeo", "barracuda": "barracuda", "sfinge": "sfinge", "squalo": "squalo", "lombrico": "lombrico", "coniglio": "coniglio", "leone": "leone", "agnello": "agnello", "scorpione": "scorpione", "pipistrello": "pipistrello", "axolotl": "axolotl", "cavalluccio": "cavalluccio", "cervo": "cervo", "scoiattolo": "scoiattolo", "clamidosauro": "clamidosauro", "elefante": "elefante", "pescepalla": "pescepalla", "upupa": "upupa", "formica": "formica", "cuculo": "cuculo", "martin": "martin", "istrice": "istrice", "lucciola": "lucciola", "ghepardo": "ghepardo", "rana": "rana", "gipeto": "gipeto", "bruco": "bruco"}
+const LINES: Dictionary[String, String] = {"furetto": "furetto_mascherato", "talpa": "talpa_geode", "lumaca": "lumaca_felce", "tartaruga": "tartaruga_cyborg", "medusa": "medusa_ciclope", "colibri": "colibri_vortice", "lemure": "lemure", "tasso": "tasso_occhi", "falena": "falena", "scarabeo": "scarabeo", "barracuda": "barracuda", "sfinge": "sfinge", "squalo": "squalo", "lombrico": "lombrico", "coniglio": "coniglio", "leone": "leone", "agnello": "agnello", "scorpione": "scorpione", "pipistrello": "pipistrello", "axolotl": "axolotl", "cavalluccio": "cavalluccio", "cervo": "cervo", "scoiattolo": "scoiattolo", "clamidosauro": "clamidosauro", "elefante": "elefante", "pescepalla": "pescepalla", "upupa": "upupa", "formica": "formica", "cuculo": "cuculo", "martin": "martin", "istrice": "istrice", "lucciola": "lucciola", "ghepardo": "ghepardo", "rana": "rana", "gipeto": "gipeto", "bruco": "bruco", "grillo": "grillo", "canocchia": "canocchia", "casuario": "casuario", "diavolo": "diavolo"}
 const STEP: float = 1.0 / 60.0
 const WHO: int = 0
 
@@ -99,8 +99,7 @@ func _open() -> void:
 	# Si disegna solo quello che serve; vuole --fixed-fps (e niente particelle del motore).
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(20)
 	var star: MonsterData = _monster(_line)
 	var there: int = _squad.monsters.find(star)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Le firme delle linee entrate dopo la falena (docs/nuovo_sistema/firme.md): scarabeo,
-barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
+barracuda, sfinge e il secondo gruppo (squalo, lombrico, coniglio, leone), il terzo (montone, scorpione, pipistrello, axolotl), il quarto (cavalluccio, cervo, scoiattolo, clamidosauro), il quinto (elefante, pesce palla, upupa, formica), il sesto (cuculo, martin pescatore, istrice, lucciola), il settimo (ghepardo, rana che medita, gipeto, bruco di ferro), l'ottavo (grillo, canocchia, casuario, diavolo spinoso). Numeri e frasi, dell'orda e del duello, si cambiano nelle tabelle qui
 sotto e si rilancia
 
     python3 tools/line_moves.py            scrive i file
@@ -175,6 +175,30 @@ MOVES = {
     "cutting_edge": ("Cutting Edge", "metal", "blaster", dict(
         damage_class=PHYSICAL, shape=NO_AIM, radius=60.0, hit_radius=0.7, damage=24.0, cooldown=18.0, picks=8, pick_count=1, butterfly_seconds=6.0, butterfly_share=0.2,
         gauge_needs=1, gauge_text="", effect="SCATTER")),
+    "ringside": ("Ringside", "fire", "opener", dict(
+        shape=CIRCLE, attack_range=11.0, radius=3.0, damage=0.0, cooldown=12.0, dash_speed=20.0, leap_height=2.4, watch_seconds=4.0, watch_most=12,
+        leaves_element_state=False, effect="LEAP_AND_BURN")),
+    "face_the_music": ("Face the Music", "fire", "snowball", dict(
+        shape=CONE, attack_range=8.0, angle_degrees=90.0, damage=16.0, cooldown=11.0, burn_damage_per_second=4.0, burn_seconds=4.0, flees_below=0.35, terror_seconds=2.5,
+        gauge_text="tutte le vittorie, senza spenderle", gauge_per_unit=True, gauge_damage_bonus=0.25, effect="DAMAGE")),
+    "punch_drunk": ("Punch-Drunk", "water", "domino", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=8.0, radius=0.8, damage=12.0, cooldown=8.0, dash_speed=24.0, leap_height=0.3, single_target=True,
+        slow_fraction=0.4, slow_seconds=4.0, plants_bubbles=3, reels_seconds=4.0, effect="LEAP_AND_BURN")),
+    "burst_your_bubble": ("Burst Your Bubble", "water", "blaster", dict(
+        shape=NO_AIM, radius=60.0, hit_radius=1.2, damage=13.0, cooldown=14.0, picks=9, pick_count=1, again_share=0.5,
+        gauge_needs=1, gauge_text="", effect="SCATTER")),
+    "break_new_ground": ("Break New Ground", "earth", "opener", dict(
+        damage_class=PHYSICAL, shape=LINE, attack_range=9.0, width=1.8, damage=0.0, cooldown=10.0, dash_speed=20.0, knockback_distance=1.6,
+        unbalance_seconds=6.0, digs_stones=3, effect="DASH")),
+    "no_stone_unturned": ("No Stone Unturned", "earth", "blaster", dict(
+        damage_class=PHYSICAL, shape=CIRCLE, attack_range=14.0, radius=1.4, damage=18.0, cooldown=12.0, again_share=0.5,
+        gauge_needs=1, gauge_text="", effect="STONES")),
+    "thorn_in_the_side": ("Thorn in the Side", "nature", "harvest", dict(
+        shape=CIRCLE, attack_range=12.0, radius=0.8, damage=0.0, cooldown=9.0, single_target=True, weaken_fraction=0.3, weaken_seconds=3.0,
+        thorn_seconds=10.0, thorn_damage=12.0, thorn_reach=5.0, effect="DAMAGE")),
+    "heads_or_tails": ("Heads or Tails", "nature", "closer", dict(
+        damage_class=PHYSICAL, shape=NO_AIM, radius=3.2, damage=20.0, cooldown=15.0, fuse_seconds=2.0, lure_radius=7.5, tired_least=1.0, tired_most=2.0, refills_to=1.0,
+        gauge_text="", effect="DAMAGE")),
 }
 
 # Nel duello: peso, ruolo, coreografia, frase intera, riga della lista, campi, condizioni,
@@ -332,6 +356,27 @@ DUEL = {
                        (DEFENDS, "Chiude il bersaglio in un bozzolo un attimo prima del colpo: −50%. +1 filo.", [("CUT", dict(amount=0.5))])),
     "cutting_edge": (HEAVY, CLOSE, "ASSAULT", "Una farfalla; preparata, una per filo, e tornano al giro dopo. Armatura rotta.",
                      "gli rompe l'armatura", dict(damage=7.5, notch_spend=ALL, notch_hits=True), [], [("RETURN", dict(turns=1, damage=4.0, count=0, per_notch=1, note="{again} al giro dopo, una volta per filo"))]),
+    "ringside": (MEDIUM, PREPARE, "LEAP", "Lo sfida: il boss brucia, e nel suo turno attacca prima il grillo, a metà danno. Se regge è una vittoria.",
+                 "brucia; il primo attacco va su di lui, −{guard}%", dict(), [], [("STATE", dict(tick_amount=1)), ("TAUNT", dict(amount=0.5))],
+                 (DEFENDS, "Prende lui il colpo, −50%. Se resta in piedi è una vittoria.", [("TAKE", dict(amount=0.5))])),
+    "face_the_music": (HEAVY, CLOSE, "SHOT", "Un'onda di fuoco. Preparata, una in più per ogni vittoria. Il boss resta a bruciare, e le vittorie restano.",
+                       "lascia la bruciatura", dict(damage=7.0, notch_spend=ALL, notch_keeps=True, notch_hits=True, notch_adds=True), [], []),
+    "punch_drunk": (LIGHT, PREPARE, "ASSAULT", "Un pugno solo. Il boss rallenta, e gli restano due bolle in più.",
+                    "rallentato; +2 bolle", dict(damage=13.0), [], [],
+                    (DEFLECTS, "Va incontro al colpo col suo: −35%. Al boss resta una bolla.",
+                     [("CUT", dict(amount=0.35)), ("NOTCHES", dict(count=1))])),
+    "burst_your_bubble": (HEAVY, CLOSE, "SKY", "Un colpo col colore di una bolla. Preparata, scoppiano tutte: un colpo l'una, ognuna col suo elemento.",
+                          "ogni bolla col suo elemento", dict(damage=8.0, notch_spend=ALL, notch_hits=True, notch_elements=True, leaves_state=False), [], []),
+    "break_new_ground": (MEDIUM, PREPARE, "ASSAULT", "Ara la terra sotto il boss, che perde l'appoggio. +2 sassi.",
+                         "sbilanciato; +2 sassi", dict(), [], [("STATE", dict(tick_amount=1)), ("SHOVE", dict())],
+                         (DEFENDS, "Alza i sassi davanti al bersaglio: −45%. +1 sasso.", [("CUT", dict(amount=0.45)), ("NOTCHES", dict(count=1))])),
+    "no_stone_unturned": (HEAVY, CLOSE, "SHOT", "Un sasso. Preparata, uno per tacca, e le spende tutte. Il boss resta sbilanciato.",
+                          "lo sbilancia", dict(damage=9.0, notch_spend=ALL, notch_hits=True), [], []),
+    "thorn_in_the_side": (LIGHT, PREPARE, "SHOT", "Gli pianta una spina: per due turni, a ogni attacco si ferisce. Resta indebolito.",
+                          "indebolito, turni del boss: {lasts}", dict(), [], [("STATE", dict(tick_amount=1)), ("TRAP", dict(damage=8.0, turns=2, always=True, one_each=True, note="{sting} a ogni suo attacco, 2 turni"))],
+                          (DEFLECTS, "La pianta mentre arriva il colpo: −30%, e 9 danni.", [("CUT", dict(amount=0.3)), ("DAMAGE", dict(amount=9.0))])),
+    "heads_or_tails": (HEAVY, CLOSE, "LEAP", "Offre la testa, poi la coda: due colpi. Preparata, il secondo cresce per ogni morso che manca. Poi tornano tutti.",
+                       "indebolito; tornano tutti i morsi", dict(damage=18.0, hits=2, later_missing=0.2), [], []),
 }
 
 

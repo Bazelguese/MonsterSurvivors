@@ -1,7 +1,7 @@
 class_name BonesView
 extends SubViewport
 ## Un mostro con le ossa in un piccolo mondo suo, di cui si usa l'immagine: per le schermate disegnate in
-## piano, come la prima (SunsetStage). Sta fermo respirando, e se glielo si chiede fa un gesto. Disegna solo
+## piano, come la prima (FirstFigure). Sta fermo respirando, e se glielo si chiede fa un gesto. Disegna solo
 ## mentre serve (hold). Il disegno intero occupa il mezzo dell'immagine: attorno c'è posto perché code e
 ## ali non finiscano tagliate.
 

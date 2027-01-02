@@ -99,6 +99,10 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("cade su tutti quelli con almeno un aculeo, ovunque: +%d%% per aculeo, x%s su chi ne ha di più; poi gli aculei spariscono" % [roundi(technique.quill_bonus * 100.0), _number(technique.quill_first)])
 		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.DAZZLED:
 			parts.append("prima gli abbagliati, poi i più vicini: %d a luce spenta, %d a luce accesa" % [technique.dark_picks, technique.pick_count])
+		TechniqueData.Effect.SCATTER when technique.picks == TechniqueData.Picks.BUBBLED:
+			parts.append("scoppiano tutte le bolle in campo, dovunque siano, ognuna col suo colore, su chi è entro %s; sullo stesso nemico dalla seconda in poi vale il %d%%" % [_number(technique.hit_radius), roundi(technique.again_share * 100.0)])
+		TechniqueData.Effect.STONES:
+			parts.append("tutti i suoi sassi corrono dove scegli e feriscono chi trovano; sullo stesso nemico dal secondo in poi vale il %d%%. Poi restano lì" % roundi(technique.again_share * 100.0))
 		TechniqueData.Effect.BALLOON:
 			parts.append("rimbalza da un nemico all'altro, entro %s: %d rimbalz%s" % [_number(technique.bounce_reach), technique.bounces, "o" if technique.bounces == 1 else "i"])
 		TechniqueData.Effect.CHASE:
@@ -122,7 +126,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			parts.append("%s chi l'ha dato%s" % [STATE_WORDS.get(technique.type.element_state, "colpisce"), " e i nemici vicini" if technique.answer_radius > 0.0 else ""])
 		TechniqueData.Effect.SHIELD when technique.helps_ally():
 			if technique.shield_share > 0.0:
-				parts.append("scudo a chi scegli: assorbe il %d%% della sua vita, per %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
+				parts.append("scudo a chi scegli: ferma il %d%% della sua vita, %s s" % [roundi(technique.shield_share * 100.0), _number(technique.duration)])
 			else:
 				parts.append("%s chi scegli per %s s" % ["niente può ferire" if technique.guard_share >= 1.0 else "toglie il %d%% del danno a" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 			if technique.shield_hits > 0:
@@ -130,7 +134,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 			if technique.break_push > 0.0:
 				parts.append("rotto, spinge via chi è vicino")
 			if technique.pays_back:
-				parts.append("poi restituisce quello che ha fermato a chi è entro %s: fino a %s danni" % [_number(technique.payback_radius), _number(technique.damage)])
+				parts.append("poi lo ridà a chi è entro %s, fino a %s danni" % [_number(technique.payback_radius), _number(technique.damage)])
 		TechniqueData.Effect.SHIELD:
 			parts.append("scudo per %s s" % _number(technique.duration))
 			if technique.guard_share < 1.0:
@@ -227,7 +231,19 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("il mostro avanza")
 	if technique.full_readies:
 		parts.append("a calma piena, una mossa pronta a testa")
-	if technique.tired_most > 0.0:
+	if technique.watch_seconds > 0.0:
+		parts.append("il più grosso diventa il suo rivale e brucia; gli altri, al più %d, fanno il cerchio e per %s s guardano senza attaccare (gli élite no)" % [technique.watch_most, _number(technique.watch_seconds)])
+	if technique.flees_below > 0.0:
+		parts.append("chi resta sotto il %d%% della vita scappa" % roundi(technique.flees_below * 100.0))
+	if technique.plants_bubbles > 0:
+		parts.append("lascia %d bolle; per %s s barcolla fra gli altri, e chi urta ne prende una (un élite rallenta e basta)" % [technique.plants_bubbles, _number(technique.reels_seconds)])
+	if technique.digs_stones > 0:
+		parts.append("sul solco restano %d sassi in fila" % technique.digs_stones)
+	if technique.thorn_seconds > 0.0:
+		parts.append("per %s s a ogni attacco si ferisce (%s) e si indebolisce; se cade, la spina passa al più grosso vicino" % [_number(technique.thorn_seconds), _number(technique.thorn_damage)])
+	if technique.lure_radius > 0.0:
+		parts.append("per %s s chi è entro %s va dal fiore, poi cala la coda: fino a x%s se la testa finta è finita. Poi torna intera" % [_number(technique.fuse_seconds), _number(technique.lure_radius), _number(technique.tired_most)])
+	elif technique.tired_most > 0.0:
 		parts.append("danno da x%s col fiato pieno a x%s da sfinito, e allora larga x%s; poi il fiato torna quasi tutto" % [_number(technique.tired_least), _number(technique.tired_most), _number(1.0 + technique.tired_area)])
 	if technique.marks_trophy:
 		parts.append("un élite che cade ancora corrotto vale due trofei")
@@ -311,7 +327,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	parts.append_array(_gauge_parts(technique))
 	if technique.spends_ardor:
 		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
-	if technique.terror_seconds > 0.0:
+	if technique.terror_seconds > 0.0 and technique.flees_below <= 0.0:
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:
 		parts.append("chi muore terrorizza i vicini")
@@ -342,7 +358,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 		parts.append("più forte con lo stadio (fino a x%s)" % _number(strongest))
 	# Fuoco e morso (passo M20): le mosse nuove e le alterazioni di Forma,
 	# Finale e Scia.
-	if technique.fuse_seconds > 0.0:
+	if technique.fuse_seconds > 0.0 and technique.lure_radius <= 0.0:
 		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
 	# Solo per chi brucia: Stuzzica lascia lo stato di chi la usa.
 	var burns: TypeData = element if element != null else technique.type
@@ -394,7 +410,7 @@ static func describe(technique: TechniqueData, element: TypeData = null, gem: Mo
 	if technique.holds_fallen:
 		parts.append("chi è a terra lì dentro ci resta finché non si richiude")
 	if technique.longer_with_element > 0.0:
-		parts.append("+%s s per ogni altra mossa del suo elemento (fino a %s)" % [_number(technique.longer_with_element), _number(technique.longer_max)])
+		parts.append("+%s s per ogni mossa del suo elemento (fino a %s)" % [_number(technique.longer_with_element), _number(technique.longer_max)])
 	if technique.state_inside_only:
 		parts.append("solo finché ci sta dentro")
 	if technique.one_per_monster:

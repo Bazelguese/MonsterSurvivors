@@ -380,8 +380,13 @@ func _shoal(monster: int) -> Vector2:
 	return at
 
 
-# Lion's Tooth vuole un dente di leone: uno finto, dove sta chi la usa.
-func _plant(move: TechniqueData, at: Vector2) -> void:
+# Lion's Tooth vuole un dente di leone, No Stone Unturned dei sassi: finti, dove sta chi la usa.
+func _plant(move: TechniqueData, at: Vector2, monster: int = 1) -> void:
+	_horde._stones.stones.clear()
+	if move.effect == TechniqueData.Effect.STONES:
+		for k: int in 3:
+			_horde._stones.dig(monster, at + Vector2(1.5 * k - 1.5, 2.0), 3)
+		return
 	if move.picks != TechniqueData.Picks.AROUND_FLOWERS or move.effect != TechniqueData.Effect.SCATTER:
 		return
 	_horde._sowing.flowers.clear()
@@ -430,16 +435,22 @@ func _check_every_move() -> void:
 		_squad._shoal._at.clear()
 		if move.seeks_shoal:
 			target = await _shoal(tried % 4)
+		if move.effect == TechniqueData.Effect.STONES:
+			_plant(move, _horde._tamer_pos, tried % 4)
 		await _line_up([[move, target]])
 		var said: Dictionary = _answer
 		await _fire(1)
+		if move.effect == TechniqueData.Effect.STONES:
+			# Come i rimbalzi di Hot Air: i sassi che arrivano a fili già spenti travolgono lo stesso.
+			for uid: int in _horde._stones.stones[0].shared:
+				_struck.get_or_add(move, {})[_horde._uid.find(uid)] = true
 		wrong.append_array(_differences([move], said))
 		tried += 1
 		if move == FROND_FAN:
 			# Pungono dopo un quarto di secondo, proprio quando la mossa si chiude.
 			var stings: Array = _combat._burns.filter(func(burn: Array) -> bool: return (burn[3] as AttackInfo).technique == _shots[0].technique)
 			_check(not stings.is_empty() and stings.all(func(burn: Array) -> bool: return not _horde._launches(_shots[0], burn[3])), "Frond Fan: i rovi legano, ma non valgono come il lancio", stings.size())
-	_check((tried == 164 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
+	_check((tried == 172 or not _only.is_empty()) and wrong.is_empty(), "le %d mosse una per una: presi quelli detti" % tried, wrong)
 
 
 # Code a caso, con gemme a caso: ogni mossa prende quelli che dice.

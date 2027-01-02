@@ -226,6 +226,11 @@ middle = Vector2(-300, 60)
 terrain = ExtResource("wood_terrain")
 middle = Vector2(-300, 60)
 
+[node name="ZonesEventScene" parent="."]
+zones = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+map_shape = ExtResource("shape")
+
 [node name="ZonesEntranceView" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
@@ -238,6 +243,18 @@ fog_span = Vector2(90, 420)
 [node name="ZonesEventView" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
+
+[node name="ZonesLootView" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesShieldView" parent="."]
+terrain = ExtResource("wood_terrain")
+fog_span = Vector2(90, 420)
+
+[node name="ZonesTrailView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+fog_span = Vector2(90, 420)
 
 [node name="ZonesObstacleView" parent="."]
 config = ExtResource("wood_zones")
@@ -342,6 +359,10 @@ config = ExtResource("wood_zones")
 map_shape = ExtResource("shape")
 
 [node name="ZonesEventHud" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesWarSigns" parent="."]
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
 

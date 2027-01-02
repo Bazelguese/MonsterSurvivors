@@ -6,6 +6,7 @@ import rig_bug
 import rig_cricket
 import rig_cricket_wrestler
 import rig_cut
+import rig_moves
 from rig_core import Part, ellipse, smooth_shape, step
 from rig_four import Four
 
@@ -141,4 +142,4 @@ HULL = {"head": [(27, 116), (24, 150), (40, 152), (70, 170), (96, 148), (101, 12
 
 def clips():
     r = Four(BONES, down=30.0, middle=(138, 176), hip=(172, 180), shoulder=(112, 178))
-    return rig_cricket_wrestler.clips(r, rig_cricket.Body(BONES, LEGS), HULL)
+    return rig_moves.softly(rig_cricket_wrestler.clips(r, rig_cricket.Body(BONES, LEGS), HULL), BONES, teme=0.55)

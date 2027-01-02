@@ -8,7 +8,7 @@
 
 Una nuvola di spore in faccia ai nemici: li ferisce un po’ e li rende debolissimi. Si usa anche in difesa.
 
-In italiano: Sbuffo di spore. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Sbuffo di spore. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -52,7 +52,7 @@ Cosa non fa: non rallenta i nemici e non li ferma: arrivano lo stesso, ma fanno 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -101,6 +101,12 @@ Quello che soffia via sono i semi della criniera, e lo fa già con la sua firma,
 No solo dal disegno
 
 Ha le mandibole: taglia e afferra, non soffia.
+
+#### Diavolo spinoso
+
+Sì, dallo stadio 3 nuovo
+
+Il fiore grande si apre di colpo, e il polline copre tutti.
 
 ### Effetto
 
@@ -159,7 +165,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Tante spine sparate davanti a sé. Ne parte una in più per ogni cosa che la squadra ha lasciato sul campo.
 
-In italiano: Raffica di spine. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Raffica di spine. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -203,7 +209,7 @@ Cosa non fa: non consuma le cose sul campo: restano dove sono.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -252,6 +258,12 @@ Le punte che ha sul guscio sono di pietra: per lei c’è Crystal Shower.
 No solo dal disegno
 
 Da piccolo è tutto morbido, da grande è di metallo: spine di pianta non ne ha mai.
+
+#### Diavolo spinoso
+
+Sì, dall’inizio nuovo
+
+Di spine ne ha da vendere. E ogni cactus in campo la rende più forte.
 
 ### Effetto
 
@@ -305,7 +317,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 I rovi spuntano attorno al mostro e restano lì. Pungono a ogni passo: più un nemico si muove, più si fa male.
 
-In italiano: Roveto. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Roveto. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -351,7 +363,7 @@ Cosa non fa: non ferma e non rallenta nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -400,6 +412,12 @@ Le piante lei le taglia, non le fa crescere.
 No solo dal disegno
 
 Le piante lui le mangia.
+
+#### Diavolo spinoso
+
+Sì, dall’inizio nuovo
+
+Pianta spine attorno a sé. Se le lascia dove passa, meglio.
 
 ### Effetto
 
@@ -459,7 +477,7 @@ I rovi pungono solo chi si muove. Chi ci sta sopra fermo non si fa niente.
 
 Un cerchio di funghi che dura tantissimo. Finché un nemico è lì dentro, i suoi colpi quasi non fanno male.
 
-In italiano: Cerchio delle fate. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Cerchio delle fate. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -504,7 +522,7 @@ Cosa non fa: non ferma nessuno, e non protegge dai nemici che stanno fuori.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -553,6 +571,12 @@ I funghi vogliono ombra e umido, e lei ha la testa in fiamme.
 No solo dal disegno
 
 I funghi se li mangerebbe.
+
+#### Diavolo spinoso
+
+No nuovo
+
+Cresce nel deserto: i funghi vogliono l’umido.
 
 ### Effetto
 
@@ -606,7 +630,7 @@ Terra viva (prepara).
 
 Una pianta con la bocca aperta, a terra. Si chiude sul primo che la tocca, lo morde forte e lo tiene lì. Poi si riapre e aspetta il prossimo.
 
-In italiano: Pianta carnivora. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Pianta carnivora. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -651,7 +675,7 @@ Cosa non fa: non attira nessuno: aspetta e basta.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -700,6 +724,12 @@ Il suo è un fiore aperto, che si fa vedere da lontano. Una trappola deve stare 
 No solo dal disegno
 
 È un insetto: quella pianta mangerebbe lui.
+
+#### Diavolo spinoso
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Col fiore pesca già: qui il fiore si chiude.
 
 ### Effetto
 
@@ -755,7 +785,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Tre funghi seminati a terra. Chi ne pesta uno lo fa scoppiare, e lo scoppio ferisce tutti quelli vicini.
 
-In italiano: Vescia. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Vescia. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -800,7 +830,7 @@ Cosa non fa: non ferma nessuno e non blocca la strada.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -849,6 +879,12 @@ Attorno al fiore ha ancora le fiamme: per i funghi è troppo secco.
 No solo dal disegno
 
 I funghi se li mangerebbe.
+
+#### Diavolo spinoso
+
+No nuovo
+
+Lo stesso motivo: niente funghi, solo spine e un fiore.
 
 ### Effetto
 
@@ -904,7 +940,7 @@ Terra viva (prepara).
 
 Un fiore dolcissimo dove punti. Per qualche secondo i nemici vicini lasciano perdere il domatore e vanno da lui. Si usa anche in difesa.
 
-In italiano: Vaso di miele. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Vaso di miele. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -948,7 +984,7 @@ Cosa non fa: non ferisce e non ferma nessuno. Nell’orda non cura: il miele cur
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -997,6 +1033,12 @@ Guarda due bersagli lontani fra loro: il miele glieli mette insieme.
 No come nella bozza
 
 Ha muschio e funghi, ma nemmeno un fiore.
+
+#### Diavolo spinoso
+
+Sì, dallo stadio 2 nuovo
+
+Il fiore sulla coda profuma. Vanno tutti lì.
 
 ### Effetto
 
@@ -1060,7 +1102,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Tre germogli saltano fuori dalla terra e combattono da soli. Quando uno di loro butta giù un nemico, ne nasce un altro.
 
-In italiano: Germogli. È una mossa di elemento: serve la Natura, e degli otto mostri che ce l’hanno la imparano 6. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Germogli. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 7. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -1105,7 +1147,7 @@ Cosa non fa: non proteggono il domatore: vanno dove ci sono i nemici.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -1154,6 +1196,12 @@ No solo dal disegno
 No solo dal disegno
 
 I germogli sono la sua cena.
+
+#### Diavolo spinoso
+
+Sì, dopo 200 morsi presi dalla testa finta nuovo
+
+Chi morde si porta via il polline. A furia di morsi, qualcosa nasce.
 
 ### Effetto
 

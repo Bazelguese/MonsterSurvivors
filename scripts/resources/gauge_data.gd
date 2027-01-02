@@ -48,7 +48,18 @@ extends Resource
 ## COCOONS: quanti nemici ha chiusi nei bozzoli. Servono threads fili dell'attacco base, e se per
 ## thread_seconds non ne arrivano altri si staccano; un bozzolo dura hold_seconds, e un élite non si chiude,
 ## rallenta per elite_seconds. Spinto, va roll volte più lontano (bruco).
-enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS }
+## STREAK: incontri vinti di fila. Sceglie per rivale il più grosso entro reach (per un élite il doppio); uno
+## vinto ogni volta che cade, elite_worth se era un élite, poi per seconds_each non ne cerca altri. Dopo
+## hold_seconds (elite_seconds) ancora in piedi ne perde lost_each; a terra lui, tutti. Ognuno lo fa attaccare
+## haste_each più in fretta (grillo).
+## BUBBLES: quante bolle ci sono sui nemici. Il suo attacco base ne lascia una, al più per_enemy a testa e
+## per_elite su un élite; scoppia dopo hold_seconds, e fa weight_damage dell'attacco base entro radius (canocchia).
+## STONES: i sassi sul campo. Ne scava uno ogni seconds_each, e sparisce il più vecchio; calciato va lontano
+## reach, e prende chi è entro radius dalla sua strada (casuario).
+## DECOY: i morsi che la testa finta può ancora prendere al posto del domatore e di chi gli sta entro radius.
+## Uno ricresce ogni seconds_each; un élite ne vale elite_worth; chi morde si fa weight_damage dell'attacco base e
+## resta indebolito (diavolo spinoso).
+enum Fill { NEAR_BURNING, STANDING, RIDDLES, CLOCK, NEAR_TAMER, STEPS, BUTTS, SCRAPS, PREY, BRUSH, FRILL, PRINTS, FEAR, ASH, SCENT, NEST, SHOAL, QUILLS, BLINK, BREATH, CALM, TROPHIES, COCOONS, STREAK, BUBBLES, STONES, DECOY }
 
 ## Come si chiama ("Calore"), e di che cosa si parla quando ne manca ("anello").
 @export var display_name: String = ""
@@ -119,6 +130,9 @@ enum Shown { NONE, TIPS, SPARKS, PRINTS }
 @export var threads: PackedInt32Array = PackedInt32Array()
 @export var thread_seconds: float = 0.0
 @export var roll: float = 1.0
+## STREAK: quante vittorie perde un incontro finito male, e quanto più in fretta attacca per ognuna.
+@export var lost_each: int = 0
+@export var haste_each: float = 0.0
 
 @export_group("Il collare")
 @export var crowd: int = 0

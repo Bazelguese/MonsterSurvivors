@@ -84,8 +84,7 @@ func _run() -> void:
 	_draw.with_quarter = false
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: int in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code as Key)
+	await SquadKeys.play(self, [KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(12)
 	_empty_stage()
 	_build()

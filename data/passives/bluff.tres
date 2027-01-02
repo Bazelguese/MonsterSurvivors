@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bluff"
+description = "Sotto un terzo della vita spaventa chi ha vicino, e gli élite non la mirano. Una volta al minuto."
+duel_text = "la prima volta che scende sotto un terzo, l'attacco dopo del boss va su un altro."
+effect = 113
+interval = 60.0
+seconds = 6.0
+radius = 4.5
+bonus = 0.3333
+multiplier = 2.5

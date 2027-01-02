@@ -49,6 +49,16 @@ signal hunter_left(index: int)
 signal walker_moved(at: Vector2, share: float)
 signal walker_left
 signal walker_fell(id: int)
+## Il pestone del Colosso ha preso tanti dei suoi; un luogo ha colpito il guardiano che insegue.
+signal crushed(count: int)
+signal hunter_struck
+## Il raduno che dormiva è sveglio. I ladri: dov'è chi ha il cimelio in bocca e quanto è alto; è caduto
+## per la volta numero times. L'assalto: dove sono gli scudi e verso dove guardano; uno si è rotto.
+signal host_woken
+signal bearer_moved(at: Vector2, tall: float)
+signal loot_passed(times: int)
+signal shields_told(spots: PackedVector2Array, ways: PackedVector2Array)
+signal shield_broken(at: Vector2, way: Vector2)
 ## Per la telecamera: vicino al Colosso si allontana di tante volte.
 signal camera_widened(multiplier: float)
 
@@ -96,6 +106,9 @@ const DUEL_SPEED: float = 8.0
 ## Zitti attorno al boss che entra: quanto stanno dentro il bordo della tana, e fra una fila e l'altra.
 const HUSH_WALL: float = 3.5
 const HUSH_ROW: float = 2.4
+## Uno scudo: quanto è largo ciò che copre (coseno), e da quanto vicino un colpo gli cade in testa.
+const SHIELD_SIDE: float = 0.2
+const SHIELD_OVER: float = 0.35
 
 # Per nemico: la banda (-1 = nessuna) e il suo posto rispetto al centro della banda.
 var _band: PackedInt32Array = PackedInt32Array()
@@ -168,6 +181,24 @@ var _duel_time: float = 0.0
 var _panic_left: float = -INF
 # Le bande che si fanno la guerra: i mostri della squadra non le mirano da soli.
 var _at_war: Dictionary[int, bool] = {}
+# La parte che il domatore aiuta nella guerra fra corrotti (-1 = nessuna).
+var _helped: int = -1
+# La banda che dorme (-1 = nessuna), se qualcuno l'ha appena toccata, e se si vedono ancora le zeta.
+var _resting: int = -1
+var _roused: bool = false
+var _snoring: bool = false
+# Chi ha il cimelio in bocca (-1 = nessuno), dov'era, se ce n'è uno da portare e quante volte è caduto.
+var _bearer: int = -1
+var _bearer_at: Vector2 = Vector2.ZERO
+var _has_loot: bool = false
+var _loot_falls: int = 0
+var _loot_times: int = 0
+# Chi ha lo scudo davanti, quanti sono, e da dove arriva il colpo di adesso (INF = da nessuna parte).
+var _shield: PackedByteArray = PackedByteArray()
+var _shields: int = 0
+var _shields_shown: bool = false
+var _struck_from: Vector2 = Vector2.INF
+var _squad_at: PackedVector2Array = PackedVector2Array()
 # Le roccaforti con l'ostacolo rotto: il terreno nuovo, e la parte di vita che resta ai suoi.
 # Chi ci è già entrato una volta; quanto manca al prossimo passo.
 var _grounds: Dictionary[int, ZonesGroundData] = {}
@@ -226,6 +257,7 @@ func _ready() -> void:
 	_muddy.resize(config.capacity + HordePrey.MOST)
 	_trod.resize(config.capacity + HordePrey.MOST)
 	_woken.resize(config.capacity + HordePrey.MOST)
+	_shield.resize(config.capacity + HordePrey.MOST)
 
 
 # La prima creatura di una linea: piccola, allo stadio 1, con una mossa sola.
@@ -288,6 +320,8 @@ func on_band_wanted(band: int, center: Vector2, posts: PackedVector2Array, eleme
 			_scare(i)
 		elif _charging and band == _host:
 			_attack_damage[i] *= zones.charge_hurt
+		elif band == _resting:
+			_attack_damage[i] = 0.0
 	_spawning = -1
 	_spots = PackedVector2Array()
 	if _count > before:
@@ -334,6 +368,85 @@ func on_band_merged(from: int, to: int) -> void:
 ## farsi vedere lo decide il giocatore, avvicinandosi o con una mossa.
 func on_band_warring(band: int) -> void:
 	_at_war[band] = true
+
+
+## Da ZonesWar: questa banda combatte col domatore, e la squadra non le fa più male (-1 = nessuna).
+func on_band_helped(band: int) -> void:
+	_helped = band
+
+
+## Da ZonesWar: questa banda dorme. I mostri non la mirano da soli e non fa male a nessuno; la sveglia
+## il primo colpo, o chi arriva in sella.
+func on_band_rested(band: int) -> void:
+	_resting = band
+
+
+func on_band_roused(band: int) -> void:
+	if band == _resting:
+		_rouse()
+
+
+func _rouse() -> void:
+	var band: int = _resting
+	_resting = -1
+	_roused = false
+	for i: int in _everyone():
+		if _band[i] == band:
+			_calm(i)
+	host_woken.emit()
+
+
+## Da ZonesWar: i più vicini al domatore di questa banda hanno lo scudo.
+func on_band_shielded(band: int, many: int) -> void:
+	var near: Array[Vector2] = []
+	for i: int in _count:
+		if _band[i] == band and _hp[i] > 0.0:
+			near.append(Vector2(_pos[i].distance_squared_to(_tamer_pos), i))
+	near.sort()
+	for k: int in mini(many, near.size()):
+		_shield[int(near[k].y)] = 1
+		_shields += 1
+
+
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_squad_at = positions
+
+
+## Da ZonesEvents: uno dei ladri ha questo cimelio in bocca (null = non più).
+func on_loot_carried(relic: RelicData) -> void:
+	_has_loot = relic != null
+	_loot_falls = 0
+	_loot_times = 0
+	_bearer = -1
+	_bearer_at = _tamer_pos
+
+
+# Chi ha il cimelio: caduto lui lo lancia a uno dei suoi, un po' più in là.
+func _carry_loot() -> void:
+	if not _has_loot:
+		return
+	var holds: bool = _bearer >= 0 and _bearer < _count and _hp[_bearer] > 0.0 and _band[_bearer] == _host
+	if holds and _state[_bearer] != STATE_DOWNED:
+		_bearer_at = _pos[_bearer]
+		bearer_moved.emit(_bearer_at, _kind_draw_half[_type[_bearer]] * 2.0)
+		return
+	if holds:
+		_loot_falls += 1  # è solo a terra, ma gli è caduto
+	_bearer = -1
+	var best_far: float = INF
+	for i: int in _count:
+		var far: float = _pos[i].distance_to(_bearer_at)
+		# Non a chi gli sta accanto: cadrebbe con lo stesso colpo.
+		if far < zones.loot_throw:
+			far += 1000.0
+		if _band[i] == _host and _host >= 0 and _hp[i] > 0.0 and _state[i] != STATE_DOWNED and far < best_far:
+			best_far = far
+			_bearer = i
+	if _loot_falls > 0:
+		var falls: int = _loot_falls
+		_loot_falls = 0
+		_loot_times += falls
+		loot_passed.emit(_loot_times)
 
 
 ## Da ZonesWar: questa banda smette di correre e basta, e combatte di nuovo come le altre.
@@ -597,6 +710,7 @@ func _m34_spawn(i: int) -> void:
 	_counted[i] = 0
 	_trod[i] = 0
 	_woken[i] = 0
+	_shield[i] = 0
 
 
 func _m34_copy(i: int, from: int) -> void:
@@ -611,10 +725,17 @@ func _m34_copy(i: int, from: int) -> void:
 	_counted[i] = _counted[from]
 	_trod[i] = _trod[from]
 	_woken[i] = _woken[from]
+	_shield[i] = _shield[from]
+	if from == _bearer:
+		_bearer = i
 
 
 func _count_kill(i: int) -> void:
 	_count_host(i)
+	if i == _bearer:
+		_bearer_at = _pos[i]
+		_loot_falls += 1
+		_bearer = -1
 	if _elite_id[i] >= 0 and _roamers.has(_elite_id[i]):
 		var errand: int = _roamers[_elite_id[i]]
 		_roamers.erase(_elite_id[i])
@@ -646,6 +767,11 @@ func _update_enemies(sim_delta: float) -> void:
 	_burst_again(sim_delta)
 	_sow()
 	_watch_colossus()
+	if _roused and _resting >= 0:
+		_rouse()
+	_snore()
+	_carry_loot()
+	_tell_shields()
 	if not _lost.is_empty():
 		var lost: Dictionary[int, int] = _lost
 		_lost = {}
@@ -655,6 +781,52 @@ func _update_enemies(sim_delta: float) -> void:
 		_host_told = _host_count
 		host_felled.emit(_host_fell)
 		host_beaten.emit(_host_count)
+
+
+# Le zeta di chi dorme, insieme a quelle della rana.
+func _snore() -> void:
+	if _resting < 0 and not _snoring:
+		return
+	var marks: Array[Array] = _frogs.sleepers()
+	_snoring = _resting >= 0
+	for i: int in _count if _snoring else 0:
+		if _band[i] == _resting and _hp[i] > 0.0:
+			marks.append([_pos[i], _kind_draw_half[_type[i]] * 2.0])
+	sleepers_told.emit(marks)
+
+
+# Spinto, per aria o a terra, lo scudo gli va in pezzi.
+func _tell_shields() -> void:
+	if _shields <= 0 and not _shields_shown:
+		return
+	var spots: PackedVector2Array = PackedVector2Array()
+	var ways: PackedVector2Array = PackedVector2Array()
+	for i: int in _count:
+		if _shield[i] == 0:
+			continue
+		var way: Vector2 = _pos[i].direction_to(_tamer_pos)
+		if _hp[i] <= 0.0 or _state[i] == STATE_DOWNED or _lift_left[i] > 0.0 or _knock[i] != Vector2.ZERO:
+			_shield[i] = 0
+			shield_broken.emit(_pos[i], way)
+			continue
+		spots.append(_pos[i])
+		ways.append(way)
+	_shields = spots.size()
+	_shields_shown = _shields > 0
+	shields_told.emit(spots, ways)
+
+
+# Il colpo di adesso gli arriva da davanti, dove ha lo scudo. Uno che gli cade in testa no.
+func _shielded(i: int) -> bool:
+	if _shield[i] == 0 or not _struck_from.is_finite():
+		return false
+	var to: Vector2 = _struck_from - _pos[i]
+	return to.length() > SHIELD_OVER and to.normalized().dot(_pos[i].direction_to(_tamer_pos)) > SHIELD_SIDE
+
+
+# Da dove viene: un attacco base dal suo mostro, una mossa da dove parte la sua area.
+func _comes_from(at: Vector2, attack: AttackInfo) -> Vector2:
+	return _squad_at[attack.source] if attack.technique == null and attack.source >= 0 and attack.source < _squad_at.size() else at
 
 
 # Chi va al suo posto e chi dal domatore; chi è rimasto troppo lontano sparisce.
@@ -672,7 +844,7 @@ func _guide_bands(sim_delta: float) -> void:
 			else:
 				_toss[i] = Vector2.ZERO
 		var band: int = _band[i]
-		_spared[i] = 1 if _at_war.has(band) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
+		_spared[i] = 1 if _at_war.has(band) or (band >= 0 and band == _resting) or (band < 0 and _dueling.has(_guardians.get(_elite_id[i], -1))) else 0
 		if band < 0 and _panic_left > -INF:
 			_flee_elite(i)
 		elif band < 0 and _elite_id[i] >= 0 and _guardians.has(_elite_id[i]):
@@ -702,6 +874,10 @@ func _guide_bands(sim_delta: float) -> void:
 			_hp[i] = 0.0
 			_dead_pending += 1
 			returned[band] = int(returned.get(band, 0)) + 1
+			continue
+		if band == _resting:
+			_guided[i] = 1
+			_guides[i] = _centers[band] + _post[i]
 			continue
 		if _fleeing.has(band):
 			_guided[i] = 1
@@ -866,6 +1042,15 @@ func on_flames_burnt(fire: ZonesFire) -> void:
 
 
 func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
+	if _helped >= 0 and _band[i] == _helped:
+		return false
+	if _resting >= 0 and _band[i] == _resting:
+		# La prima mossa li prende nel sonno.
+		_roused = true
+		if _hit_technique != null:
+			damage *= zones.rally_surprise
+	if _shields > 0 and _shielded(i):
+		damage *= zones.shield_keeps
 	if _striking != null and _striking.element_state == TypeData.ElementState.CHARGED and _in_quarter(ZonesQuarterData.Kind.FLOOD, _pos[i]):
 		_soaked.append(i)
 	return super(i, damage, attack_bit, can_knock_down, downed_multiplier, staggers)
@@ -1260,6 +1445,26 @@ func _watch_colossus() -> void:
 		camera_widened.emit(zones.colossus_camera if near else 1.0)
 
 
+## Il pestone del Colosso non guarda chi ha sotto: schiaccia anche i nemici comuni. È l'unico élite che
+## lo fa.
+func on_elite_attack_landed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color, hit_tamer: bool) -> void:
+	super(attack, elite, technique, shape, a, b, size, color, hit_tamer)
+	if elite != _colossus or technique != zones.colossus_stomp:
+		return
+	var count: int = 0
+	_set_hitter(AttackInfo.SOURCE_SQUAD, null)
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _elite_id[i] >= 0 or _lift_left[i] > 0.0 or not EliteAttacks.inside(shape, a, b, size, _pos[i]):
+			continue
+		count += 1
+		_apply_damage(i, zones.colossus_crush, 0, false, 1.0, false)
+		if _hp[i] > 0.0:
+			_hurl(i, a[0].direction_to(_pos[i]), zones.colossus_crush_lift, AttackInfo.SOURCE_SQUAD)
+	_set_hitter(AttackInfo.SOURCE_NONE, null)
+	if count > 0:
+		crushed.emit(count)
+
+
 func _send_walker(i: int, goal: Vector2, speed: float, heavy: bool) -> void:
 	_walker_heavy = heavy
 	_walker = _elite_id[i]
@@ -1386,7 +1591,9 @@ func _has(kind: RelicData.Kind) -> bool:
 func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	var before: TypeData = _striking
 	_striking = attack.attack_type
+	_struck_from = _comes_from(a, attack)
 	super(shape, a, b, size, attack)
+	_struck_from = Vector2.INF
 	_striking = before
 	_spread_shock(attack)
 
@@ -1394,7 +1601,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
 	var before: TypeData = _striking
 	_striking = attack.attack_type
+	_struck_from = _comes_from(center, attack)
 	var hit: bool = super(center, radius, attack)
+	_struck_from = Vector2.INF
 	_striking = before
 	_spread_shock(attack)
 	return hit
@@ -1403,7 +1612,9 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 func on_shot_moved(at: Vector2, radius: float, hollow: float, attack: AttackInfo) -> void:
 	var before: TypeData = _striking
 	_striking = attack.attack_type
+	_struck_from = _comes_from(at, attack)
 	super(at, radius, hollow, attack)
+	_struck_from = Vector2.INF
 	_striking = before
 	_spread_shock(attack)
 
@@ -1633,6 +1844,9 @@ func _strike_one(i: int, closest: Vector2, damage: float, way: Vector2, lift: fl
 		_struck[elite] = pass_id
 	elif lift > 0.0 and (_state[i] == STATE_DOWNED or _lift_left[i] > 0.0):
 		return false
+	if elite >= 0 and _hunting.get(_guardians.get(elite, -1), true) == false:
+		damage *= zones.hunt_place_harm
+		hunter_struck.emit()
 	_apply_damage(i, _hp[i] * 4.0 if _fleeing.has(_band[i]) else damage, 0, false, 1.0, false)
 	if _hp[i] > 0.0 and lift > 0.0 and elite < 0:
 		_hurl(i, (_pos[i] - closest).normalized() + way * ALONG, lift, AttackInfo.SOURCE_SQUAD)

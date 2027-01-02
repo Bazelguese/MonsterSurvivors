@@ -54,6 +54,8 @@ var _portrait: Texture2D
 var _freed: int = 0
 # Il massimo di roccaforti libere insieme, e se la tana è già aperta (F7).
 var _most: int = 0
+# Quanto se ne sa (0-3): una cosa per roccaforte, o per segreto detto dal viandante.
+var _known: int = 0
 var _open: bool = false
 
 
@@ -68,14 +70,28 @@ func on_stronghold_freed(_index: int) -> void:
 	if _freed <= _most:
 		return
 	_most = _freed
+	var learns: bool = _known < FOR_ATTACKS
+	_known = mini(_known + 1, FOR_ATTACKS)
 	var now: Sight = sight()
 	sight_changed.emit(now)
 	notches_changed.emit(now.notches)
-	revealed.emit(_line(now))
+	if learns:
+		revealed.emit(_line(now))
+	elif now.notches > notches_for(_most - 1):
+		revealed.emit("%s avrà %s" % [now.display_name, _shaken_text(now.notches)])
 
 
 func on_stronghold_retaken(_index: int, _size: int) -> void:
 	_freed -= 1
+
+
+## Il viandante dice un segreto: chi è e a cosa è debole; se lo si sa già, la sua regola e i suoi attacchi.
+func on_secret_wanted() -> void:
+	if _known >= FOR_ATTACKS:
+		return
+	_known = FOR_NAME if _known < FOR_NAME else FOR_ATTACKS
+	sight_changed.emit(sight())
+	revealed.emit(_line(sight()))
 
 
 ## Davanti alla tana aperta si vede chi è, anche se ci si è arrivati per provare.
@@ -85,7 +101,7 @@ func on_lair_opened() -> void:
 
 
 func sight() -> Sight:
-	var known: int = maxi(_most, FOR_NAME if _open else 0)
+	var known: int = maxi(_known, FOR_NAME if _open else 0)
 	var boss: BossData = config.boss
 	var found: Sight = Sight.new()
 	found.portrait = UNKNOWN
@@ -108,8 +124,11 @@ func sight() -> Sight:
 			found.rule = boss.rule.display_name
 			found.rule_text = boss.rule.text
 	found.notches = notches_for(_most)
-	if known < config.strongholds.size():
-		found.next = NEXT[known] if known < NEXT.size() else _shaken_text(notches_for(known + 1))
+	if _most < config.strongholds.size():
+		if known < NEXT.size():
+			found.next = NEXT[known]
+		elif notches_for(_most + 1) > found.notches:
+			found.next = _shaken_text(notches_for(_most + 1))
 	return found
 
 
@@ -125,7 +144,7 @@ static func listed(names: Array) -> String:
 
 
 func _line(now: Sight) -> String:
-	match _most:
+	match _known:
 		FOR_ELEMENT:
 			return "Chi c'è nella tana? Un suo elemento è %s" % now.elements[0].display_name
 		FOR_NAME:
@@ -134,7 +153,7 @@ func _line(now: Sight) -> String:
 			if now.rule.is_empty():
 				return "Non ha regole speciali. Ora conosci i suoi attacchi (M per la mappa)"
 			return "La sua regola: \"%s\". Ora conosci anche i suoi attacchi (M per la mappa)" % now.rule
-	return "%s avrà %s" % [now.display_name, _shaken_text(now.notches)]
+	return ""
 
 
 static func _shaken_text(count: int) -> String:

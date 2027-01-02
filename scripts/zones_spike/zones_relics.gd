@@ -12,6 +12,9 @@ signal relics_offered(offers: Array[RelicData], from: String)
 ## Il viandante: quale si dà fra quelli che si hanno; com'è finita; cosa hanno preso i ladri
 ## (null = niente); quelli spenti, che si hanno ma non valgono.
 signal trade_offered(owned: Array[RelicData])
+## Subito prima di trade_offered: cosa può dire invece ("" = si sa già tutto). E lo dice.
+signal secret_offered(what: String)
+signal secret_wanted
 signal trade_ended(how: ZonesEvents.Trade)
 signal relic_stolen(relic: RelicData)
 signal relics_dimmed(lost: Array[RelicData])
@@ -64,6 +67,7 @@ var _altar: int = NO_ALTAR
 # dai ladri, spenti.
 var _trading: bool = false
 var _barred: RelicData
+var _secret: String = ""
 var _lost: Array[RelicData] = []
 var _offers: Array[RelicData] = []
 var _choosing: bool = false
@@ -218,6 +222,7 @@ func on_trade_wanted() -> void:
 		return
 	_trading = true
 	choice_changed.emit(true)
+	secret_offered.emit(_secret)
 	trade_offered.emit(owned.duplicate())
 
 
@@ -233,6 +238,26 @@ func on_relic_given(index: int) -> void:
 	_barred = owned[index]
 	drop(_barred)
 	_offer(TRADER)
+
+
+## Dalla schermata: niente scambio, un segreto.
+func on_secret_picked() -> void:
+	if not _trading or _secret.is_empty():
+		return
+	_trading = false
+	choice_changed.emit(false)
+	secret_wanted.emit()
+	trade_ended.emit(ZonesEvents.Trade.DONE)
+
+
+## Da ZonesReveal: cosa non si sa ancora della tana.
+func on_sight_changed(sight: ZonesReveal.Sight) -> void:
+	_secret = "chi c'è nella tana" if sight.is_shadow else "la sua regola e i suoi attacchi" if sight.attacks.is_empty() else ""
+
+
+## Dagli eventi: il viandante riporta quello che avevano preso i ladri.
+func on_relic_brought() -> void:
+	_find_lost()
 
 
 ## Dagli eventi: i ladri ne prendono uno a caso.

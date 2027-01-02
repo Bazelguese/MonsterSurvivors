@@ -217,6 +217,9 @@ var _fires: PackedVector2Array = PackedVector2Array()
 ## I denti di leone sul campo: si accendono quando si mira Lion's Tooth.
 var _flowers: PackedVector2Array = PackedVector2Array()
 var _quilled: PackedVector2Array = PackedVector2Array()
+## Chi ha una bolla, e i sassi di ogni casuario.
+var _bubbled: PackedVector2Array = PackedVector2Array()
+var _pebbles: Dictionary[int, PackedVector2Array] = {}
 ## Quanti nemici al più unisce la linea della saetta: oltre è solo un groviglio.
 const CHAIN_DRAWN: int = 40
 var _heats: PackedFloat32Array = PackedFloat32Array()
@@ -809,6 +812,20 @@ func _fire_coming() -> bool:
 	return Array(_queue).any(func(slot: int) -> bool: return _techniques[slot].element_state() == TypeData.ElementState.BURN or _techniques[slot].fulfils_omens)
 
 
+## Da collegare ai segnali bubbles_told e stones_told dell'orda: Burst Your Bubble e No Stone Unturned mostrano
+## da dove arrivano.
+func on_bubbles_told(marks: Array[Array], _burst: Array[Array]) -> void:
+	_bubbled = PackedVector2Array(marks.map(func(mark: Array) -> Vector2: return mark[0]))
+
+
+func on_stones_told(marks: Array[Array]) -> void:
+	_pebbles.clear()
+	for mark: Array in marks:
+		if not _pebbles.has(mark[5]):
+			_pebbles[mark[5]] = PackedVector2Array()
+		_pebbles[mark[5]].append(mark[0])
+
+
 ## Chi ha addosso aculei dell'istrice, in fila come li prenderebbe la saetta di Bolt from the Blue:
 ## prima chi ne ha di più, poi sempre il più vicino. Da collegare al segnale quills_shown dell'orda.
 func on_quills_shown(marks: Array[Array]) -> void:
@@ -989,6 +1006,9 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 				_draw_path(_ground_point(camera, _quilled[k - 1]), _ground_point(camera, _quilled[k]), tones)
 			if not _quilled.is_empty():
 				_draw_ring(camera, _quilled[0], technique.hit_radius, tones, grow)
+		elif technique.effect == TechniqueData.Effect.SCATTER and technique.picks == TechniqueData.Picks.BUBBLED:
+			for spot: Vector2 in _bubbled:
+				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, technique.hit_radius, 0.0, grow, terrain), tones, 4.0)
 		elif technique.goes_to_eye():
 			if technique.eye_at.is_finite():
 				_draw_path(from, _ground_point(camera, technique.eye_at), tones)
@@ -1000,6 +1020,10 @@ func _draw_aimed_area(camera: Camera3D) -> void:
 			for spot: Vector2 in _strip_spots:
 				Enamel.trail(_overlay, ElectricUi.ground_arc(camera, spot, STRIP_RING, 0.0, grow, terrain), tones, 4.0)
 		return
+	if technique.effect == TechniqueData.Effect.STONES:
+		# Da dove arriva ogni sasso.
+		for spot: Vector2 in _pebbles.get(_owner_slots[_chosen], PackedVector2Array()):
+			_draw_path(_ground_point(camera, spot), target, tones)
 	if technique.wall_in_person:
 		_draw_path(from, target, tones)
 		_draw_ring(camera, _fly, technique.radius, tones, grow)

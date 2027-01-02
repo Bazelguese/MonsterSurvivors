@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/heads_or_tails_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/distratto.tres" id="opening"]
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 2
+text = "Offre la testa, poi la coda: due colpi. Preparata, il secondo cresce per ogni morso che manca. Poi tornano tutti."
+note = "indebolito; tornano tutti i morsi"
+damage = 18.0
+hits = 2
+later_missing = 0.2
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 4
+hit_beats = PackedFloat32Array(0.52)

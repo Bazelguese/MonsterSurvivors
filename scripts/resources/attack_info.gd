@@ -220,6 +220,9 @@ var souvenirs: Array[TypeData] = []
 ## La seta del bruco che porta (null = niente), e quanti fili ci vogliono per un bozzolo.
 var silk: GaugeData
 var silk_needs: int = 0
+## Quante bolle lascia su chi prende (HordeBubbles), quanto è largo un sasso calciato (HordeStones).
+var bubbles: int = 0
+var stone_radius: float = 0.0
 ## Il presagio (falena): quanti ne lascia, o se li fa avverare (null = niente).
 var omen: Omen
 ## Flash Flood: la pozza da cui viene (0 = non è una pozza), e quante volte può rimettere

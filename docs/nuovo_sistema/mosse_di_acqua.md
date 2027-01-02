@@ -8,7 +8,7 @@
 
 Un getto forte e dritto che trapassa la fila. A chi non può scansarsi, perché è lento o bloccato, fa molto più male.
 
-In italiano: Getto d’acqua. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Getto d’acqua. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non rallenta e non spinge via nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -102,6 +102,12 @@ La sua acqua è nelle branchie e nella coda, larghe e aperte: fa onde, non un ge
 No solo dal disegno
 
 Ha la bocca larga quanto la testa: l’acqua esce a spruzzo. Per lei c’è Sea Spray.
+
+#### Canocchia
+
+Sì, dall’inizio nuovo
+
+Un pugno nell’acqua, e l’acqua parte dritta.
 
 ### Effetto
 
@@ -155,7 +161,7 @@ Fermi tutti (incassa).
 
 Uno spruzzo largo in faccia ai nemici: chi è davanti rallenta moltissimo. Nessun danno. Si usa anche in difesa.
 
-In italiano: Spruzzo di mare. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 7. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Spruzzo di mare. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 8. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -200,7 +206,7 @@ Cosa non fa: non ferisce e non lascia il segno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -249,6 +255,12 @@ La proboscide sa fare tutte e due le cose: il getto stretto e la doccia.
 No come nella scheda
 
 La mascella è lunga e stretta: l’acqua esce dritta, non a ventaglio. Per lui c’è Water Jet.
+
+#### Canocchia
+
+Sì, dallo stadio 2 nuovo
+
+Col guantone grande solleva uno spruzzo intero.
 
 ### Effetto
 
@@ -307,7 +319,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un’onda larga che ferisce i nemici, li raccoglie e li lascia tutti ammucchiati più in là.
 
-In italiano: Onda anomala. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 7. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Onda anomala. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 8. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -352,7 +364,7 @@ Cosa non fa: non rallenta e non li ferma dove li lascia.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -401,6 +413,12 @@ No la bozza dice da obiettivo
 Sì, livello 14 nuovo
 
 Allo stadio 3 è una balena: basta che si muova e fa un’onda.
+
+#### Canocchia
+
+Sì, dallo stadio 3 nuovo
+
+Apre il ventaglio, e la spinta è di tutto il corpo.
 
 ### Effetto
 
@@ -455,7 +473,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un anello d’acqua che si allarga attorno al mostro. Fa poco danno, ma bagna a fondo: quel segno vale per due reazioni invece di una.
 
-In italiano: Increspatura. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Increspatura. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -500,7 +518,7 @@ Cosa non fa: non rallenta e non spinge via nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -549,6 +567,12 @@ Va sempre avanti: lascia una scia dietro di sé, non un cerchio attorno.
 No come nella bozza
 
 I suoi occhi scelgono due nemici precisi. Un anello che prende tutti non usa né l’uno né l’altro.
+
+#### Canocchia
+
+Sì, dall’inizio nuovo
+
+Il pugno apre un cerchio che si allarga. Ed è la mossa giusta per chi vuole segni di tanti colori.
 
 ### Effetto
 
@@ -606,7 +630,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 Una nuvola si mette sopra un nemico e lo segue dovunque va. Piove su di lui e su chi gli sta vicino.
 
-In italiano: Acquazzone. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 7. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Acquazzone. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 8. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -651,7 +675,7 @@ Cosa non fa: non rallenta, e non cura il domatore.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -700,6 +724,12 @@ La sua acqua fa parte del corpo: sono le branchie e la coda. Non la manda in cie
 Sì, livello 15 nuovo
 
 Soffia in alto come una balena, e l’acqua ricade.
+
+#### Canocchia
+
+Sì, dopo 30 bolle scoppiate insieme nuovo
+
+Trenta bolle che scoppiano fanno piovere.
 
 ### Effetto
 
@@ -754,7 +784,7 @@ La catena (prepara).
 
 Una bolla attorno a un alleato. Per un attimo niente lo può ferire. Si usa anche in difesa.
 
-In italiano: Bolla protettiva. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 6. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Bolla protettiva. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 7. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -798,7 +828,7 @@ Cosa non fa: non ridà la vita persa.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -847,6 +877,12 @@ La sua bocca è tutta denti: morde, non soffia.
 No come nella scheda
 
 È tutto metallo e spigoli: la bolla gli scoppia addosso.
+
+#### Canocchia
+
+Sì, livello 5 nuovo
+
+Le bolle le fa lei. Questa la tiene per un amico.
 
 ### Effetto
 
@@ -908,7 +944,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 Una pozza d’acqua calda. Finché gli alleati ci stanno dentro, recuperano vita un po’ alla volta, tutti insieme.
 
-In italiano: Fonte termale. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 4. È una Cura: ridà la vita persa.
+In italiano: Fonte termale. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 4. È una Cura: ridà la vita persa.
 
 ### Quando usarla
 
@@ -952,7 +988,7 @@ Cosa non fa: non ferma i colpi, non rallenta i nemici e non rialza chi è a terr
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -1001,6 +1037,12 @@ No come nella scheda
 No come nella bozza
 
 La sua firma, Drifting Garden, lascia già due chiazze a terra. Un’altra confonderebbe.
+
+#### Canocchia
+
+No nuovo
+
+Le bolle le fa coi pugni. Curare non è il suo gesto.
 
 ### Effetto
 
@@ -1058,7 +1100,7 @@ Nel duello cura e basta: non rialza chi è a terra. Per quello ci sono Lecca fer
 
 L’acqua ricorda com’eravate un momento fa. Domatore e mostri recuperano la vita appena persa. Si usa anche in difesa.
 
-In italiano: Riflusso. È una mossa di elemento: serve l’Acqua, e degli otto mostri che ce l’hanno la imparano 5. È una Cura: ridà la vita persa.
+In italiano: Riflusso. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 5. È una Cura: ridà la vita persa.
 
 ### Quando usarla
 
@@ -1102,7 +1144,7 @@ Cosa non fa: non ferma i colpi e non cura le ferite di prima.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -1151,6 +1193,12 @@ No come nella scheda
 No come nella scheda
 
 Coi reattori sa andare solo avanti.
+
+#### Canocchia
+
+No nuovo
+
+Le sue bolle scoppiano: non riportano indietro niente.
 
 ### Effetto
 

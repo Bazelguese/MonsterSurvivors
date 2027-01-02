@@ -95,8 +95,7 @@ func _run() -> void:
 
 # Con la classe chiesta, davanti alla prima roccaforte.
 func _start_playing() -> void:
-	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(5)
 	var place: StrongholdData = ($Main/ZonesWar as ZonesWar).config.strongholds[0]
 	_tamer.global_position = Vector3(place.center.x, 0.0, place.center.y + place.radius + 4.0)
@@ -211,7 +210,7 @@ func _set_options() -> void:
 	for k: int in 4:
 		await _key(KEY_S)
 	await _key(KEY_ENTER)
-	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira", "Avvisi"]), "le sette opzioni", _words())
+	_check(_words() == PackedStringArray(["Musica", "Effetti", "Tremolio", "Schermo intero", "Velocità dello sguardo", "Lo sguardo gira", "Avvisi", "Scene degli eventi"]), "le otto opzioni", _words())
 	await _frames(40)
 	await _photo("6_opzioni")
 	for n: int in 3:

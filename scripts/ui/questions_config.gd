@@ -52,24 +52,40 @@ const SUGGESTED: int = 3
 ## Sotto a che altezza si scrive chi sono i tre mostri.
 @export var monsters_y: float = 702.0
 
+## A pari punti: un numero per ogni combinazione di risposte (la prima domanda è quella che cambia più piano). Li trova
+## tools/questions_ties.py, perché ogni linea esca quanto le altre.
+@export var ties: PackedInt32Array = PackedInt32Array()
 
-## Le tre linee con più punti; a pari punti quella della risposta più recente, poi un giro del roster deciso dalle risposte.
+
+## Le tre linee con più punti; a pari punti quella della risposta più recente, poi un ordine deciso dalle risposte.
 func suggest(given: Array[AnswerData], roster: Array[MonsterData]) -> Array[MonsterData]:
 	var points: Dictionary[MonsterData, int] = {}
 	for k: int in given.size():
 		for line: MonsterData in given[k].lines:
 			# Un punto vale più di qualunque pareggio; l'ultima risposta vale più di quelle prima.
 			points[line] = points.get(line, 0) - points.get(line, 0) % 100 + 100 + k + 1
-	# A parità di tutto si parte da un punto del roster deciso dalle risposte: se no chi è in fondo perderebbe sempre.
-	var turn: int = 0
-	for one: AnswerData in given:
-		for line: MonsterData in one.lines:
-			turn += maxi(roster.find(line), 0)
+	# A parità di tutto l'ordine cambia con le risposte: se no chi è in fondo al roster perderebbe sempre.
+	var tie: int = _tie_of(given)
 	var order: Array[MonsterData] = roster.duplicate()
 	order.sort_custom(func(a: MonsterData, b: MonsterData) -> bool:
 		var first: int = points.get(a, 0)
 		var second: int = points.get(b, 0)
 		if first != second:
 			return first > second
-		return posmod(roster.find(a) - turn, roster.size()) < posmod(roster.find(b) - turn, roster.size()))
+		return _place(roster.find(a), tie) < _place(roster.find(b), tie))
 	return order.slice(0, SUGGESTED)
+
+
+# Il numero di questa combinazione di risposte.
+func _tie_of(given: Array[AnswerData]) -> int:
+	var which: int = 0
+	for one: AnswerData in given:
+		for question: QuestionData in questions:
+			if question.answers.has(one):
+				which = which * question.answers.size() + question.answers.find(one)
+	return ties[which] if which < ties.size() else 1
+
+
+# Il posto di una linea fra quelle a pari punti (gli stessi conti di tools/questions_ties.py).
+func _place(line: int, tie: int) -> int:
+	return posmod((line + 1) * tie, 1009) * 1000 + line

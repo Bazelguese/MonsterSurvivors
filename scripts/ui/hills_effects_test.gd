@@ -43,8 +43,7 @@ func _run() -> void:
 		if (link["signal"] as Signal).get_name() == &"spawn_requested":
 			(link["signal"] as Signal).disconnect(link["callable"])
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(10)
 	# La collina più ripida.
 	var hill: Vector4 = _terrain.hills[0]

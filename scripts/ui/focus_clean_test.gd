@@ -58,8 +58,7 @@ func _run() -> void:
 			_tamer.on_heal_requested.call_deferred(1.0))
 	($Main/ZonesDraw as ZonesDraw).code = "PROVA2"
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(5)
 	var place: StrongholdData = _war.config.strongholds[0]
 	_tamer.global_position = Vector3(place.center.x, 0.0, place.center.y + place.radius + 4.0)

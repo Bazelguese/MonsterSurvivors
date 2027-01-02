@@ -49,6 +49,12 @@ signal guards_alerted(errand: int, active: bool)
 signal host_set(band: int)
 ## Il gruppo di un Raduno è tutto di una linea: quale (null = no). Arriva subito dopo host_set.
 signal host_line_set(line: MonsterData)
+## Il raduno: questa banda dorme; la sella l'ha svegliata. Lasciato andare, è arrivato in questa
+## roccaforte. L'assalto: i più vicini di questa banda hanno lo scudo.
+signal band_rested(band: int)
+signal band_roused(band: int)
+signal host_joined(index: int)
+signal band_shielded(band: int, many: int)
 signal field_cleared(but: int)
 ## I ladri e la luna rossa: chi è di questa banda corre così e non fa male; il gruppo si
 ## muove, ha raggiunto il domatore, è arrivato alla tana.
@@ -66,7 +72,9 @@ signal band_settled(band: int)
 signal bands_clashed(bands: Vector2i, at: Vector2, way: Vector2, falls: Vector2i)
 signal clash_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
 signal warriors_changed(left: Vector2i)
-signal warriors_beaten(total: int)
+signal warriors_beaten(fallen: Vector2i)
+## Per l'orda: la squadra non fa più male a questa banda, combatte con lei (-1 = nessuna).
+signal band_helped(band: int)
 
 @export var config: ZonesConfig
 
@@ -137,6 +145,8 @@ class March:
 	## La guerra: dove si combatte (detour), da che parte sta il nemico, quanti ne ha già persi.
 	var front: Vector2 = Vector2.ZERO
 	var lost: int = 0
+	## Una colonna nata da un raduno lasciato andare.
+	var from_rally: bool = false
 
 
 var _started: bool = false
@@ -168,6 +178,9 @@ var _charging: bool = false
 # I ladri scappano col cimelio; l'assalto è partito, e quanti erano nell'esercito prima.
 var _robbed: bool = false
 var _sent: bool = false
+# Il raduno dorme ancora; il domatore è in sella.
+var _resting: bool = false
+var _mounted: bool = false
 var _whole: int = 0
 var _wave_left: float = 0.0
 var _axis: float = 0.0  # da che parte arriva il primo lato
@@ -188,10 +201,10 @@ var _ranks_fight: bool = false
 var _rivals: Array[March] = []
 var _war_at: Vector2 = Vector2.ZERO
 var _war: bool = false
-var _war_share: float = 0.0
+var _war_shares: Vector2 = Vector2.ZERO
+var _fallen: Vector2i = Vector2i.ZERO
 var _war_time: float = 0.0
 var _beat_left: float = 0.0
-var _beaten: int = 0
 
 
 func _ready() -> void:
@@ -355,8 +368,8 @@ func on_band_lost(band: int, amount: int) -> void:
 		if march.kind == Kind.GUARD:
 			guards_changed.emit(march.place, maxi(march.size, 0))
 		if march.kind == Kind.WARRIORS:
-			_beaten += amount
-			warriors_beaten.emit(_beaten)
+			_fallen[_rivals.find(march)] += amount
+			warriors_beaten.emit(_fallen)
 			_tell_warriors()
 		if not march.kind in [Kind.PATROL, Kind.RANKS, Kind.LEAVERS, Kind.WARRIORS]:
 			return
@@ -503,8 +516,11 @@ func on_host_called(event: ZonesEventData, at: Vector2, size: int) -> void:
 	_host.size = size
 	_robbed = false
 	_sent = false
+	_resting = event.kind == ZonesEventData.Kind.RALLY
 	host_set.emit(_host.band)
 	host_line_set.emit(event.line.monster if event.kind == ZonesEventData.Kind.RALLY else null)
+	if _resting:
+		band_rested.emit(_host.band)
 	if event.kind == ZonesEventData.Kind.THIEVES:
 		band_hurried.emit(_host.band, config.thief_speed.x)
 	elif event.kind == ZonesEventData.Kind.ASSAULT:
@@ -520,7 +536,22 @@ func on_host_sent() -> void:
 	_wave_left = 0.0
 
 
+## Dall'orda: il raduno si è svegliato, e ce l'ha col domatore.
+func on_host_woken() -> void:
+	_resting = false
+	if _host != null and _event.kind == ZonesEventData.Kind.RALLY and _host.field > 0:
+		_host.attacks = true
+		band_ordered.emit(_host.band, true)
+
+
+func on_mounted_changed(monster: int) -> void:
+	_mounted = monster >= 0
+
+
 func on_host_left(marches_on: bool) -> void:
+	if _resting and _host != null:
+		band_roused.emit(_host.band)
+	_resting = false
 	var march: March = _host
 	_host = null
 	host_set.emit(-1)
@@ -538,6 +569,9 @@ func on_host_left(marches_on: bool) -> void:
 		_scatter(march)
 		return
 	march.kind = Kind.COLUMN
+	march.from_rally = _event.kind == ZonesEventData.Kind.RALLY
+	march.attacks = false
+	band_ordered.emit(march.band, false)
 	column_departed.emit(march.place, march.size)
 
 
@@ -996,6 +1030,10 @@ func _keep_host(march: March, far: float, sim_delta: float) -> void:
 	if _event.kind == ZonesEventData.Kind.ASSAULT:
 		_run_assault(march, sim_delta)
 		return
+	if _resting and march.field > 0:
+		if _mounted and not _masked and far < config.band_notice + _event.spread * 0.5:
+			band_roused.emit(march.band)
+		return
 	if march.field <= 0:
 		if far < config.band_wake + HOST_WAKE:
 			_fill_host(roundi(march.size * config.charge_first) if _event.kind == ZonesEventData.Kind.CHARGE else mini(march.size, _event.field))
@@ -1032,11 +1070,14 @@ func _run_assault(march: March, sim_delta: float) -> void:
 	if _wave_left > 0.0:
 		return
 	_wave_left = config.assault_wave_seconds
-	if not march.attacks:
+	var opens: bool = not march.attacks
+	if opens:
 		march.attacks = true
 		_axis = (config.strongholds[march.place].center - _tamer).angle()
 		band_ordered.emit(march.band, true)
 	_fill_host(mini(config.assault_wave, mini(march.size, _event.field) - march.field))
+	if opens:
+		band_shielded.emit(march.band, config.assault_shields)
 
 
 # Le imboscate della nebbia: solo in campo aperto, da una parte a caso, già all'attacco.
@@ -1161,6 +1202,8 @@ func _move_column(march: March, sim_delta: float) -> void:
 	_settle_in(march)
 	armies_changed.emit(_armies.duplicate())
 	column_arrived.emit(march.place, march.size)
+	if march.from_rally:
+		host_joined.emit(march.place)
 
 
 # Arrivati: chi si vede entra a far parte dell'orda di casa. Se l'esercito è alla tana ci va anche lui.
@@ -1350,9 +1393,9 @@ func on_war_called(rivals: Vector2i, at: Vector2, seconds: float) -> void:
 	_rivals = []
 	_war_at = at
 	_war = false
-	_war_share = 0.0
+	_war_shares = Vector2.ZERO
 	_war_time = 0.0
-	_beaten = 0
+	_fallen = Vector2i.ZERO
 	for k: int in [rivals.x, rivals.y]:
 		var home: Vector2 = config.strongholds[k].center
 		var march: March = _new_march(Kind.WARRIORS, k, home)
@@ -1369,13 +1412,21 @@ func on_war_called(rivals: Vector2i, at: Vector2, seconds: float) -> void:
 	_tell_warriors()
 
 
-## Si combattono da tanto (0-1): i numeri scendono insieme, un colpo alla volta.
-func on_war_worn(share: float) -> void:
+## Si combattono da tanto (0-1, per parte): i numeri scendono un colpo alla volta.
+func on_war_worn(shares: Vector2) -> void:
 	if not _war:
 		_war = true
 		_war_time = 0.0
 		_beat_left = 0.0
-	_war_share = share
+	_war_shares = shares
+
+
+## Il domatore ha scelto chi perde (0 o 1): quelli si difendono da chi gli va vicino e i mostri li
+## mirano, gli altri combattono con lui.
+func on_war_picked(side: int) -> void:
+	band_settled.emit(_rivals[side].band)
+	band_ordered.emit(_rivals[side].band, false)
+	band_helped.emit(_rivals[1 - side].band)
 
 
 ## Hanno visto il domatore, o sono allo stremo: smettono, e chi resta se la prende con lui.
@@ -1383,6 +1434,7 @@ func on_war_broken() -> void:
 	if not _war:
 		return
 	_war = false
+	band_helped.emit(-1)
 	_wear_war()
 	for march: March in _rivals:
 		if _marches.has(march) and march.kind == Kind.WARRIORS:
@@ -1428,8 +1480,9 @@ func _run_war(sim_delta: float) -> void:
 
 
 func _wear_war() -> void:
-	for march: March in _rivals:
-		var lost: int = floori(march.whole * (1.0 - config.war_keeps) * _war_share)
+	for n: int in _rivals.size():
+		var march: March = _rivals[n]
+		var lost: int = floori(march.whole * (1.0 - config.war_keeps) * _war_shares[n])
 		var more: int = clampi(lost - march.lost, 0, march.size)
 		march.lost = lost
 		march.size -= more
@@ -1440,7 +1493,8 @@ func _wear_war() -> void:
 
 # Quanti se ne vedono in campo, più si combatte e meno sono.
 func _seen_warriors(march: March) -> int:
-	return mini(march.size, roundi(config.war_field * lerpf(1.0, config.war_thin, _war_share)))
+	var share: float = minf(_war_shares[maxi(_rivals.find(march), 0)], 1.0)
+	return mini(march.size, roundi(config.war_field * lerpf(1.0, config.war_thin, share)))
 
 
 # Vanno al posto, poi si tirano indietro e tornano addosso; dopo, combattono il domatore.

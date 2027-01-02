@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Due colori"
+description = "Una bolla tiene gli ultimi due elementi che ha preso. Scoppiando fa la reazione fra i due."
+duel_text = "una bolla con due colori fa la loro reazione. Una volta per giro."
+effect = 114

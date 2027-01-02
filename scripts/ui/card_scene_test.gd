@@ -101,8 +101,7 @@ func _open() -> void:
 	await _frames(5)
 	var classes: Array[Key] = [KEY_X, KEY_Z, KEY_C]
 	# X = Stratega, quattro mostri.
-	for code: Key in [classes[int(_option("class", "0"))], KEY_1, KEY_4, KEY_6, KEY_8, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [classes[int(_option("class", "0"))], KEY_1, KEY_4, KEY_6, KEY_8, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(20)
 	if _options.has("squad"):
 		var names: PackedStringArray = _options["squad"].split(",")

@@ -1,18 +1,18 @@
 class_name SquadSelect
 extends CanvasLayer
-## La prima schermata, prima della partita (progetto "interfaccia", passo I6): gli otto mostri in
-## fila al tramonto e tre passi, chi viene con te, la sua passiva e le mosse, la tua classe. Qui
-## stanno le regole, la memoria, i tasti e il mouse; le scritte sono di FirstPage, la scena di
-## SunsetStage, e tutte e due disegnano quello che trovano in FirstState.
+## La prima schermata, prima della partita: lo schedario coi mostri, la passiva e le mosse di quello che si guarda
+## tutte insieme, poi la classe (rifatta il 2027-01-01, "A"). Qui stanno le regole, la memoria, i tasti e il mouse;
+## le scritte sono di FirstPage, la scena di ShopStage, e tutte e due disegnano quello che trovano in FirstState.
 ##
 ## Si scelgono tanti mostri quanti ne porta la classe del domatore (senza classe scelta, quanti ne
 ## dice il roster); nella brughiera uno solo (ZonesSquadSelect). Per ognuno una passiva fra le 2
 ## del suo stadio 1 e le mosse d'inizio (squad.tres, start_move_count): le firme ci sono da sole.
 ## Già scelte le prime, o quelle dell'ultima volta.
 ##
-## Invio va al passo dopo a cui manca qualcosa e, se non manca niente, parte; Esc torna indietro.
-## Un tasto diretto porta al suo passo, così non cambia mai una cosa che non si vede: 1-8 i mostri,
-## Q E R F T Y le mosse, Z X C le classi. Finché è aperta nessun tasto arriva al gioco.
+## W A S D (o le frecce) guardano, Invio prende e, se non manca niente, va avanti e parte; Esc torna indietro.
+## 1 e 2 la passiva, Q E R F T Y le mosse, Spazio legge le mosse una per una, Tab cerca chi ha più di una
+## statistica, Z X C le classi. Una mossa premuta dal passo della classe riporta ai mostri e basta: un tasto non
+## cambia mai una cosa che non si vede. Finché è aperta nessun tasto arriva al gioco.
 ##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa squadra, la stessa classe,
 ## le stesse passive e le stesse mosse, C riporta qui.
@@ -61,7 +61,7 @@ const CLICK_WAIT: float = 0.3
 @export var wardrobe: GearWardrobeData
 
 @onready var _screen: Control = %Screen
-@onready var _stage: SunsetStage = %Stage
+@onready var _stage: ShopStage = %Stage
 @onready var _page: FirstPage = %Page
 
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
@@ -85,16 +85,21 @@ var _looked: int = 0
 var _order: PackedInt32Array = PackedInt32Array()
 var _class: int = -1
 # La mossa di cui si legge tutto, chi è sotto il mouse, se le prove sono aperte.
-var _told: int = 0
+var _told: int = -1
+## "Chi ha più…": quale statistica si cerca, nell'ordine in cui si leggono (-1 = nessuna).
+var _heat: int = -1
 var _pointed: int = -1
 var _trials_open: bool = false
 var _wardrobe: WardrobeScreen
+var _shelf: BonesShelf = BonesShelf.new()
 var _clicked_at: int = -1000
 
 
 func _ready() -> void:
 	_screen.theme = ElectricUi.theme()
-	_page.setup(_stage)
+	_screen.add_child(_shelf)
+	_page.setup(_shelf)
+	_stage.setup(_shelf)
 	if wardrobe != null:
 		_wardrobe = WardrobeScreen.new()
 		_wardrobe.setup(wardrobe)
@@ -119,12 +124,14 @@ func _show_again() -> void:
 	_order = _remembered.slice(0, _field_size())
 	_looked = _order[0] if not _order.is_empty() else 0
 	_step = FirstState.Step.WHO
-	_told = 0
+	_told = -1
 	_trials_open = false
 	_clicked_at = Time.get_ticks_msec()
+	_heat = -1
 	_open = true
 	_screen.visible = true
 	_refresh(true)
+	_page.wait_for(_stage.words_after())
 
 
 # --- Tasti e mouse -------------------------------------------------------------------------
@@ -151,13 +158,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _key(event: InputEvent) -> void:
+	# Mentre si guarda ancora la via, il primo Invio fa solo comparire le scritte.
+	if _page.hurry() and event.is_action_pressed(&"ui_accept"):
+		return
 	for k: int in _trials().size():
 		if event.is_action_pressed(StringName(_trials()[k][0])):
 			_do_trial(_trials()[k][0])
 			return
-	for k: int in mini(roster.monsters.size(), FirstPage.KEYED):
-		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
-			_pick(k)
+	for k: int in FirstPage.PASSIVE_KEYS:
+		if event.is_action_pressed(StringName("pick_%d" % (k + 1))) and k < roster.monsters[_looked].passives.size():
+			_press_passive(k)
 	for k: int in roster.classes.size():
 		if event.is_action_pressed(StringName("class_%d" % (k + 1))):
 			_pick_class(k)
@@ -170,13 +180,18 @@ func _key(event: InputEvent) -> void:
 		_turn_element()
 	elif event.is_action_pressed(&"open_trials"):
 		_toggle_trials()
+	elif event.is_action_pressed(&"hud_details"):
+		_seek(_heat + 1)
+	elif event.is_action_pressed(&"focus"):
+		_read_next()
 	elif event.is_action_pressed(&"wheel_previous", true) or event.is_action_pressed(&"ui_left", true):
-		_turn(-1)
+		_turn(Vector2i.LEFT)
 	elif event.is_action_pressed(&"wheel_next", true) or event.is_action_pressed(&"ui_right", true):
-		_turn(1)
-	elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"ui_down"):
-		if _step == FirstState.Step.MOVES:
-			_pick_passive(_other_passive())
+		_turn(Vector2i.RIGHT)
+	elif event.is_action_pressed(&"move_up", true) or event.is_action_pressed(&"ui_up", true):
+		_turn(Vector2i.UP)
+	elif event.is_action_pressed(&"move_down", true) or event.is_action_pressed(&"ui_down", true):
+		_turn(Vector2i.DOWN)
 	elif event.is_action_pressed(&"pause_menu"):
 		_back()
 	elif event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
@@ -196,8 +211,8 @@ func _point(place: Vector2) -> void:
 	var changed: bool = _page.point_at(place)
 	var spot: FirstPage.Spot = _page.spot_at(place)
 	var figure: int = spot.which if spot != null and spot.what == &"figure" else -1
-	if spot != null and spot.what == &"move" and spot.which != _told:
-		_told = spot.which
+	if spot != null and spot.what == &"move" and _read_of(spot.which) != _told:
+		_told = _read_of(spot.which)
 		changed = true
 	if figure != _pointed:
 		_pointed = figure
@@ -207,7 +222,7 @@ func _point(place: Vector2) -> void:
 
 
 func _click(click: InputEventMouseButton) -> void:
-	if not click.pressed:
+	if not click.pressed or _page.hurry():
 		return
 	if click.button_index == MOUSE_BUTTON_RIGHT:
 		_back()
@@ -222,22 +237,25 @@ func _click(click: InputEventMouseButton) -> void:
 	match spot.what:
 		&"figure":
 			_click_figure(spot.which)
-		&"mate":
-			_look_at(spot.which)
-		&"step":
-			_to_step(spot.which as FirstState.Step)
 		&"passive":
 			_pick_passive(spot.which)
-		&"other":
-			_pick_passive(_other_passive())
 		&"move":
-			_press_move(spot.which)
+			if spot.which >= 0:
+				_press_move(spot.which)
+		&"stat":
+			# La stessa di nuovo: basta cercare.
+			var at: int = MonsterData.STAT_ORDER.find(spot.which)
+			_seek(at if at != _heat else -1)
+		&"heat":
+			_seek(_heat + 1)
+		&"read":
+			_read_next()
 		&"element":
 			_turn_element()
 		&"wardrobe":
 			_open_wardrobe()
 		&"next":
-			_turn(1)
+			_turn(Vector2i.RIGHT)
 		&"go":
 			_go()
 		&"back":
@@ -248,22 +266,22 @@ func _click(click: InputEventMouseButton) -> void:
 			_do_trial(_trials()[spot.which][0])
 
 
-# Chi è indietro viene in luce (e in squadra, se c'è posto); chi è già davanti: avanti, o fuori.
+# Un altro mostro si guarda soltanto; quello che si guarda già: avanti, o dentro e fuori dalla squadra.
 func _click_figure(index: int) -> void:
 	if _step == FirstState.Step.CLASS:
 		if index == _class:
 			_go()
 		else:
 			_pick_class(index)
-	elif _is_single() and index == _looked:
-		_go()
-	elif index != _looked and not _is_single() and (_selected().has(index) or _is_full()):
+	elif index != _looked:
 		_look_at(index)
+	elif _is_single():
+		_go()
 	else:
 		_pick(index)
 
 
-# --- I tre passi ---------------------------------------------------------------------------
+# --- I due passi ---------------------------------------------------------------------------
 
 # Invio.
 func _go() -> void:
@@ -275,19 +293,18 @@ func _go() -> void:
 		else:
 			_pick(_looked)
 		return
-	if _step == FirstState.Step.MOVES and not _missing_moves(_selected()).is_empty():
+	if not _missing_moves(_selected()).is_empty():
 		# A chi manca una mossa: se è un altro, si va da lui.
-		if _missing_moves(_selected()).has(_looked):
+		if _step == FirstState.Step.WHO and _missing_moves(_selected()).has(_looked):
 			choice_refused.emit()
-		else:
-			_look_at(_missing_moves(_selected())[0])
+			return
+		_to_step(FirstState.Step.WHO)
+		_look_at(_missing_moves(_selected())[0])
 		return
-	if _step != FirstState.Step.CLASS and not roster.classes.is_empty():
-		_to_step((_step + 1) as FirstState.Step)
+	if _step == FirstState.Step.WHO and not roster.classes.is_empty():
+		_to_step(FirstState.Step.CLASS)
 	elif not _is_full():
 		_to_step(FirstState.Step.WHO)
-	elif not _missing_moves(_selected()).is_empty():
-		_to_step(FirstState.Step.MOVES)
 	else:
 		_start()
 
@@ -297,8 +314,7 @@ func _back() -> void:
 	if _trials_open:
 		_toggle_trials()
 	elif _step != FirstState.Step.WHO:
-		# Con nessuno in squadra il passo delle mosse non si apre: si torna ai mostri.
-		_to_step(FirstState.Step.WHO if _selected().is_empty() else (_step - 1) as FirstState.Step)
+		_to_step(FirstState.Step.WHO)
 	elif not _is_single() and not _order.is_empty():
 		_trim()
 		_look_at(_order[-1])
@@ -311,10 +327,6 @@ func _back() -> void:
 
 func _to_step(step: FirstState.Step) -> void:
 	if step == _step or _refuses():
-		return
-	# Senza nessuno in squadra le mosse sono di chi è in luce: prima bisogna sceglierlo.
-	if step == FirstState.Step.MOVES and _selected().is_empty():
-		choice_refused.emit()
 		return
 	moved.emit()
 	_enter(step)
@@ -331,40 +343,74 @@ func _enter(step: FirstState.Step) -> void:
 	elif step != FirstState.Step.CLASS:
 		# Si torna ai mostri: chi con questa classe non ci sta è fuori.
 		_trim()
-	if step == FirstState.Step.MOVES and not _selected().has(_looked):
-		_looked = _selected()[0]
-		_told = 0
 	_refresh()
 
 
-# A e D: chi si guarda adesso, o la classe.
-func _turn(way: int) -> void:
-	match _step:
-		FirstState.Step.WHO:
-			_look_at(posmod(_looked + way, roster.monsters.size()))
-		FirstState.Step.MOVES:
-			var picked: PackedInt32Array = _selected()
-			_look_at(picked[posmod(picked.find(_looked) + way, picked.size())])
-		FirstState.Step.CLASS:
-			_class = posmod(_class + way, roster.classes.size())
-			moved.emit()
-			_refresh()
+# W A S D: il rombo accanto nello schedario, o un'altra classe.
+func _turn(way: Vector2i) -> void:
+	if _step == FirstState.Step.CLASS:
+		_class = posmod(_class + way.x + way.y, roster.classes.size())
+		moved.emit()
+		_refresh()
+		return
+	_look_at(beside(_looked, way))
+
+
+## Chi sta accanto a index nello schedario: di lato in fila, e dopo l'ultimo si va a capo; su e giù il più vicino
+## nella fila di quell'elemento.
+func beside(index: int, way: Vector2i) -> int:
+	var drawers: Array[PackedInt32Array] = FirstCabinet.drawers_of(roster.monsters)
+	if way.y == 0:
+		var all: PackedInt32Array = PackedInt32Array()
+		for drawer: PackedInt32Array in drawers:
+			all.append_array(drawer)
+		return all[posmod(all.find(index) + way.x, all.size())]
+	var row: int = 0
+	while not drawers[row].has(index):
+		row += 1
+	var places: PackedVector3Array = FirstCabinet.places(roster.monsters, _page.config)
+	var next: Array = Array(drawers[posmod(row + way.y, drawers.size())])
+	next.sort_custom(func(a: int, b: int) -> bool: return absf(places[a].x - places[index].x) < absf(places[b].x - places[index].x))
+	return next[0]
+
+
+# Tab, o un clic su una statistica: la si cerca in tutti; dopo l'ultima, basta.
+func _seek(heat: int) -> void:
+	if _step != FirstState.Step.WHO:
+		return
+	_heat = heat if heat < MonsterData.STAT_ORDER.size() else -1
+	moved.emit()
+	_refresh()
+
+
+# Spazio: si leggono le mosse una per una, poi di nuovo chi è.
+func _read_next() -> void:
+	if _step != FirstState.Step.WHO or _refuses():
+		return
+	_told = _told + 1 if _told + 1 < _read_of(roster.monsters[_looked].start_move_choices().size()) else -1
+	moved.emit()
+	_refresh()
+
+
+# Dove sta una mossa d'inizio fra quelle da leggere: prima ci sono le firme.
+func _read_of(choice: int) -> int:
+	return choice + roster.monsters[_looked].signature_moves_at(0).size()
 
 
 func _look_at(index: int) -> void:
 	if index == _looked:
 		return
 	_looked = index
-	_told = 0
+	_told = -1
 	moved.emit()
 	_refresh()
 
 
-# Il tasto di un mostro, o il clic: viene in luce, ed entra in squadra o ne esce.
+# Invio, o il clic su chi si guarda: entra in squadra o ne esce.
 func _pick(index: int) -> void:
 	if _step != FirstState.Step.WHO:
 		_enter(FirstState.Step.WHO)
-	_told = 0 if index != _looked else _told
+	_told = -1 if index != _looked else _told
 	_looked = index
 	if _refuses():
 		_refresh()
@@ -400,23 +446,28 @@ func _pick_class(index: int) -> void:
 
 # Q, E, R, F o il clic: la mossa di chi si guarda. Da un altro passo prima ci si va, e basta.
 func _press_move(choice: int) -> void:
-	if _step != FirstState.Step.MOVES:
-		_to_step(FirstState.Step.MOVES)
+	if _step != FirstState.Step.WHO:
+		_to_step(FirstState.Step.WHO)
+	elif _refuses():
+		return
 	elif choice < roster.monsters[_looked].start_move_choices().size():
 		_toggle_move(_looked, choice)
 
 
 # J: l'altro elemento per Assalto e Stuzzica, a chi ne ha due.
 func _turn_element() -> void:
-	if _step != FirstState.Step.MOVES or not roster.monsters[_looked].has_two_elements(0):
+	if _step != FirstState.Step.WHO or not roster.monsters[_looked].has_two_elements(0):
 		return
 	roster.monsters[_looked].turn_own_element(0)
 	choice_changed.emit(true)
 	_refresh()
 
 
-func _other_passive() -> int:
-	return posmod(_passive_index(_looked) + 1, maxi(roster.monsters[_looked].passives.size(), 1))
+func _press_passive(choice: int) -> void:
+	if _step != FirstState.Step.WHO:
+		_to_step(FirstState.Step.WHO)
+	elif not _refuses():
+		_pick_passive(choice)
 
 
 func _pick_passive(choice: int) -> void:
@@ -503,8 +554,8 @@ func _open_wardrobe() -> void:
 		return
 	if _step != FirstState.Step.CLASS:
 		_enter(FirstState.Step.CLASS)
+	_wardrobe.open(_look, roster.classes[_class], _stage.view_now())
 	_stage.rest()
-	_wardrobe.open(_look, roster.classes[_class])
 
 
 func _on_look_changed(look: TamerLook) -> void:
@@ -637,7 +688,7 @@ func _picked_moves(index: int) -> PackedInt32Array:
 # Prende o lascia la mossa choice del gruppo d'inizio del mostro index. Se ne ha già tante quante
 # se ne scelgono, prima se ne lascia una.
 func _toggle_move(index: int, choice: int) -> void:
-	_told = choice
+	_told = _read_of(choice)
 	var picked: PackedInt32Array = _picked_moves(index)
 	var at: int = picked.find(choice)
 	if at != -1:
@@ -701,6 +752,8 @@ func _state() -> FirstState:
 	state.picked = _picked_moves(_looked)
 	state.move_count = _move_count(_looked)
 	state.told = _told
+	state.signatures = data.signature_moves_at(0)
+	state.heat = MonsterData.STAT_ORDER[_heat] if _heat >= 0 else -1
 	state.has_characters = links_config != null
 	state.classes = roster.classes
 	state.class_index = _class
@@ -710,6 +763,7 @@ func _state() -> FirstState:
 	state.worn = _worn_words() if wardrobe != null else ""
 	state.missing = status_text() if not can_start() else ""
 	state.go = _enter_text()
+	state.can_go = _can_go()
 	state.trials = _trials()
 	state.has_title = not title_scene.is_empty()
 	state.trials_open = _trials_open
@@ -721,20 +775,27 @@ func _enter_text() -> String:
 	var name_now: String = roster.monsters[_looked].name_at(0)
 	match _step:
 		FirstState.Step.WHO:
-			if _is_single():
-				return "parti con %s" % name_now
-			if _is_full():
-				return "avanti"
-			return "porta %s" % name_now if not _selected().has(_looked) else _missing_monsters()
-		FirstState.Step.MOVES:
+			if not _is_single() and not _is_full():
+				return "porta %s" % name_now if not _selected().has(_looked) else _missing_monsters()
 			var short: PackedInt32Array = _missing_moves(_selected())
-			if short.is_empty():
-				return "avanti"
-			return "scegli ancora una mossa" if short.has(_looked) else "manca una mossa a %s" % roster.monsters[short[0]].name_at(0)
+			if not short.is_empty():
+				return "scegli ancora una mossa" if short.has(_looked) else "manca una mossa a %s" % roster.monsters[short[0]].name_at(0)
+			return "prendi %s" % name_now if _is_single() else "avanti"
 	if not _is_full():
 		return _missing_monsters()
 	var without: PackedInt32Array = _missing_moves(_selected())
 	return _go_text() if without.is_empty() else "manca una mossa a %s" % roster.monsters[without[0]].name_at(0)
+
+
+# Se Invio adesso serve a qualcosa.
+func _can_go() -> bool:
+	if not _may_pick(_looked):
+		return false
+	if _step == FirstState.Step.CLASS:
+		return true
+	if not _is_full():
+		return not _selected().has(_looked)
+	return not _missing_moves(_selected()).has(_looked)
 
 
 func _missing_monsters() -> String:
@@ -769,15 +830,24 @@ func look_at(index: int) -> void:
 	_look_at(index)
 
 
+## Il mostro index entra in squadra, o ne esce (se se ne sceglie uno solo, è lui).
+func take(index: int) -> void:
+	_pick(index)
+
+
 func step_now() -> FirstState.Step:
 	return _step
+
+
+func shelf() -> BonesShelf:
+	return _shelf
 
 
 func page() -> FirstPage:
 	return _page
 
 
-func stage() -> SunsetStage:
+func stage() -> ShopStage:
 	return _stage
 
 
@@ -787,7 +857,8 @@ func wardrobe_screen() -> WardrobeScreen:
 
 ## Dal tasto di debug (BonesKey): coi mostri a ossa o coi disegni interi.
 func on_bones_toggled() -> void:
-	_stage.on_bones_toggled()
+	_shelf.toggle()
+	_refresh()
 
 
 ## I comandi di prova, coi loro tasti.

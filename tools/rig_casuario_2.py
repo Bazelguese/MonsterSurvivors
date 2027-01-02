@@ -112,4 +112,4 @@ def weigh(part, w):
 
 
 def clips():
-    return rig_cassowary_runner.clips(Strider(BONES, neck=("n1", "n2", "n3"), middle=(124, 136), shoulder=(98, 200), whip=(0.34, 0.26, 0.22, 0.18), late=0.035), PICTURE)
+    return rig_moves.softly(rig_cassowary_runner.clips(Strider(BONES, neck=("n1", "n2", "n3"), middle=(124, 136), shoulder=(98, 200), whip=(0.34, 0.26, 0.22, 0.18), late=0.035), PICTURE), BONES, teme=0.55)

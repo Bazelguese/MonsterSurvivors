@@ -399,3 +399,14 @@ NEW_EXTRA_LIBRARY += SEVEN_EXTRA_LIBRARY
 NEW_HITS |= SEVEN_HITS
 for _kind, _moves in SEVEN_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Grillo lottatore, canocchia, casuario e diavolo spinoso.
+from vfx_group_eight import EIGHT_EXTRA_LIBRARY, EIGHT_HITS, EIGHT_LINKS, EIGHT_MOMENTS, EIGHT_SHEETS, EIGHT_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= EIGHT_SHEETS
+NEW_VOLUMES |= EIGHT_VOLUMES
+NEW_LINKS |= EIGHT_LINKS
+NEW_EXTRA_LIBRARY += EIGHT_EXTRA_LIBRARY
+NEW_HITS |= EIGHT_HITS
+for _kind, _moves in EIGHT_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)

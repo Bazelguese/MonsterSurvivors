@@ -18,6 +18,8 @@ const LAYER: int = 52
 const SIGNS: int = 49
 const SIGN_HEIGHT: float = 4.6
 const SIGN_SIZE: float = 42.0
+## I tre premi della luna rossa.
+const MOON_PRIZES: PackedStringArray = ["Domatore e mostri tornano sani", "Il duello comincia con l'All-Out pieno", "Un livello a tutta la squadra"]
 
 class Sheet:
 	extends Control
@@ -105,7 +107,7 @@ func is_here() -> bool:
 		return false
 	if _show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.ASSAULT]:
 		return true
-	return _show.event.has_place() and _show.event.kind != ZonesEventData.Kind.STORM and _tamer.distance_to(_show.at) < HudPiece.CONFIG.event_near
+	return _show.event.has_place() and _show.event.kind != ZonesEventData.Kind.STORM and _tamer.distance_to(_show.spot()) < HudPiece.CONFIG.event_near
 
 
 # --- Le zone dello schermo ---------------------------------------------------------------
@@ -184,6 +186,8 @@ func _task() -> String:
 	var calling: bool = _show.phase == ZonesEvents.Phase.CALLING
 	match _show.event.kind:
 		ZonesEventData.Kind.RALLY:
+			if _show.resting:
+				return "Dormono: vacci a piedi. La prima mossa fa il doppio"
 			return "Mandane a terra %d: %d su %d" % [_show.goal, _show.count, _show.goal]
 		ZonesEventData.Kind.HUNT:
 			if calling:
@@ -196,7 +200,9 @@ func _task() -> String:
 		ZonesEventData.Kind.THIEVES:
 			if calling:
 				return "Arrivano: sono %d, e corrono" % _show.size
-			return ("Inseguili! Battine %d: %d su %d" if _show.robbed else "Fermali! Battine %d: %d su %d") % [_show.goal, _show.count, _show.goal]
+			if _show.robbed:
+				return "Ferma chi ha il cimelio: %d su %d" % [_show.passes, config.loot_passes]
+			return "Fermali! Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal]
 		ZonesEventData.Kind.ASSAULT:
 			return "Preparati: arrivano da due lati" if calling else "Resta nel cerchio: %d su %d" % [_show.count, _show.goal]
 		ZonesEventData.Kind.MOON:
@@ -204,15 +210,19 @@ func _task() -> String:
 				return "Preparati: ne andranno battuti %d" % _show.goal
 			return "Battine %d: %d su %d" % [_show.goal, _show.count, _show.goal] if _show.count < _show.goal else "Fatto! Esperienza ancora doppia"
 		ZonesEventData.Kind.STORM:
-			if calling:
-				return "Le nuvole corrono %s" % _show.home.after("su")
-			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 else "Entra %s" % _show.home.after("a")
+			if calling and _show.home != null:
+				return ("Resta qui: si fermano %s" if _show.close else "Porta le nuvole %s") % _show.home.after("su")
+			return "Resta sotto le nuvole: esperienza doppia" if _show.count > 0 or _show.home == null else "Entra %s" % _show.home.after("a")
 		ZonesEventData.Kind.FOG:
 			if calling:
 				return "Avvicinati %s" % _show.home.after("a")
 			return "Batti il guardiano %s" % _show.home.after("di") if _show.count > 0 else "Arriva al centro: %s" % _show.home.display_name
 		ZonesEventData.Kind.RARE:
-			return "Passa %s: tagliale la strada" % _show.side if calling else "Mettila a terra! Vita %d%%" % ceili(_show.life * 100.0)
+			if calling:
+				return "Passa %s: tagliale la strada" % _show.side
+			if _show.seen:
+				return "Mettila a terra! Vita %d%%" % ceili(_show.life * 100.0)
+			return "Passerà di lì: aspettala" if not _show.passed else "Segui le sue impronte" if _show.guided else "È passata di lì: cerca le impronte"
 		ZonesEventData.Kind.COLOSSUS:
 			return "Va %s: raggiungilo %s" % [_show.home.after("a"), _show.side] if calling else "Mettilo a terra! Vita %d%%" % ceili(_show.life * 100.0)
 		ZonesEventData.Kind.MUSTER:
@@ -222,17 +232,24 @@ func _task() -> String:
 		ZonesEventData.Kind.WAR:
 			if not calling and not _show.fighting:
 				return "Colpisci chi resta: %d su %d" % [_show.count, _show.goal]
-			if _show.close:
-				return "Allontanati, o ti vedono"
-			return "Avvicinati %s, senza farti vedere" % _show.side if calling else "Aspetta: ne restano %d contro %d" % [_show.fielded.x, _show.fielded.y]
+			if calling:
+				return "Si scontrano %s: avvicinati" % _show.side
+			if _show.picked >= 0:
+				var foe: int = _show.rivals[_show.picked]
+				return "Battili! %s: ne restano %d" % [config.strongholds[foe].display_name, _armies[foe]]
+			return "Aiuta una parte, o aspetta: %d contro %d" % [_show.fielded.x, _show.fielded.y]
 	return "Raggiungi il campo %s" % _show.side
 
 
 func _reward() -> String:
+	if _show.event.kind == ZonesEventData.Kind.MOON:
+		return MOON_PRIZES[mini(_show.step, MOON_PRIZES.size() - 1)]
 	if _show.event.kind == ZonesEventData.Kind.GUSHER:
 		var left: float = config.gusher_levels * (_show.left / _show.total if _show.phase == ZonesEvents.Phase.RUNNING else 1.0)
 		var text: String = ZonesEvents.levels_text(left)
 		return "%s a tutta la squadra" % (text.left(1).to_lower() + text.substr(1))
+	if _show.event.kind == ZonesEventData.Kind.WAR and _show.picked >= 0:
+		return "Resta con un quarto dell'esercito"
 	if _show.event.kind == ZonesEventData.Kind.WAR and _show.phase == ZonesEvents.Phase.RUNNING and not _show.fighting:
 		return "Hanno %d e %d nemici, guardiani feriti" % [_armies[_show.rivals.x], _armies[_show.rivals.y]]
 	return _show.reward
@@ -241,6 +258,8 @@ func _reward() -> String:
 func _price() -> String:
 	if _show.event.kind == ZonesEventData.Kind.CHARGE and not Array(_armies).any(func(amount: int) -> bool: return amount > 0):
 		return "niente"
+	if _show.gift != null:
+		return "resta spento finché liberi una roccaforte"
 	if _show.event.kind == ZonesEventData.Kind.COLOSSUS:
 		return "%s ricade, con %d nemici" % [_show.home.after(""), config.colossus_army]
 	return _show.event.cost.left(1).to_lower() + _show.event.cost.substr(1)
@@ -266,12 +285,15 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	leads = leads or (_show.event.kind == ZonesEventData.Kind.MUSTER and not _show.fighting)
 	if not (_show.event.has_place() or leads) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
-	if _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR * 0.3:
-		ZonesHud.arrow(canvas, camera, terrain, _tamer, _show.at, _show.event.color)
+	if (_show.event.kind == ZonesEventData.Kind.STORM and _show.home == null) or _show.guided:
+		return
+	var there: Vector2 = _show.spot()
+	if _tamer.distance_to(there) > ZonesHud.SIGN_FAR * 0.3:
+		ZonesHud.arrow(canvas, camera, terrain, _tamer, there, _show.event.color)
 	if _show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near:
 		return  # gli coprirebbe la faccia
-	var at: Vector3 = TerrainData.ground(terrain, _show.at, SIGN_HEIGHT)
-	if camera.is_position_behind(at) or _tamer.distance_to(_show.at) > ZonesHud.SIGN_FAR:
+	var at: Vector3 = TerrainData.ground(terrain, there, SIGN_HEIGHT)
+	if camera.is_position_behind(at) or _tamer.distance_to(there) > ZonesHud.SIGN_FAR:
 		return
 	var spot: Vector2 = camera.unproject_position(at)
 	if canvas.get_rect().grow(SIGN_SIZE).has_point(spot):
