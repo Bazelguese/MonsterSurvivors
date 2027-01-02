@@ -88,6 +88,10 @@ var _look_turn: float = 0.0
 var _look_tilt: float = 0.0
 var _told_turn: float = 0.0
 var _told_tilt: float = 0.0
+# Dove qualcuno la sta portando (on_led): inclinazione, direzione (gradi), e com'era prima. INF = nessuno.
+var _led_tilt: float = INF
+var _led_turn: float = INF
+var _tilt_before: float = INF
 var _lift: float = 0.0  # quota del terreno guardato, seguita con dolcezza
 # Di quanto si è alzata per stare sopra le rocce, e l'inclinazione con cui da lì guarda
 # lo stesso punto (_tilt resta quella della vista).
@@ -140,6 +144,7 @@ var _shake: float = 0.0
 var _shake_left: float = 0.0
 var _shake_share: float = 1.0  # quanta ne vuole il giocatore (Opzioni)
 var _shake_time: float = 0.0
+var _scene_shaken: Vector3 = Vector3.ZERO  # di quanto la scossa sposta l'occhio in una scena
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
 var _pull: float = 1.0
@@ -191,6 +196,7 @@ func _process(delta: float) -> void:
 				_hold_left -= delta
 				if _hold_left <= 0.0:
 					_set_mode(Mode.CLASSIC if _spotlight == -1 else Mode.FOCUS)
+	_follow_lead(delta)
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
@@ -236,6 +242,11 @@ func _process(delta: float) -> void:
 func on_looked(pixels: Vector2) -> void:
 	if _mode != Mode.CLASSIC or free_config == null:
 		return
+	# Chi muove il mouse la riprende.
+	if pixels != Vector2.ZERO:
+		_led_tilt = INF
+		_led_turn = INF
+		_tilt_before = INF
 	var turned: float = -pixels.x * free_config.turn_per_pixel
 	var before: float = _look_tilt
 	_look_turn += turned
@@ -453,6 +464,14 @@ func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a:
 		_finale_left = config.finale_hold_seconds + coming
 
 
+## Da collegare al segnale technique_repeated della squadra: l'ultima mossa parte una seconda volta (Overclock),
+## e si resta finché non si è vista anche quella.
+func on_technique_repeated(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, _b: Vector2) -> void:
+	if _mode == Mode.BURST and _queue_left == 0:
+		_finale_left = maxf(_finale_left, technique.landing_seconds(origin, a))
+		_hold_left = config.burst_hold_seconds
+
+
 ## Da collegare al segnale enemies_knocked_down dell'orda: nella raffica più
 ## nemici a terra, più forte la scossa.
 func on_enemies_knocked_down(count: int) -> void:
@@ -488,6 +507,41 @@ func on_widened_changed(multiplier: float) -> void:
 ## guarda da più lontano. Si somma agli altri due.
 func on_opened_changed(multiplier: float) -> void:
 	_opened = multiplier
+
+
+## Da collegare al segnale camera_led di ZonesVisit (prova della brughiera): c'è qualcosa da guardare più in là,
+## quindi la vista classica si abbassa piano fino a tilt gradi e si gira verso way (zero = resta girata com'è).
+## Tilt zero = basta, torna com'era. Il mouse la riprende subito.
+func on_led(tilt: float, way: Vector2) -> void:
+	if free_config == null:
+		return
+	if tilt <= 0.0:
+		_led_tilt = _tilt_before
+		_led_turn = INF
+		_tilt_before = INF
+		return
+	if _look_tilt > tilt:
+		_tilt_before = _look_tilt
+		_led_tilt = tilt
+	if way != Vector2.ZERO:
+		_led_turn = _look_turn + rad_to_deg(angle_difference(deg_to_rad(_look_turn), -Vector2.UP.angle_to(way)))
+
+
+func _follow_lead(delta: float) -> void:
+	if (_led_tilt == INF and _led_turn == INF) or _mode != Mode.CLASSIC:
+		return
+	var share: float = 1.0 - exp(-free_config.lead_speed * delta)
+	if _led_tilt != INF:
+		_look_tilt = lerpf(_look_tilt, _led_tilt, share)
+		if absf(_look_tilt - _led_tilt) < SNAP_DEGREES:
+			_look_tilt = _led_tilt
+			_led_tilt = INF
+	if _led_turn != INF:
+		_look_turn = lerpf(_look_turn, _led_turn, share)
+		if absf(_look_turn - _led_turn) < SNAP_DEGREES:
+			_look_turn = _led_turn
+			_led_turn = INF
+	_emit_ground_view()
 
 
 ## Da collegare al segnale camera_shared del gigante (prova della brughiera): nella vista
@@ -530,10 +584,13 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 	eye.y = maxf(eye.y, _scene_floor(eye))
 	var seen: Vector3 = look - eye
 	_eye_tilt = rad_to_deg(atan2(-seen.y, Vector2(seen.x, seen.z).length()))
+	_scene_shaken = Vector3.ZERO
 	if _shake_left > 0.0:
 		var amount: float = _shake * minf(_shake_left / maxf(config.shake_seconds, 0.001), 1.0) * _shake_share
+		_scene_shaken = eye
 		eye += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 53.0) * 0.5, cos(_shake_time * 47.0)) * amount * SCENE_SHAKE
 		eye.y = maxf(eye.y, _scene_floor(eye))
+		_scene_shaken = eye - _scene_shaken
 	global_position = eye
 	rotation_degrees = Vector3(-_eye_tilt, turn, roll)
 	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.

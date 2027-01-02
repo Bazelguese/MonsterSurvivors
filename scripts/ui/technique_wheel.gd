@@ -638,6 +638,7 @@ func _swap_rows() -> int:
 var _guardian: int = -1
 var _guarded: int = -1
 var _asleep: PackedInt32Array = PackedInt32Array()
+var _seized: PackedInt32Array = PackedInt32Array()
 var _passives: Array[PassiveData] = []
 var _only: Dictionary[int, TechniqueData] = {}  # mostro -> l'unica mossa che può usare
 var _spare_places: int = 0
@@ -655,6 +656,12 @@ func on_guard_changed(guardian: int, guarded: int, _share: float) -> void:
 ## Da collegare al segnale asleep_changed della squadra: chi dorme non si sceglie.
 func on_asleep_changed(monsters: PackedInt32Array) -> void:
 	_asleep = monsters
+	_refresh()
+
+
+## Da collegare al segnale seized_changed della squadra: chi è tenuto fermo dal boss non si sceglie.
+func on_seized_changed(monsters: PackedInt32Array) -> void:
+	_seized = monsters
 	_refresh()
 
 
@@ -946,7 +953,7 @@ func _emit_spotlight() -> void:
 # piena e c'è abbastanza Focus per pagarla. Dal 2026-12-05 (sequenze) lo
 # stesso mostro può mettere in coda più tecniche, ognuna in più costa di più.
 func _is_available(slot: int) -> bool:
-	if slot < _owner_slots.size() and (_knocked_out.has(_owner_slots[slot]) or _asleep.has(_owner_slots[slot])):
+	if slot < _owner_slots.size() and (_knocked_out.has(_owner_slots[slot]) or _asleep.has(_owner_slots[slot]) or _seized.has(_owner_slots[slot])):
 		return false
 	return _is_rested(slot) and not _queue.has(slot) and not _is_shut(slot) and not _queue_full(slot) \
 			and _affords(slot)
@@ -1053,6 +1060,8 @@ func _technique_status(slot: int) -> String:
 	var place: int = _queue.find(slot)
 	if place != -1:
 		return "in coda (%d)" % (place + 1)
+	if _seized.has(_owner_slots[slot]):
+		return "preso"
 	if _asleep.has(_owner_slots[slot]):
 		return "dorme"
 	if _is_shut(slot):
@@ -1077,6 +1086,8 @@ func _technique_status(slot: int) -> String:
 func _monster_status(monster: int) -> Array:
 	if _knocked_out.has(monster):
 		return ["a terra", false]
+	if _seized.has(monster):
+		return ["preso", false]
 	if _asleep.has(monster) and not _monster_is_queued(monster):
 		return ["dorme", false]
 	var slots: PackedInt32Array = _monster_techniques[monster]

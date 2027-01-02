@@ -81,6 +81,8 @@
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_hud.gd" id="s_obstacle_hud"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_obstacle_view.gd" id="s_obstacle_view"]
 [ext_resource type="Material" path="res://data/zones_spike/moor_obstacle.tres" id="obstacle"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_visit.gd" id="s_visit"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_visit_view.gd" id="s_visit_view"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_passages.gd" id="s_passages"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_hud.gd" id="s_passage_hud"]
 [ext_resource type="Script" path="res://scripts/zones_spike/zones_passage_view.gd" id="s_passage_view"]
@@ -384,6 +386,16 @@ trader_picture = ExtResource("trader")
 config = ExtResource("zones")
 terrain = ExtResource("moor")
 material = ExtResource("prize")
+
+[node name="ZonesVisitView" type="Node3D" parent="."]
+script = ExtResource("s_visit_view")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
+
+[node name="ZonesVisit" type="Node" parent="."]
+script = ExtResource("s_visit")
+config = ExtResource("zones")
+terrain = ExtResource("moor")
 
 [node name="ZonesLootView" type="Node3D" parent="."]
 script = ExtResource("s_loot_view")
@@ -1712,6 +1724,50 @@ chart = ExtResource("chart")
 [connection signal="shot_started" from="ZonesThreshold" to="ZonesEntranceView" method="on_shot_started"]
 [connection signal="dimmed" from="ZonesThreshold" to="ZonesEntranceView" method="on_dimmed"]
 [connection signal="closed" from="ZonesThreshold" to="ZonesEntranceView" method="on_threshold_closed"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesVisit" method="on_run_drawn"]
+[connection signal="run_drawn" from="ZonesDraw" to="ZonesVisitView" method="on_run_drawn"]
+[connection signal="field_changed" from="Reserve" to="ZonesEvents" method="on_field_changed"]
+[connection signal="visit_began" from="ZonesEvents" to="ZonesVisit" method="on_visit_began"]
+[connection signal="visit_over" from="ZonesEvents" to="ZonesVisit" method="on_visit_over"]
+[connection signal="visit_won" from="ZonesEvents" to="ZonesReveal" method="on_visit_won"]
+[connection signal="progressed" from="ZonesVisit" to="ZonesEvents" method="on_visit_progressed"]
+[connection signal="visit_ended" from="ZonesVisit" to="ZonesEvents" method="on_visit_ended"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesVisit" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="ZonesVisitView" method="on_sim_speed_changed"]
+[connection signal="scene_changed" from="TimeSystem" to="ZonesVisit" method="on_scene_changed"]
+[connection signal="shot_landed" from="TimeSystem" to="ZonesVisit" method="on_shot_landed"]
+[connection signal="aim_moved" from="AimPreview" to="ZonesVisit" method="on_aim_moved"]
+[connection signal="techniques_ready" from="Squad" to="ZonesVisit" method="on_techniques_changed"]
+[connection signal="techniques_changed" from="Squad" to="ZonesVisit" method="on_techniques_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesVisit" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="ZonesVisitView" method="on_tamer_position_changed"]
+[connection signal="turn_changed" from="CameraRig" to="ZonesVisitView" method="on_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="ZonesVisit" method="on_turn_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="ZonesVisit" method="on_monster_positions_changed"]
+[connection signal="field_changed" from="Reserve" to="ZonesVisit" method="on_field_changed"]
+[connection signal="burrow_changed" from="Squad" to="ZonesVisit" method="on_burrow_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ZonesVisit" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ZonesVisit" method="on_monster_revived"]
+[connection signal="guests_moved" from="ZonesVisit" to="ZonesVisitView" method="on_guests_moved"]
+[connection signal="darkened" from="ZonesVisit" to="Hd2dFilter" method="on_dimmed"]
+[connection signal="monster_seized" from="ZonesVisit" to="Squad" method="on_monster_seized"]
+[connection signal="monster_seized" from="ZonesVisit" to="ZonesRide" method="on_monster_seized"]
+[connection signal="seized_changed" from="Squad" to="TechniqueWheel" method="on_seized_changed"]
+[connection signal="seized_changed" from="Squad" to="Hud" method="on_seized_changed"]
+[connection signal="area_struck" from="ZonesVisit" to="Horde" method="on_area_struck"]
+[connection signal="crowd_called" from="ZonesVisit" to="ZonesWar" method="on_scream_heard"]
+[connection signal="tamer_struck" from="ZonesVisit" to="Tamer" method="take_damage"]
+[connection signal="tamer_shoved" from="ZonesVisit" to="Tamer" method="on_shoved"]
+[connection signal="marks_changed" from="ZonesVisit" to="ZonesTricks" method="on_giant_marks_changed"]
+[connection signal="aim_told" from="ZonesVisit" to="ZonesGiantHud" method="on_guest_aimed"]
+[connection signal="focus_granted" from="ZonesVisit" to="TimeSystem" method="on_focus_granted"]
+[connection signal="struck_told" from="ZonesVisit" to="ZonesGiantHud" method="on_guest_struck"]
+[connection signal="told" from="ZonesVisit" to="ZonesHud" method="on_told"]
+[connection signal="sound_wanted" from="ZonesVisit" to="Sounds" method="play"]
+[connection signal="shaken" from="ZonesVisit" to="CameraRig" method="on_shaken"]
+[connection signal="camera_widened" from="ZonesVisit" to="CameraRig" method="on_widened_changed"]
+[connection signal="camera_led" from="ZonesVisit" to="CameraRig" method="on_led"]
+[connection signal="camera_kept" from="ZonesVisit" to="CameraRig" method="on_rush_called"]
 [connection signal="staged_changed" from="ZonesEventScene" to="ZonesBard" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEventScene" to="TimeSystem" method="on_staged_changed"]
 [connection signal="staged_changed" from="ZonesEventScene" to="CameraLook" method="on_staged_changed"]
@@ -1736,6 +1792,8 @@ chart = ExtResource("chart")
 [connection signal="staged_changed" from="ZonesEventScene" to="EliteBones" method="on_staged_changed"]
 [connection signal="pace_wanted" from="ZonesEventScene" to="Horde" method="on_sim_speed_changed"]
 [connection signal="pace_wanted" from="ZonesEventScene" to="ZonesWar" method="on_sim_speed_changed"]
+[connection signal="pace_wanted" from="ZonesEventScene" to="ZonesVisit" method="on_sim_speed_changed"]
+[connection signal="pace_wanted" from="ZonesEventScene" to="ZonesVisitView" method="on_sim_speed_changed"]
 [connection signal="framed" from="ZonesEventScene" to="CameraRig" method="on_directed"]
 [connection signal="released" from="ZonesEventScene" to="CameraRig" method="on_released"]
 [connection signal="grass_parted" from="ZonesEventScene" to="Moor" method="on_grass_parted"]

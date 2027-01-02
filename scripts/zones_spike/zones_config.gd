@@ -319,6 +319,11 @@ extends Resource
 @export var event_times: PackedFloat32Array = PackedFloat32Array([300.0, 600.0, 900.0])
 ## Di quanto ogni orario cambia da una partita all'altra, prima o dopo (lo sorteggia ZonesDraw).
 @export var event_sway: float = 60.0
+## Il boss si fa vivo, in più rispetto ai tre: fra che secondi, e quanto deve stare lontano da un altro evento.
+@export var visit_window: Vector2 = Vector2(450.0, 780.0)
+@export var visit_apart: float = 60.0
+## Quanti colpi di Squilibrio ha già preso nel duello se si riesce, e quanti se si sapeva già chi è.
+@export var visit_notches: Vector2i = Vector2i(2, 3)
 ## Se si è dentro una roccaforte l'evento aspetta, ma non più di così.
 @export var event_patience: float = 90.0
 ## Quanto lontano dal domatore è il raduno, se si può.

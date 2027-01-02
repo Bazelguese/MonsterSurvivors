@@ -17,6 +17,10 @@ const MOVES_BY_CHANCE: PackedStringArray = ["lightning/thunderhead", "water/down
 const SEEN: Rect2 = Rect2(0.05, 0.12, 0.9, 0.78)
 ## Quanti secondi veri deve restare inquadrato, dopo che è caduto.
 const SEEN_SECONDS: float = 0.5
+## Le mosse provate con Overclock: un colpo subito e uno che salta.
+const TWICE: PackedStringArray = ["lightning/skybolt", "earth/boulder_toss", "air/downdraft"]
+## Due tocchi più vicini di così (secondi) sono lo stesso colpo che va avanti.
+const DRAGS: float = 0.1
 const TURNS: PackedFloat32Array = [0.0, 700.0, -900.0]  # quanto si gira col mouse
 
 var _rig: CameraRig
@@ -24,6 +28,8 @@ var _real: float = 0.0
 ## La mossa che si guarda: move, launch (quando è partita), points (dove cade)
 ## e, per ognuno, t, first (sullo schermo appena caduto), seen (secondi).
 var _watched: Dictionary = {}
+## La mossa che si guarda parte due volte, come dopo Overclock.
+var _twice: bool = false
 
 
 func _ready() -> void:
@@ -50,7 +56,7 @@ func _process(delta: float) -> void:
 	_real += delta
 	if _watched.is_empty():
 		return
-	for hit: Dictionary in _watched.points:
+	for hit: Dictionary in _watched.points + _watched.get("again", []):
 		var at: Vector2 = _on_screen(hit.at)
 		if hit.first == Vector2.INF:
 			hit.first = at
@@ -76,7 +82,7 @@ func _run() -> void:
 		for link: Dictionary in saved:
 			if not (link["signal"] as Signal).is_connected(link["callable"]):
 				(link["signal"] as Signal).connect(link["callable"])
-		expected += 4
+		expected += 5
 	if only != "camera":
 		await _check_screens()
 		expected += 9
@@ -134,10 +140,32 @@ func _check_moves() -> void:
 	_check(off.is_empty(), "ogni colpo cade con la camera già lì", off)
 	_check(short.is_empty(), "e resta inquadrato almeno %.1f s" % SEEN_SECONDS, short)
 	_check(slow.is_empty(), "la carica si allunga solo del viaggio della camera", slow)
+	await _check_second()
+
+
+# Overclock: la mossa dopo parte due volte, e anche la seconda si deve vedere, prima o ultima della raffica.
+func _check_second() -> void:
+	var short: PackedStringArray = PackedStringArray()
+	for file: String in TWICE:
+		for last: bool in [false, true]:
+			_rng.seed = 7
+			_twice = true
+			await _watch(load("res://data/moves/%s.tres" % file), last)
+			var again: Array = _watched.again
+			if again.size() != 1 or not SEEN.has_point(again[0].first) or again[0].seen < SEEN_SECONDS:
+				short.append("%s %s: %s" % [file, "ultima" if last else "prima", again])
+			_watched = {}
+	_check(short.is_empty(), "con Overclock si vede anche la seconda volta", short)
 
 
 func _watch_point(at: Vector2) -> void:
-	_watched.points.append({at = at, first = Vector2.INF, seen = 0.0})
+	# Chi trascina (Grapple) tocca a ogni fotogramma: è un colpo solo, che si sposta.
+	var before: Dictionary = {} if _watched.points.is_empty() else _watched.points[-1]
+	if not before.is_empty() and _real - before.touched < DRAGS:
+		before.at = at
+		before.touched = _real
+		return
+	_watched.points.append({at = at, first = Vector2.INF, seen = 0.0, touched = _real})
 
 
 # Una raffica di due mosse: move, lontano, e Flare dall'altra parte.
@@ -151,7 +179,7 @@ func _watch(move: TechniqueData, last: bool) -> void:
 	var live: TechniqueData = _live(move)
 	var target: Vector2 = home + away * maxf(live.attack_range - 0.3, 0.0)
 	_enemies(_ring(target, 5, 0.6) + _ring(home + away * maxf(live.attack_range * 0.8, 1.5), 3, 0.4))
-	_watched = {move = move, points = [], wait = 0.0}
+	_watched = {move = move, points = [], again = [], wait = 0.0}
 	var started: Callable = func(active: bool) -> void:
 		if active:
 			_watched.up = _real
@@ -169,12 +197,25 @@ func _watch(move: TechniqueData, last: bool) -> void:
 				a = home
 				b = home
 		_aim.technique_confirmed.emit(slot, a, b)
+	var charged: Callable = func(slot: int, _t: TechniqueData, _o: Vector2, _a: Vector2, _b: Vector2) -> void:
+		if _twice and _squad._technique_sources[slot] == move:
+			_squad._overclock_charges = 1
+			_squad._overclock_left = 5.0
+			_squad._overclock_share = 0.5
+	_squad.next_shot_aimed.connect(charged)
+	var repeated: Callable = func(_slot: int, _t: TechniqueData, _o: Vector2, at: Vector2, _b: Vector2, _share: float) -> void:
+		if _twice:
+			_watched.again.append({at = at, first = Vector2.INF, seen = 0.0})
+	_squad.technique_repeated.connect(repeated)
 	_time._set_focus_active(false)
 	_time._end_cut_in()
 	await _until(func() -> bool: return _launches.size() >= 2)
 	# Fino a quando la camera torna: conta anche quanto si guarda l'ultimo.
 	await _until(func() -> bool: return _rig.mode() == CameraRig.Mode.CLASSIC)
 	_time.windup_changed.disconnect(started)
+	_squad.next_shot_aimed.disconnect(charged)
+	_squad.technique_repeated.disconnect(repeated)
+	_twice = false
 
 
 func _on_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:

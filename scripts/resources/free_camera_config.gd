@@ -25,6 +25,9 @@ extends Resource
 ## Per quanti secondi resta la scritta che spiega i comandi.
 @export var hint_seconds: float = 0.0
 
+## Quanto in fretta si abbassa e si gira da sola quando c'è qualcosa da guardare più in là (al secondo).
+@export var lead_speed: float = 1.8
+
 @export_group("Colline")
 ## Quanto in fretta la camera segue la quota del terreno che guarda (al secondo).
 @export var height_follow: float = 0.0

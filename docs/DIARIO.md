@@ -7828,3 +7828,20 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Rifatto: niente più blocchi, mostri, mosse, orda, luoghi e boss tornano in ogni onda; le domande del lago aprono un'onda ciascuna; silenzio prima del finale; una domanda dopo il titolo. Da 3:10 a 2:18, musica nuova.
 - Aggiornato ai 54 mostri (162 forme, 162 passive).
 - Da fare: il giudizio di Davide.
+
+## 2027-01-02 — Eventi della brughiera, passo V3: il boss si fa vivo (da giudicare giocando)
+
+- Davide: "Unisci la PR 260 e fai il V3". Una volta a partita, fra 7:30 e 13:00, il boss che c'è nella tana si fa vedere a modo suo. Il Padrone è una figura ferma lontano, e ogni volta che si fa buio è più vicino; se arriva posa la mano su un mostro, che resta lì mezzo minuto. Il Coro sono sette maschere che ti fissano: si girano tutte insieme, una in ritardo, ed è quella da colpire. L'ultimo domatore sono tre mani enormi che escono da terra e afferrano i mostri.
+- Chi ci riesce sa chi è e comincia il duello con due colpi di Squilibrio già dati (tre se lo sapeva già). Chi non ci riesce non perde niente di definitivo. Il nome a schermo non c'è mai, prima.
+- Scelte di Claude, da confermare: ogni mossa a segno ridà 25 di Focus (provato in partita automatica: lontano dalle battaglie il Focus si ricarica piano, e spezzare due mani era quasi impossibile); la telecamera si abbassa da sola perché lo si veda, e il mouse la riprende; il Padrone ricompare sempre dove stai guardando; se sei nel Focus lui aspetta; con un mostro solo l'evento non esce; nel Bosco non c'è.
+- Visto provando: la mano usciva girata di dorso e con le dita che si chiudevano al contrario; le maschere non si vedevano perché il motore le credeva fuori dallo schermo; se uno dei tre eventi normali non poteva uscire, il boss lo avrebbe aspettato per sempre.
+- Prove: `--only=events_visit` con tutti e cinque i boss; partite automatiche coi tre modi (riuscito 8 volte su 9 da un bot che sa già quale maschera colpire).
+- Da fare: il giudizio di Davide ("Ti fa paura?"), poi V4.
+
+## 2027-01-02 — Difetti vecchi trovati dalle prove: sistemati
+
+- Davide: "Sì, comincia dai difetti vecchi".
+- **Overclock nella raffica (era "il secondo colpo di Skybolt"):** la mossa che parte due volte si vedeva bene solo la prima; la telecamera se ne andava appena partiva la seconda. Ora resta a guardarla, sia in mezzo alla raffica sia alla fine (`SECOND_SEEN_SECONDS` di `squad.gd`, `on_technique_repeated` di `camera_rig.gd`).
+- **L'ultimo domatore, pugno dall'agguato:** il braccio accelerava e si fermava di colpo un attimo prima di colpire. Ora arriva in posizione con lo stesso passo e da lì parte (`_aim_in` di `boss_model.gd`). I tempi dei colpi non cambiano.
+- **Falsi allarmi delle prove, corretti lì:** la presa chiesta al Padrone, che non ce l'ha; la scena delle 20:00 (la terra che trema scambiata per un salto della telecamera); Grapple, che trascina e veniva contato un colpo per fotogramma; il gigante con lo Stratega (la prova contava tre mostri).
+- **Forno del canyon:** `--check` era rosso dal settimo gruppo di mostri (Hot Pursuit va dovunque, gittata 60). Il contorno approvato si prova coi colpi di allora (`CONTOUR_SHOT`, 25), quelli più lunghi con la prova della camera di oggi, che passa. Rilievo e pareti non cambiano.

@@ -142,7 +142,7 @@ func _consider(delta: float) -> void:
 	# Nella carica la scena è tenuta aperta dalla carica stessa.
 	if _focus or _choosing or (_busy and _show.event.kind != ZonesEventData.Kind.CHARGE):
 		_waited += delta
-		if _waited > config.patience and _show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON]:
+		if _waited > config.patience and _show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.MOON, ZonesEventData.Kind.VISIT]:
 			_done = true
 		return
 	_ready_for += delta
@@ -181,6 +181,10 @@ func _find() -> ZonesShot:
 			_home = _tamer
 			_way = Vector2.UP
 			return config.moon
+		ZonesEventData.Kind.VISIT:
+			_home = _show.at
+			_way = _show.at.direction_to(_tamer) if _show.at.distance_to(_tamer) > 0.1 else Vector2.DOWN
+			return _show.event.visit.shot if _show.seen else null
 	return null
 
 
