@@ -252,6 +252,26 @@ terrain = ExtResource("wood_terrain")
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
 
+[node name="ZonesWispsView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesWisps" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesWispsHud" parent="."]
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesStarView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesStar" parent="."]
+config = ExtResource("wood_zones")
+
+[node name="ZonesChallenge" parent="."]
+config = ExtResource("wood_zones")
+
 [node name="ZonesLootView" parent="."]
 terrain = ExtResource("wood_terrain")
 

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 16
+act = 0
+display_name = "Cade una stella"
+color = Color(1, 0.93, 0.62, 1)
+hint = "Porta i corrotti nell'ombra, poi esci"
+reward = "Esperienza doppia, e con 80 il Focus pieno"
+cost = "Cade lo stesso, e non dà niente"
+call_seconds = 8.0
+seconds = 20.0
+size = 500
+field = 150
+spread = 12.0
+stage_two = 0.2
+goal = 80
