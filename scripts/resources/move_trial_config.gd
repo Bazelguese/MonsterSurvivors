@@ -20,6 +20,11 @@ extends Resource
 ## Quanto è alto il punto guardato, e quanto lo si tiene sopra il centro (parte dello schermo: sotto c'è lo strappo).
 @export var look_height: float = 0.55
 @export var look_up: float = 0.075
+## In salita lo sguardo segue questa parte del dislivello fin dove arriva il colpo, al più di tanto.
+@export var slope_share: float = 0.4
+@export var slope_most: float = 0.6
+## Il posto libero dello schermo, da -1 a 1: in alto, in basso (sopra lo strappo), di lato.
+@export var sight: Vector3 = Vector3(0.84, -0.4, 0.95)
 ## Un mostro alto: quanta parte dello schermo prende al massimo, e a che parte della sua altezza si guarda.
 @export var tallest: float = 0.46
 @export var look_share: float = 0.36
@@ -40,6 +45,8 @@ extends Resource
 @export var most_caught: int = 8
 @export var turn_weight: float = 0.005
 @export var hidden_weight: float = 1.5
+## Chi si sposta con la mossa e finirebbe fuori dall'inquadratura.
+@export var away_weight: float = 4.0
 @export var boxed_weight: float = 4.0
 @export var lane_weight: float = 1.2
 @export var crowd_weight: float = 0.35

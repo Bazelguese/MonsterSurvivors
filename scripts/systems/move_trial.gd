@@ -206,7 +206,8 @@ func _aim() -> void:
 
 
 func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector3, solids: PackedVector3Array, boxes: Array[Transform3D]) -> float:
-	var eye: Vector3 = CardScene.eye_of(_view(turn, reach))
+	var view: CardScene.View = _view(turn, reach)
+	var eye: Vector3 = CardScene.eye_of(view)
 	var toward: Vector2 = (Vector2(eye.x, eye.z) - _home).normalized()
 	var cost: float = SightLine.hidden(eye, middle, _scene.terrain, _scene.map_shape, solids) * _config.hidden_weight
 	for at: Vector2 in _near:
@@ -229,11 +230,39 @@ func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector
 		for more: float in [0.9, 1.8] as Array[float]:
 			seen.append(far + beyond.normalized() * more + Vector3.UP * 0.4)
 	cost += SightLine.boxed(eye, seen, boxes) * _config.boxed_weight
+	# Chi scatta su per un pendio non deve uscire dall'inquadratura.
+	if _cast.can_act:
+		var land: Vector2 = LaunchForecast.home_after(_move, _home, points[0], points[1])
+		if land.distance_squared_to(_home) > 0.25:
+			cost += _out_of_sight(view, land) * _config.away_weight
 	if _is_for_tamer():
 		cost += _hides_tamer(points[0] if _move.helps_ally() else _ahead(turn), eye, boxes) * _config.tamer_weight
 	if far_end.distance_squared_to(_home) > 0.01:
 		cost += SightLine.boxed(middle, PackedVector3Array([far, far - Vector3.UP * 0.2]), boxes) * _config.lane_weight
 	return cost
+
+
+# Di quanto chi si ferma lì esce dal posto libero dello schermo (sopra lo strappo), contando quant'è alto.
+func _out_of_sight(view: CardScene.View, at: Vector2) -> float:
+	var eye: Vector3 = CardScene.eye_of(view)
+	var way: Basis = Basis.looking_at(view.look - eye)
+	var half: float = tan(deg_to_rad(view.lens * 0.5))
+	var out: float = 0.0
+	for high: float in [0.0, _cast.size.y] as Array[float]:
+		var seen: Vector3 = (TerrainData.ground(_scene.terrain, at, high) - eye) * way
+		var deep: float = maxf(-seen.z, 0.1) * half
+		var high_on: float = seen.y / deep
+		out += maxf(high_on - _config.sight.x, 0.0) + maxf(_config.sight.y - high_on, 0.0) + maxf(absf(seen.x / deep / _scene.aspect()) - _config.sight.z, 0.0)
+	return minf(out, 1.0)
+
+
+# Il dislivello fino a dove arriva il colpo: lo sguardo ne segue una parte.
+func _slope(turn: float, reach: float) -> float:
+	if _is_for_tamer() or _stays():
+		return 0.0
+	var end: Vector2 = _points(turn, reach)[1]
+	end = _home + (end - _home).limit_length(_config.longest)
+	return TerrainData.ground(_scene.terrain, end).y - TerrainData.ground(_scene.terrain, _home).y
 
 
 func _settle(turn: float, reach: float) -> void:
@@ -339,7 +368,7 @@ func _view(turn: float, reach: float) -> CardScene.View:
 	var half: float = tan(deg_to_rad(_config.lens * 0.5))
 	# Chi è alto si guarda da più lontano, e più su: deve stare intero sopra lo strappo.
 	numbers.x = maxf(numbers.x, _cast.size.y / (2.0 * half * _config.tallest))
-	var high: float = maxf(_config.look_height, _cast.size.y * _config.look_share)
+	var high: float = maxf(_config.look_height, _cast.size.y * _config.look_share) + clampf(_slope(turn, reach) * _config.slope_share, 0.0, _config.slope_most)
 	var across: float = 2.0 * numbers.x * half * _scene.aspect()
 	var way: Basis = Basis(Vector3.UP, deg_to_rad(turn))
 	var view: CardScene.View = CardScene.View.new()

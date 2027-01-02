@@ -24,7 +24,7 @@ func _run() -> void:
 		await _film_pact()
 	else:
 		for group: Array in [["prezzo", _price_checks], ["intero", _whole_checks], ["indietro", _back_checks], ["fretta", _hurry_deal_checks], ["passiva", _passive_checks], ["casi", _case_checks],
-				["sella", _deal_saddle_checks], ["posti", _deal_spot_checks], ["linee", _line_checks]]:
+				["sella", _deal_saddle_checks], ["posti", _deal_spot_checks], ["scatti", _dash_checks], ["linee", _line_checks]]:
 			if _only.is_empty() or _only.has(group[0]):
 				print("--- %s" % group[0])
 				await (group[1] as Callable).call()
@@ -70,7 +70,16 @@ func _beat(element: String) -> bool:
 	var place: Vector2 = _returns.figure_of(_id).place()
 	if place.distance_to(_here()) > 1.5:
 		_tamer.on_start_drawn(place + place.direction_to(_here()) * 1.4)
-	await _frames(10)
+	# Un nemico può averlo spinto via: ci si riavvicina.
+	for n: int in 60:
+		await get_tree().process_frame
+		if _pact.prompt_id() == _id:
+			break
+		if _time.sim_speed == 0.0:
+			await _through()
+		if n % 20 == 19 and _returns.figure_of(_id) != null:
+			_tamer.on_start_drawn(_returns.figure_of(_id).place() + Vector2(0.9, 0.4))
+	await _frames(3)
 	return _pact.prompt_id() == _id
 
 
@@ -540,6 +549,33 @@ func _deal_spot_checks() -> void:
 			covered.append("%s fila %d" % [at.round(), hidden])
 		await _leave_deal()
 	_check("in %d posti della mappa niente copre lei, lui e la fila" % count, covered.is_empty() and count > 3, str(covered))
+
+
+# Chi scatta su per un pendio si deve vedere anche dove arriva: la tartaruga con Battering Ram, in tanti posti.
+func _dash_checks() -> void:
+	var out: PackedStringArray = PackedStringArray()
+	var count: int = 0
+	# --part=k/n: un pezzo dei posti.
+	var part: PackedStringArray = _option("part", "1/1").split("/")
+	var spots: PackedVector2Array = _spots()
+	for k: int in range(int(part[0]) - 1, spots.size(), int(part[1])):
+		var at: Vector2 = spots[k]
+		await _stand(at)
+		if not await _begin_deal("metal", true):
+			continue
+		await _until_ready()
+		await _key(KEY_1)
+		await _until_ready()
+		await _frames(70)
+		var aim: PackedVector2Array = _scene.trial().aim()
+		var land: Vector2 = LaunchForecast.home_after(_scene.trial().shown_move(), aim[0], aim[1], aim[2])
+		var feet: Vector2 = _screen_of(land)
+		var head: Vector2 = _screen_of(land, _scene.shown_cast().size.y)
+		count += int(land != aim[0])
+		if feet.x < 20.0 or feet.x > 1900.0 or head.y < 30.0 or feet.y > 780.0:
+			out.append("%s piedi %s testa %s dislivello %.1f" % [at.round(), feet.round(), head.round(), TerrainData.ground(_camera.terrain, land).y - TerrainData.ground(_camera.terrain, aim[0]).y])
+		await _leave_deal()
+	_check("in %d posti chi scatta si vede anche dove arriva" % count, out.is_empty() and count > 2, str(out))
 
 
 # Ogni linea che in questa mappa può essere un élite (--part=k/n).
