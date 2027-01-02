@@ -7800,3 +7800,9 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - **L'ultimo domatore, pugno dall'agguato:** il braccio accelerava e si fermava di colpo un attimo prima di colpire. Ora arriva in posizione con lo stesso passo e da lì parte (`_aim_in` di `boss_model.gd`). I tempi dei colpi non cambiano.
 - **Falsi allarmi delle prove, corretti lì:** la presa chiesta al Padrone, che non ce l'ha; la scena delle 20:00 (la terra che trema scambiata per un salto della telecamera); Grapple, che trascina e veniva contato un colpo per fotogramma; il gigante con lo Stratega (la prova contava tre mostri).
 - **Forno del canyon:** `--check` era rosso dal settimo gruppo di mostri (Hot Pursuit va dovunque, gittata 60). Il contorno approvato si prova coi colpi di allora (`CONTOUR_SHOT`, 25), quelli più lunghi con la prova della camera di oggi, che passa. Rilievo e pareti non cambiano.
+
+## 2027-01-02 — I frutti dell'attacco base li mangiano tutti e 54 i mostri
+
+- Davide: "Sì, comincia dai frutti". Fatti gli altri 34, in quattro giri, ognuno col suo filmato.
+- Ogni mostro ha la scheda del suo attacco e quattro disegni suoi (colpo in volo, raggio, e i due nel duello). Quello che ognuno fa di suo con l'attacco continua a funzionare, e lo porta solo il colpo vero. Le scelte sono in `docs/superpowers/plans/2027-01-02-frutti-gli-altri-trentaquattro-mostri.md`.
+- Aperto: il giudizio di Davide; gli alberi (F5) e il bilanciamento (F6), dove va guardato anche che le imprese contate a colpi si compiono più in fretta.

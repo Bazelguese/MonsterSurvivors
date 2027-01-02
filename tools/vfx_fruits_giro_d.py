@@ -10,7 +10,7 @@ import numpy as np
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_fruits import RayPiece
 from vfx_fruits_eight import cut
-from vfx_group_eleven import breaker, breeze, bucket, cloud, grains, pearl, sole
+from vfx_group_eleven import breeze, bucket, cloud, grains, pearl, sole
 from vfx_group_ten import flesh, frigate, worm
 from vfx_group_twelve import arm, charge, maw, palm, spiral
 from vfx_lines import Effect, capsule
@@ -113,10 +113,10 @@ class FruitNet(Effect):
 
 
 class FruitWave(Effect):
-    """Megattera: un'onda alta che corre da sola, con la cresta che si arriccia e la schiuma dietro. Si ripete."""
+    """Megattera: un'onda vista dall'alto: il fronte curvo che avanza, la cresta di schiuma a ricci e la scia che si sfrangia. Si ripete."""
 
-    SIZE = (76, 48)
-    ORIGIN = (50, 34)
+    SIZE = (56, 76)
+    ORIGIN = (36, 38)
     SECONDS = 0.4
     LOOP = 0.4
     FPS = 20
@@ -125,10 +125,31 @@ class FruitWave(Effect):
 
     def draw(self, frame):
         phase = self.t / self.SECONDS
-        breaker(frame, 12, 29.0 + 2.0 * math.sin(phase * math.tau), 1, self.t, 1.0, 54.0, 11.0, 1.0)
-        for k in range(4):
-            up = (phase + k / 4) % 1.0
-            frame.disc(-2 + 7 * k - 12 * up, -22 - 9 * math.sin(up * math.pi) + 7 * up, 1.9 * (1.0 - up) + 0.4, 7)
+        v = np.abs(frame.py) / 33.0
+        front = 15.0 - 0.0155 * frame.py ** 2
+        back = front - frame.px
+        body = np.clip(1.0 - v ** 2.4, 0.0, 1.0)
+        # La scia: lingue d'acqua lunghe e corte, che scorrono indietro.
+        comb = 0.62 + 0.38 * np.sin(frame.py * 0.72 + 1.3) * np.sin(frame.py * 0.31 - phase * math.tau)
+        for long, step in ((34.0, 1), (29.0, 2), (21.0, 3), (13.0, 4)):
+            frame.fill((v < 1.0) & (back >= 0.0) & (back <= long * body * comb), step)
+        # Le righe di corrente, che restano indietro.
+        for k in range(5):
+            y = -20.0 + 10.0 * k
+            run = (phase + k * 0.37) % 1.0
+            x = 15.0 - 0.0155 * y * y - 8.0 - 15.0 * run
+            capsule(frame, x, y, x - 6.0 * (1.0 - run), y, 1.2 * (1.0 - run) + 0.3, 6)
+        # La cresta: schiuma a ricci.
+        frame.fill((v < 1.0) & (back >= -1.6) & (back <= 6.4 * body + 1.0), 1)
+        frame.fill((v < 1.0) & (back >= 0.0) & (back <= 5.2 * body), 5)
+        for k in range(-5, 6):
+            y = k * 5.7 + 2.6 * math.sin(phase * math.tau + k)
+            if abs(y) > 30:
+                continue
+            size = (4.0 + 0.9 * math.sin(phase * math.tau * 2 + k * 2.1)) * (1.0 - (abs(y) / 36.0) ** 2)
+            x = 15.0 - 0.0155 * y * y - 1.2
+            frame.disc(x, y, size + 0.9, 5)
+            frame.disc(x + 0.6, y, size * 0.74, 7)
 
 
 class FruitPellet(Effect):
