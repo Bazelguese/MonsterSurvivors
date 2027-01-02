@@ -1,67 +1,60 @@
 [gd_resource type="Resource" script_class="FirstScreenConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/first_screen_config.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/duel/pine0.png" id="p0"]
-[ext_resource type="Texture2D" path="res://art/duel/pine1.png" id="p1"]
-[ext_resource type="Texture2D" path="res://art/duel/pine2.png" id="p2"]
-[ext_resource type="Texture2D" path="res://art/duel/dead0.png" id="p3"]
-[ext_resource type="Texture2D" path="res://art/duel/dead1.png" id="p4"]
-[ext_resource type="Texture2D" path="res://art/duel/stone0.png" id="p5"]
-[ext_resource type="Texture2D" path="res://art/duel/stone1.png" id="p6"]
-[ext_resource type="Texture2D" path="res://art/duel/stone2.png" id="p7"]
-[ext_resource type="Texture2D" path="res://art/duel/tuft0.png" id="p8"]
-[ext_resource type="Texture2D" path="res://art/duel/tuft1.png" id="p9"]
+[ext_resource type="Script" path="res://scripts/resources/lake_shot.gd" id="2"]
+
+[sub_resource type="Resource" id="arrival"]
+script = ExtResource("2")
+eye_from = Vector3(9.85, 1.7, 1.3)
+eye_to = Vector3(9.85, 1.7, 1.3)
+look_from = Vector3(5.5, 1.65, 0.1)
+look_to = Vector3(5.5, 1.65, 0.1)
+fov_from = 46.0
+fov_to = 46.0
+
+[sub_resource type="Resource" id="shop"]
+script = ExtResource("2")
+eye_from = Vector3(7.4, 1.35, 0.7)
+eye_to = Vector3(7.55, 1.36, 0.58)
+look_from = Vector3(9, 1.6, -2.4)
+look_to = Vector3(9.05, 1.62, -2.4)
+fov_from = 48.0
+fov_to = 48.0
+seconds = 24.0
+travel = 2.6
+
+[sub_resource type="Resource" id="tailor"]
+script = ExtResource("2")
+eye_from = Vector3(2.55, 1.25, 2.65)
+eye_to = Vector3(2.4, 1.27, 2.52)
+look_from = Vector3(-0.3, 0.93, 1.3)
+look_to = Vector3(-0.33, 0.93, 1.26)
+fov_from = 43.0
+fov_to = 43.0
+seconds = 12.0
+travel = 2.2
 
 [resource]
 script = ExtResource("1")
-ground = 716.0
-front_x = 897.0
-front_drop = 58.0
-front_size = 450.0
-left_places = PackedFloat32Array(560, 350, 140)
-right_places = PackedFloat32Array(1236, 1424, 1612, 1800)
-row_size = 212.0
-chosen_light = 0.55
-pointed_light = 0.3
-breath = 0.012
-breath_seconds = 3.4
-breath_apart = 0.77
+arrival = SubResource("arrival")
+shots = Array[ExtResource("2")]([SubResource("shop"), SubResource("tailor")])
+words_after = 2.1
+fade_seconds = 0.6
+shades = PackedFloat32Array(0.62, 0.1)
+tamer_turn = 24.0
+mate_places = PackedVector3Array(-0.62, 0, 0.75, 0.95, 0, 0.2, -1.15, 0, -0.45, 1.25, 0, -0.75)
+mate_share = 0.9
+mates_share = 0.66
+mate_tint = Color(0.92, 0.8, 0.7, 1)
+mate_from = 1100.0
+mate_seconds = 1.1
+mate_early = 0.4
+grid_from = Vector2(118, 218)
+grid_step = Vector2(108, 57)
+grid_radius = 50.0
+looked_radius = 74.0
+grid_columns = 6
+heat_count = 8
+enter_seconds = 0.45
+turn_seconds = 0.26
 greet_after = 0.45
-hidden_color = Color(0.02, 0.008, 0.018, 1)
-hidden_rim = Color(0.36, 0.12, 0.09, 1)
-alone_x = 620.0
-alone_size = 540.0
-tamer_places = PackedFloat32Array(330, 720, 1090)
-tamer_size = 640.0
-tamer_row_size = 430.0
-tamer_turn = 14.0
-tamer_side_turn = 34.0
-tamer_pixels = 720
-follow = 9.0
-sky_follow = 3.2
-light_follow = 7.0
-suns = PackedVector2Array(897, 340, 620, 350, 720, 340)
-side_dark = PackedFloat32Array(0, 0.9, 0.9)
-dark_from = PackedVector2Array(1100, 1300, 840, 1080, 1060, 1330)
-props = Array[Texture2D]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6"), ExtResource("p7"), ExtResource("p8"), ExtResource("p9")])
-prop_kinds = PackedInt32Array(0, 2, 1, 3, 5, 7, 4, 1, 0, 2, 6, 8, 9, 8, 9, 8, 9, 8)
-prop_places = PackedVector3Array(20, 716, 470, 250, 706, 330, 460, 702, 250, 1130, 706, 330, 700, 704, 120, 1330, 704, 140, 655, 706, 230, 1520, 704, 290, 1720, 708, 380, 1890, 716, 480, 60, 712, 130, 250, 724, 40, 460, 722, 34, 690, 728, 44, 1110, 726, 42, 1330, 722, 36, 1510, 724, 40, 1700, 722, 34)
-left = 76.0
-right = 1856.0
-title_y = 112.0
-title_size = 84
-row_name_size = 33
-row_name_y = 756.0
-name_x = 560.0
-name_y = 900.0
-name_size = 128
-steps_y = 822.0
-steps_line = 58.0
-steps_size = 27
-steps_width = 440.0
-columns = Array[Rect2]([Rect2(1230, 806, 626, 196), Rect2(970, 100, 886, 900), Rect2(1296, 236, 560, 734)])
-line_size = 27
-least_size = 20
-head_size = 40
-option_size = 37
-note_size = 23

@@ -161,8 +161,9 @@ func _run() -> void:
 	if _only == "shots" and (_part >= 61 or (_part >= 24 and _part <= 30)):
 		RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: Key in _look_keys() + _squad_keys():
+	for code: Key in _look_keys():
 		await _key(code)
+	await SquadKeys.play(self, _squad_keys())
 	await _frames(5)
 	_config = _war.config
 	# --hour=0|1|2: la luce di quell'ora, per qualunque foto.

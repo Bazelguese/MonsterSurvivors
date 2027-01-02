@@ -60,8 +60,7 @@ func _run() -> void:
 	($Main/ZonesDraw as ZonesDraw).code = "PROVA2"
 	OS.add_logger(_errors)
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(5)
 	# Niente livelli: una carta aperta fermerebbe il gioco in mezzo ai controlli.
 	($Main/ProgressionSystem as ProgressionSystem).on_xp_scaled(0.0)

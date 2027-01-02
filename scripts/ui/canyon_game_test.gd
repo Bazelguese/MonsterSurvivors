@@ -204,8 +204,7 @@ func _left_wrong() -> String:
 # Sceglie la squadra e fa cominciare la partita, e si segna com'è.
 func _start_game() -> void:
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	_found_look = Vector2(_rig._look_turn, _rig._look_tilt)
 	for property: StringName in RUN_CLOCK:
 		_found_run[property] = $Main/RunSystem.get(property)

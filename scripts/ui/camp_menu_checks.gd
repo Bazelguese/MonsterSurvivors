@@ -75,13 +75,12 @@ func _start() -> void:
 	# Il Cacciatore si prova vestito dal guardaroba.
 	if _class == 2:
 		SquadSelect._look = LookSamples.named("mix", ($Main/SquadSelect as SquadSelect).wardrobe)
-	var first: SunsetStage = ($Main/SquadSelect as SquadSelect).stage()
+	var first: BonesShelf = ($Main/SquadSelect as SquadSelect).shelf()
 	await _key(KEY_F6)
-	var off: bool = not first._has_bones and not _camp.stage()._bones
+	var off: bool = not first.has_bones and not _camp.stage()._bones
 	await _key(KEY_F6)
-	_check(off and first._has_bones and _camp.stage()._bones, "F6, nella prima schermata, spegne e riaccende le ossa in tutti i menu")
-	for code: Key in [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	_check(off and first.has_bones and _camp.stage()._bones, "F6, nella prima schermata, spegne e riaccende le ossa in tutti i menu")
+	await SquadKeys.play(self, [CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(40)
 	_tamer.hp_changed.connect(func(hp: int, max_hp: int) -> void:
 		if hp < max_hp * 0.6:

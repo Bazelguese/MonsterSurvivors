@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DuskConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dusk_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/duel/pine0.png" id="p0"]
+[ext_resource type="Texture2D" path="res://art/duel/pine1.png" id="p1"]
+[ext_resource type="Texture2D" path="res://art/duel/pine2.png" id="p2"]
+[ext_resource type="Texture2D" path="res://art/duel/dead0.png" id="p3"]
+[ext_resource type="Texture2D" path="res://art/duel/dead1.png" id="p4"]
+[ext_resource type="Texture2D" path="res://art/duel/stone0.png" id="p5"]
+[ext_resource type="Texture2D" path="res://art/duel/stone1.png" id="p6"]
+[ext_resource type="Texture2D" path="res://art/duel/stone2.png" id="p7"]
+[ext_resource type="Texture2D" path="res://art/duel/tuft0.png" id="p8"]
+[ext_resource type="Texture2D" path="res://art/duel/tuft1.png" id="p9"]
+
+[resource]
+script = ExtResource("1")
+ground = 716.0
+props = Array[Texture2D]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6"), ExtResource("p7"), ExtResource("p8"), ExtResource("p9")])
+prop_kinds = PackedInt32Array(0, 2, 1, 3, 5, 7, 4, 1, 0, 2, 6, 8, 9, 8, 9, 8, 9, 8)
+prop_places = PackedVector3Array(20, 716, 470, 250, 706, 330, 460, 702, 250, 1130, 706, 330, 700, 704, 120, 1330, 704, 140, 655, 706, 230, 1520, 704, 290, 1720, 708, 380, 1890, 716, 480, 60, 712, 130, 250, 724, 40, 460, 722, 34, 690, 728, 44, 1110, 726, 42, 1330, 722, 36, 1510, 724, 40, 1700, 722, 34)

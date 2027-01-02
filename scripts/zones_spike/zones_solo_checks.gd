@@ -74,8 +74,7 @@ func _run() -> void:
 	_reserve.field_changed.connect(func(field: PackedInt32Array, _out: PackedInt32Array) -> void: _field = field)
 	_draw.code = _code
 	await _frames(5)
-	for code: Key in [KEY_1, KEY_Z, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_1, KEY_Z, KEY_ENTER])
 	await _frames(5)
 	_config = ($Main/ZonesWar as ZonesWar).config
 	if not _shots.is_empty():
