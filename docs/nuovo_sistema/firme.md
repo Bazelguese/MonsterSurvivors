@@ -6770,6 +6770,2837 @@ Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
 
 ---
 
+## Family Ties
+
+È nel gioco così, nell’orda e nel duello
+
+Il cactus chiama a casa tutti i suoi figli. Loro tornano subito, ma non mollano la presa: si trascinano dietro il nemico che tengono, e chi trovano per strada. Finiscono tutti in un mucchio davanti al cactus, indeboliti. Si usa anche in difesa.
+
+In italiano: Legami di famiglia. È una Mossa firma: ce l’ha solo il cactus, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno ha una mossa ad area pronta: gli fai trovare il mucchio
+- i figli sono sparsi lontano, su nemici che non arrivano mai
+- nel duello il boss non è ancora spiazzato
+
+#### Non conviene se
+
+- il cactus sta vicino al domatore, ed è già pieno di nemici: ne porti altri
+- hai solo élite davanti: non si muovono
+
+Cosa non fa: non butta giù nessuno. Raduna i nemici, e qualcun altro li colpisce.
+
+#### Family Ties
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Cactus |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Natura |
+| Natura | Fisica |
+| Su chi | Chi ha un figlio addosso, e chi sta sulla strada di casa |
+| Durata | Indeboliti per 4 secondi |
+| Peso | Media |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Area |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi torna | tutti i figli, anche quelli che hanno messo radici | Una mossa sola, e la famiglia è di nuovo sulla coda. |
+| Dove fanno il mucchio | a 2 passi dal cactus, dalla parte dove miri | Il posto lo scegli tu, spostando il cactus prima. |
+| Cosa resta ai nemici | colpiscono il 30% più piano, per 4 secondi | Te li sei portati vicino: per un po’ devono fare meno male. |
+| Gli élite | non si spostano. Rallentano del 40% per 3 secondi | Pesano troppo per dei bambini. |
+| Nel duello | il boss perde l’appoggio. I figli addosso salgono di 2, e in questo giro nessuno torna a casa | Il boss non si trascina: si tira di lato. |
+| In difesa | un figlio salta sulla zampa che sta per colpire: il 35% in meno, e il figlio resta lì | Una mossa sola, nei due turni. |
+
+### Perché è solo sua
+
+I pezzi del cactus vero si staccano, e si agganciano a chi passa. I suoi fanno uguale. Poi però tornano a casa.
+
+### Come usa la sua Meccanica
+
+È il richiamo dei figli. Li fa rientrare tutti insieme, quando lo decidi tu. Quelli che sono ancora sulla coda partono prima sul gruppo che hai scelto, così nessuno resta a casa senza fare niente.
+
+### Effetto
+
+Nell’orda. Chiama la famiglia quando un compagno è pronto. Per esempio quattro figli tengono quattro nemici sparsi: li richiami, e ne arrivano nove tutti insieme. Il Tasso è già lì con Tail Sweep.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 12 passi |
+| Area | 2 passi attorno al punto, più la strada di casa |
+| Ricarica | media, 11 secondi |
+| Carattere | Domino: se uno va a terra, vanno a terra tutti i legati |
+
+Nel duello. I figli lo tirano tutti dalla stessa parte: il boss perde l’appoggio. Ne ha addosso due in più, e fino al prossimo giro nessuno si stanca.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia spiazzato |
+| Costo | medio, 25 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | un passo, una volta per giro |
+
+### Come Intervento
+
+Un figlio salta sulla zampa che sta per colpire: il colpo perde il 35% della forza, e il figlio resta addosso al boss. Se il cactus ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Tail Sweep, Ground Pound e le altre mosse che colpiscono tutto attorno: il mucchio è già fatto.
+- Chip off the Old Block: prima lasci che i figli si spargano, poi scegli se farli scoppiare o chiamarli.
+- Perfect Storm e Bigger Fish to Fry: nel duello vogliono il boss spiazzato.
+
+### Da non confondere
+
+- Grapple trascina un nemico solo. Qui ogni figlio porta il suo.
+- Flotsam porta via le cose della squadra. Questa porta a casa i nemici.
+
+### Come cresce
+
+Le carte possono dare: area più larga, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Chip off the Old Block
+
+È nel gioco così, nell’orda e nel duello
+
+Il cactus si gonfia e spara tutte le spine insieme. I figli che sono fuori lo guardano, e fanno come lui, ognuno nel posto dove si trova. Poi tornano tutti sulla coda.
+
+In italiano: Tale padre, tale figlio. È una Mossa firma: ce l’ha solo il cactus, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- i figli sono fuori, in posti diversi
+- ognuno sta in mezzo a un gruppetto
+- nel duello il boss è logorato e ha 4 o 5 figli addosso
+
+#### Non conviene se
+
+- li hai appena richiamati con Family Ties: sono tutti a casa
+- nel duello nessuno ha preparato: è un colpo solo
+
+Cosa non fa: non fa perdere i figli: dopo lo scoppio stanno bene, e tornano rotolando.
+
+#### Chip off the Old Block
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Cactus |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, forte a ogni scoppio |
+| Elemento | Natura |
+| Natura | Fisica |
+| Su chi | Chi sta attorno a un figlio, o attorno al cactus |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanti scoppi | uno per ogni figlio fuori, più il suo | Per averne tanti, prima devi lasciarli andare. |
+| Quanto sono larghi | 2 passi attorno a ognuno | Piccoli: conta averli in posti diversi. |
+| Lo stesso nemico | dalla seconda volta in poi prende metà | Quattro scoppi lontani fra loro valgono più di quattro nello stesso punto. |
+| Se i figli sono tutti a casa | scoppia solo il cactus | La puoi lanciare lo stesso. Ma è il momento peggiore. |
+| Nel duello | un colpo, quello del cactus. Se un compagno ha preparato, uno in più per ogni figlio addosso al boss | La stessa idea dell’orda. |
+| In difesa | non si usa | In difesa c’è Family Ties. |
+
+### Perché è solo sua
+
+Ne ha quattro solo allo stadio 3, quindi cinque scoppi in tutto. Con uno solo sarebbe poca cosa.
+
+### Come usa la sua Meccanica
+
+Usa i figli dove sono: attaccati a un nemico, che rotolano, o piantati a terra. Quelli rimasti sulla coda non contano, perché sono già accanto al padre.
+
+### Effetto
+
+Nell’orda. Aspetta che siano lontani uno dall’altro. Per esempio uno tiene un nemico a nord, uno a sud e due stanno in mezzo alla folla: quattro scoppi nello stesso istante, senza mirare.
+
+| | |
+| --- | --- |
+| Mira | nessuna: va dove sono i figli |
+| Gittata | tutto il campo |
+| Area | piccola, 2 passi attorno a ognuno |
+| Ricarica | lunga, 13 secondi |
+| Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
+
+Nel duello. Si gonfia e spara. Se il boss è logorato lo fanno anche i figli che ha addosso, un colpo a testa, e poi tornano a casa. Se non lo è, i figli restano dove sono.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss logorato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Natura |
+
+### Si combina con
+
+- Family Ties: nel duello attacca due figli in più.
+- Scratch the Surface, Thorn in the Side e Punch-Drunk: nel duello lasciano il boss logorato.
+- la passiva Mette radici: un figlio piantato scoppia anche lui.
+
+### Da non confondere
+
+- Thorn Volley spara le spine da un posto solo, davanti al mostro.
+- Burst Your Bubble fa scoppiare le bolle, e finiscono. I figli invece tornano.
+
+### Come cresce
+
+Le carte possono dare: più danno, area più larga attorno a ogni figlio, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Fly-by-Night
+
+È nel gioco così, nell’orda e nel duello
+
+Il calamaro passa radente dove dici tu, e dietro di sé lascia una scia nera. Chi ci finisce dentro non vede più niente: non attacca, e vaga a caso. Si usa anche in difesa.
+
+In italiano: Vola di notte. È una Mossa firma: ce l’ha solo il calamaro volante, dall’inizio. È un Movimento e un Disturbo insieme, quindi è mista: sposta qualcuno e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- un gruppo sta per arrivare addosso al domatore: gli metti il buio davanti
+- hai già una scia o due, e puoi tagliarle
+- nel duello il boss non è ancora distratto
+
+#### Non conviene se
+
+- un compagno deve colpire quel gruppo tutto insieme: al buio si sparpagliano
+- davanti hai solo un élite
+
+Cosa non fa: non tiene fermo nessuno. E chi ci passa sopra dopo 8 secondi ci vede benissimo.
+
+#### Fly-by-Night
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Calamaro volante |
+| Tipo | Mista |
+| Scheletro | Movimento e Disturbo |
+| Danno | Sì, poco, a chi viene attraversato |
+| Elemento | Aria |
+| Natura | Magica |
+| Su chi | Chi sta sulla linea, e chi entra nella scia |
+| Durata | La scia resta 8 secondi |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Velocità di movimento |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi è dentro | non attacca e cammina a caso. Quando esce ci vede di nuovo | Il buio sta lì, non addosso a loro. |
+| Quanto è larga | quasi il doppio di una scia normale | Deve coprire un gruppo, non una fila. |
+| Gli élite | nella scia rallentano, ma ci vedono | Un élite che gira a caso per 8 secondi sarebbe troppo. |
+| Dove finisce lui | in fondo alla linea | Il volo è anche un modo per cambiare lato. |
+| Nel duello | il boss rallenta, e il calamaro sale di 2 scie | La stessa idea dell’orda. |
+| In difesa | passa davanti agli occhi del boss mentre colpisce: il 40% in meno, e una scia | Chi non vede bene, colpisce male. |
+
+### Perché è solo sua
+
+Un calamaro che scappa lascia l’inchiostro. Lui lo fa volando.
+
+### Come usa la sua Meccanica
+
+La scia nera è una scia come le altre, solo più larga. Conta nel numero, e se ne taglia un’altra fa nascere un vortice anche lei.
+
+### Effetto
+
+Nell’orda. Tira la linea di traverso, fra te e loro. Per esempio venti nemici ti vengono incontro: entrano nel nero, si perdono, e la Lumaca ha il tempo di piantare Bramble Patch.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | lunga, 13 passi |
+| Area | una striscia, larga il doppio di una scia |
+| Ricarica | media, 11 secondi |
+| Carattere | Apripista: se è la prima della raffica è molto più grande |
+
+Nel duello. Gli passa davanti agli occhi e lo ferisce appena. Il boss resta al buio e rallenta. Le scie attorno a lui salgono di due.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole all’Aria |
+
+### Come Intervento
+
+Passa davanti agli occhi del boss mentre colpisce: il colpo perde il 40% della forza, e resta una scia. Se il calamaro ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Perfect Storm: anche la scia nera si alza, e i suoi incroci contano.
+- Get the Ball Rolling, Burst Your Bubble e Heads or Tails: nel duello vogliono il boss distratto.
+
+### Da non confondere
+
+- Slipstream porta via anche te, e non lascia buio.
+- Lights Out spegne una luce e abbaglia chi la guarda. Qui il buio resta a terra, e ci si entra.
+
+### Come cresce
+
+Le carte possono dare: linea più lunga, scia più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+#### Da provare giocando
+
+- Se in mezzo alla folla la scia nera si legge bene, o sembra un’ombra.
+
+---
+
+## Perfect Storm
+
+È nel gioco così, nell’orda e nel duello
+
+Una virata sola, e tutto il vento del campo si sveglia. Ogni scia si alza e ferisce chi ha dentro. Dove due scie si incrociano nasce un vortice grande, che raccoglie i nemici. Poi le scie si spengono.
+
+In italiano: La tempesta perfetta. È una Mossa firma: ce l’ha solo il calamaro volante, dallo stadio 3. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- le scie sono quattro, e almeno due si tagliano
+- i nemici stanno seguendo il domatore, quindi ci sono dentro
+- nel duello il boss è spiazzato e le tacche sono 4 o 5
+
+#### Non conviene se
+
+- stai fermo da un po’: le scie sono tutte una sull’altra
+- nel duello nessuno ha preparato: è un colpo solo
+
+Cosa non fa: non sposta gli élite: li ferisce e basta. E non lascia scie nuove.
+
+#### Perfect Storm
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Calamaro volante |
+| Tipo | Mista |
+| Scheletro | Colpo e Disturbo |
+| Danno | Sì, medio per ogni scia |
+| Elemento | Aria |
+| Natura | Magica |
+| Su chi | Chi è dentro una scia, o vicino a un incrocio |
+| Durata | I vortici durano un secondo e mezzo |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Area |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Cosa fa ogni scia | si alza, e ferisce una volta chi c’è dentro | Il vento è già lì: basta svegliarlo. |
+| Gli incroci | diventano vortici larghi 3 passi, che tirano dentro i nemici e li feriscono | È il premio per chi ha corso a zig-zag. |
+| Lo stesso nemico | dalla seconda scia in poi prende metà | Meglio tanti nemici diversi che uno solo colpito quattro volte. |
+| Senza scie | non si può lanciare | La carta è spenta: non butti via il Focus. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno per ogni scia. Se hanno già agito due elementi diversi, il primo vale doppio | Le scie sono il lavoro di tutta la squadra. |
+| In difesa | non si usa | In difesa c’è Fly-by-Night. |
+
+### Perché è solo sua
+
+Allo stadio 3 le ali sono due falci, e tiene quattro scie insieme. Con quattro si fanno tanti incroci.
+
+### Come usa la sua Meccanica
+
+Le scie le spende tutte. Dove passano lo decidi tu, correndo: il calamaro vola sempre sopra il domatore, quindi se corri a zig-zag si tagliano fra loro.
+
+### Effetto
+
+Nell’orda. Prima corri, poi chiami la tempesta. Per esempio fai due curve strette con l’orda dietro: ci sono quattro scie e tre incroci. Si alzano tutte, e i nemici finiscono in tre mucchi.
+
+| | |
+| --- | --- |
+| Mira | nessuna: va dove sono le scie |
+| Gittata | tutto il campo |
+| Area | ogni scia, e 3 passi attorno a ogni incrocio |
+| Ricarica | lunga, 14 secondi |
+| Carattere | Raccolto: se è l’ultima della raffica, ogni nemico che muore ridà Focus |
+
+Nel duello. Solleva una scia. Se il boss è spiazzato le solleva tutte, un colpo l’una, e finiscono. Se nel giro hanno già agito due elementi diversi, il primo colpo vale doppio.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss spiazzato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole all’Aria |
+
+### Si combina con
+
+- Fly-by-Night: una scia in più, più larga, dove vuoi tu.
+- Family Ties e Break New Ground: nel duello lasciano il boss spiazzato.
+- le mosse ad area dei compagni: ogni vortice fa un mucchio.
+
+### Da non confondere
+
+- Dust Devil è un mulinello solo, dove punti. Qui i vortici nascono dove hai corso.
+- Thunderhead colpisce a caso attorno al mostro. Questa colpisce dove sono le scie.
+
+### Come cresce
+
+Le carte possono dare: più danno, vortici più larghi, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Hook, Line and Sinker
+
+È nel gioco così, nell’orda e nel duello
+
+La rana pescatrice lancia l’esca, e il nemico che hai scelto abbocca. Per qualche secondo il filo elettrico va anche a lui. Resta carico, guarda solo l’esca e non viene più dal domatore. Si usa anche in difesa.
+
+In italiano: Abboccare in pieno. È una Mossa firma: ce l’ha solo la rana pescatrice, dall’inizio. È un Disturbo e un Colpo insieme, quindi è mista: peggiora i nemici senza ferirli e toglie vita ai nemici.
+
+### Quando usarla
+
+#### Conviene se
+
+- un élite punta il domatore: per 3 secondi guarda da un’altra parte
+- c’è uno grosso dall’altra parte del gruppo: il filo passa in mezzo a tutti
+- nel duello è la prima ad agire, e gli altri attaccano dopo
+
+#### Non conviene se
+
+- il nemico è vicino alla rana: il filo è corto, e non prende nessuno
+- nel duello i compagni hanno già agito: la scossa non la fa scattare nessuno
+
+Cosa non fa: non lo tira vicino, e non lo butta a terra.
+
+#### Hook, Line and Sinker
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Rana pescatrice |
+| Tipo | Mista |
+| Scheletro | Disturbo e Colpo |
+| Danno | Sì, poco |
+| Elemento | Fulmine |
+| Natura | Magica |
+| Su chi | Un nemico, anche un élite |
+| Durata | 6 secondi; 3 per un élite |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Affinità |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi abbocca | guarda l’esca e non attacca nessun altro | Un nemico in meno addosso, e un capo in più per il filo. |
+| Se cade | il filo salta al più grosso lì vicino, entro 6 passi, col tempo che resta | Una mossa sola può passare di nemico in nemico. |
+| Gli élite | abboccano anche loro, ma per la metà del tempo | Fermarne uno per 6 secondi sarebbe troppo. |
+| Resta carico | il prossimo colpo che prende fa scattare una scarica | È lo stato del Fulmine. |
+| Nel duello | in questo giro ogni compagno che colpisce il boss fa scattare anche una piccola scossa, una volta a testa | La corrente passa da lei agli altri. |
+| In difesa | tira il filo mentre il boss colpisce: il colpo va storto e perde il 35% | Una mossa sola, nei due turni. |
+
+### Perché è solo sua
+
+Pesca così anche quella vera: una luce davanti alla bocca, e qualcuno che ci casca.
+
+### Come usa la sua Meccanica
+
+Aggiunge un filo, oltre a quelli che vanno ai compagni. La corrente passa pure di lì, quindi chi sta fra la rana e il nemico agganciato prende la scossa a ogni suo attacco.
+
+### Effetto
+
+Nell’orda. Aggancia lontano. Per esempio c’è un grosso in fondo all’orda: lo prendi, e fra lui e la rana ci sono quindici nemici. A ogni suo attacco la corrente li passa tutti.
+
+| | |
+| --- | --- |
+| Mira | un nemico, vicino al cursore |
+| Gittata | lunga, 12 passi |
+| Area | un nemico solo, più la riga del filo |
+| Ricarica | media, 10 secondi |
+| Carattere | Ancora: se è la prima della raffica, inchioda i nemici presi per qualche secondo |
+
+Nel duello. Il boss abbocca: è ferito appena, e resta carico. Fino a fine giro ogni compagno che lo colpisce fa partire una piccola scossa in più.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole al Fulmine |
+
+### Come Intervento
+
+Tira il filo mentre il boss colpisce: il colpo va storto e perde il 35% della forza. Se la rana pescatrice ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Flurry, Skybolt e le altre mosse che fanno scattare le scariche: chi abbocca è già carico.
+- Bigger Fish to Fry: nel duello l’ultimo colpo è più forte, se il boss era carico.
+- Get the Ball Rolling, Burst Your Bubble e Heads or Tails: nel duello vogliono il boss distratto.
+
+### Da non confondere
+
+- Grapple trascina il nemico vicino. Questa lo lascia dov’è: lontano serve di più.
+- Honeypot attira tutto un gruppo. Qui abbocca uno solo.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Bigger Fish to Fry
+
+È nel gioco così, nell’orda e nel duello
+
+La rana pescatrice tira tutti i fili in un colpo solo. I fili si staccano dai compagni e frustano verso il nemico che hai scelto, e gli portano vicino chi trovano per strada. Poi lei chiude la bocca.
+
+In italiano: Pesci più grossi da friggere. È una Mossa firma: ce l’ha solo la rana pescatrice, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- i compagni sono larghi: i fili arrivano da ogni lato
+- c’è un élite, e attorno a lui tanti piccoli
+- nel duello il boss è spiazzato, e carico
+
+#### Non conviene se
+
+- la squadra è tutta vicina alla rana: i fili sono corti, e non trascinano nessuno
+- nel duello nessuno ha preparato: è un morso solo
+
+Cosa non fa: non trascina gli élite, e non tira i tuoi mostri.
+
+#### Bigger Fish to Fry
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Rana pescatrice |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, forte: il morso cresce per ogni filo |
+| Elemento | Fulmine |
+| Natura | Fisica |
+| Su chi | Il nemico scelto, e chi sta sulla strada dei fili |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanto cresce | il 35% in più per ogni filo arrivato. Con quattro, più del doppio | La squadra intera sta tirando con lei. |
+| Chi sta in mezzo | si ferisce, e viene trascinato fino a 6 passi verso il bersaglio | Attorno al morso si fa un mucchio. |
+| Se il bersaglio cade | morde subito un altro: il più grosso lì vicino. Una volta sola | Il nome dice questo: c’è sempre un pesce più grosso. |
+| Senza fili | si può lanciare: è un morso normale | Conviene aspettare che si riattacchino. |
+| Nel duello | un morso. Se un compagno ha preparato, un colpo per ogni filo, e li spende. Se il boss era carico, l’ultimo vale metà in più | La stessa idea dell’orda. |
+| In difesa | non si usa | In difesa c’è Hook, Line and Sinker. |
+
+### Perché è solo sua
+
+I denti le crescono solo allo stadio 3. Prima sa solo aspettare.
+
+### Come usa la sua Meccanica
+
+Usa tutti i fili insieme: più ne ha tesi in quel momento, più il morso è forte. Dopo si riattaccano ai compagni da soli.
+
+### Effetto
+
+Nell’orda. Prima sparpaglia la squadra. Per esempio il Colibrì è a nord, la Talpa a sud e il Furetto davanti: i fili frustano da tre parti, dieci nemici finiscono addosso all’élite, e lei lo morde.
+
+| | |
+| --- | --- |
+| Mira | un nemico, vicino al cursore |
+| Gittata | lunga, 12 passi |
+| Area | il bersaglio, e la strada di ogni filo |
+| Ricarica | lunga, 13 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. Un morso. Se il boss è spiazzato arrivano prima i fili, un colpo l’uno, e finiscono. Se il boss era carico, l’ultimo colpo vale metà in più.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss spiazzato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole al Fulmine |
+
+### Si combina con
+
+- Hook, Line and Sinker: lascia il boss carico, e l’ultimo colpo cresce.
+- Family Ties e Break New Ground: nel duello lasciano il boss spiazzato.
+- le mosse ad area dei compagni: attorno al bersaglio c’è già un mucchio.
+
+### Da non confondere
+
+- Chomp morde e basta. Qui il morso lo prepara tutta la squadra.
+- Crunch Time è una presa delle mandibole. Questa parte dai fili.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Scratch the Surface
+
+È nel gioco così, nell’orda e nel duello
+
+Una leccata lunga, di quelle che non finiscono più. La lingua del chitone è una lima: tutti quelli che ha davanti perdono due scaglie in un colpo, e restano con l’armatura rotta. Si usa anche in difesa.
+
+In italiano: Grattare la superficie. È una Mossa firma: ce l’ha solo il chitone, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- è la prima della raffica: chi colpisce dopo non trova più resistenze
+- i nemici resistono proprio all’elemento che hai tu
+- nel duello il boss resiste a mezza squadra
+
+#### Non conviene se
+
+- i nemici davanti sono già nudi: resta solo l’armatura rotta
+- sono lontani: la lingua arriva a 5 passi
+
+Cosa non fa: non fa cadere nessuno da sola: serve a chi colpisce dopo.
+
+#### Scratch the Surface
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Chitone |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Metallo |
+| Natura | Fisica |
+| Su chi | Tutti quelli davanti a lui |
+| Durata | L’armatura resta rotta 6 secondi; le scaglie non tornano |
+| Peso | Media |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Affinità |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quante scaglie | 2 a ognuno che prende | Ai nemici comuni ne bastano 3. Allo stadio 3 ne bastano 2: restano nudi subito. |
+| Armatura rotta | per 6 secondi tutti i colpi fanno il 25% in più | Funziona anche su chi è già nudo. |
+| Gli élite | anche a loro toglie 2 scaglie. Ne hanno 10 | Ci vuole di più, ma non si salvano. |
+| Nel duello | il boss ha l’armatura rotta, e gli mancano 2 scaglie in più | Ogni 2 scaglie smette di resistere a un elemento della squadra. |
+| In difesa | la lingua devia il colpo sulle piastre: il 45% in meno, e il boss perde una scaglia | Una mossa sola, nei due turni. |
+
+### Perché è solo sua
+
+Il chitone vero gratta la roccia per mangiare. I suoi denti sono fra le cose più dure che un animale sappia fare.
+
+### Come usa la sua Meccanica
+
+Toglie due scaglie a tutti insieme: con l’attacco base ne toglie una alla volta. Chi le perde tutte resta nudo, e non resiste più a nessun elemento.
+
+### Effetto
+
+Nell’orda. Usala prima di tutti gli altri. Per esempio hai davanti dodici nemici d’Acqua, e in squadra il Furetto, che è di Fuoco: allo stadio 3 basta una leccata, restano nudi, e il suo Wildfire fa danno pieno.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | corta, 5 passi |
+| Area | larga, un terzo di cerchio davanti a lui |
+| Ricarica | media, 9 secondi |
+| Carattere | Apripista: se è la prima della raffica è molto più grande |
+
+Nel duello. Una leccata lunga, che ferisce poco. Il boss resta con l’armatura rotta e perde due scaglie. Non le riprende più per tutto il duello.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia logorato |
+| Costo | medio, 25 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole al Metallo |
+
+### Come Intervento
+
+La lingua devia il colpo sulle piastre: il colpo perde il 45% della forza, e il boss perde una scaglia. Se il chitone ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Railshot e Shrapnel: fanno di più a chi ha l’armatura rotta.
+- Get the Ball Rolling: va a cercare proprio chi è nudo.
+- Chip off the Old Block, No Stone Unturned e Bone to Pick: nel duello vogliono il boss logorato.
+
+### Da non confondere
+
+- Can Opener rompe l’armatura a uno solo, e dopo un po’ finisce. Qui le scaglie non ricrescono.
+- Whetstone toglie le resistenze per un compagno solo. Questa le toglie ai nemici, per tutti.
+
+### Come cresce
+
+Le carte possono dare: lingua più lunga, più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Get the Ball Rolling
+
+È nel gioco così, nell’orda e nel duello
+
+Il chitone si chiude a ruota e parte. Quando arriva non si ferma: rimbalza verso il nemico nudo più vicino, e poi verso un altro. Chi è nudo va a terra. Più limatura ha sulle piastre, più rimbalza.
+
+In italiano: Dare il via. È una Mossa firma: ce l’ha solo il chitone, dallo stadio 3. È un Movimento e un Colpo insieme, quindi è mista: sposta qualcuno e toglie vita ai nemici.
+
+### Quando usarla
+
+#### Conviene se
+
+- ci sono tanti nudi, sparsi
+- le piastre sono piene: il rombo dietro al suo muso è tutto acceso
+- nel duello il boss è distratto, e gli mancano 4 o 5 scaglie
+
+#### Non conviene se
+
+- non c’è nessun nudo vicino: si ferma dopo il primo tratto
+- il chitone sta prendendo tanti colpi: la limatura gli serve per reggere
+- nel duello nessuno ha preparato: è un colpo solo
+
+Cosa non fa: non torna indietro: alla fine il chitone resta dove si è fermato.
+
+#### Get the Ball Rolling
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Chitone |
+| Tipo | Mista |
+| Scheletro | Movimento e Colpo |
+| Danno | Sì, forte a ogni passaggio |
+| Elemento | Metallo |
+| Natura | Fisica |
+| Su chi | Chi sta sulla strada, poi i nudi vicini |
+| Durata | Finché ha rimbalzi |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanti rimbalzi | uno, più uno per ogni piastra coperta. Fino a 9 | Lo vedi in basso, dal rombo dietro al suo muso: più è acceso, più rimbalza. |
+| Dove rimbalza | verso il nudo più vicino, entro 9 passi | Se li hai grattati in tanti posti, gira tutto il campo. |
+| Chi è nudo | va a terra | Senza scaglie non ha niente che lo tenga in piedi. |
+| Lo stesso nemico | dalla seconda volta in poi prende metà | Meglio tanti nudi che uno solo. |
+| Nel duello | una rotolata. Se un compagno ha preparato, una in più per ogni scaglia tolta al boss | Le scaglie restano tolte: la volta dopo valgono ancora. |
+| In difesa | non si usa | In difesa c’è Scratch the Surface. |
+
+### Perché è solo sua
+
+Da piccolo si appallottola per paura. Da grande, coperto di spine, è una ruota.
+
+### Come usa la sua Meccanica
+
+Spende tutta la limatura: ogni piastra coperta è un rimbalzo in più. Dopo le piastre sono pulite, quindi i colpi gli fanno di nuovo male per intero.
+
+### Effetto
+
+Nell’orda. Prima gratta, poi parti. Per esempio ha 6 piastre piene, e attorno ci sono otto nudi: rotola nel gruppo, ne butta giù uno, gira, ne butta giù un altro. Sono sette rimbalzi, e li sceglie lui.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | media, 9 passi, poi ogni rimbalzo |
+| Area | una striscia larga un passo e mezzo |
+| Ricarica | lunga, 13 secondi |
+| Carattere | Valanga: se non è la prima della raffica, più legati ci sono, più è grande |
+
+Nel duello. Si chiude e gli rotola addosso. Se il boss è distratto lo fa ancora, una volta per ogni scaglia che gli manca. Le scaglie restano tolte.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole al Metallo |
+
+### Si combina con
+
+- Scratch the Surface: mette a nudo tutto un gruppo, e lui va a cercarli.
+- Fly-by-Night, Hook, Line and Sinker e Ringside: nel duello lasciano il boss distratto.
+- Stampede e Feast di un compagno: trovano tanti nemici già stesi.
+
+### Da non confondere
+
+- Battering Ram va dritto e basta. Questa cambia strada da sola.
+- Hot Air fa rimbalzare il Pesce palla dove capita. Il chitone va dai nudi.
+
+### Come cresce
+
+Le carte possono dare: più danno, primo tratto più lungo, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Lead by the Nose
+
+È nel gioco così, nell’orda e nel duello
+
+Una puntura leggera, nel punto giusto. Da quel momento il nemico cammina dove dice la vespa, in mezzo ai suoi, e non attacca più. E ha un foro: la mossa di un compagno gli passa attraverso. Si usa anche in difesa.
+
+In italiano: Menare per il naso. È una Mossa firma: ce l’ha solo la vespa, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno ha un colpo forte pronto: gli dai un foro, e lo metti davanti al gruppo
+- vuoi togliere dalla mischia un nemico che dà fastidio
+- nel duello il boss non è ancora distratto, e hai un mostro che regge bene i colpi
+
+#### Non conviene se
+
+- sei solo con la vespa: nel suo foro entrano le mosse dei compagni, non le sue
+- vuoi spostare un élite: non si muove
+
+Cosa non fa: non fa male a chi trova per strada. Apre un foro e porta in giro un nemico: il danno lo fa chi colpisce dopo.
+
+#### Lead by the Nose
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Vespa |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Metallo |
+| Natura | Fisica |
+| Su chi | Un nemico scelto |
+| Durata | 6 secondi. Il foro resta finché una mossa non ci entra |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Portata |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi la segue | va dritto al punto che scegli, fino a 9 passi. Non attacca, e gli altri gli fanno largo | Attraversa la folla senza restarci incastrato. |
+| Il foro | si apre subito | Con le punture ce ne vogliono tre. Qui basta la mossa. |
+| Un élite | non cammina: resta fermo 2 secondi, e ha il foro lo stesso | Troppo grosso da portare in giro. Ma due secondi bastano per un colpo. |
+| Quanti ne prende | uno solo | È una scelta: quale nemico, e dove. |
+| Nel duello | il boss è distratto e ha l’armatura rotta. Il foro è più profondo di 2. Il primo attacco del turno dopo va sul mostro che ha più vita | Il boss non cammina, ma guarda dove vuoi tu. |
+| In difesa | punge la zampa che sta per colpire: il 55% in meno | Una zampa punta parte storta. |
+
+### Perché è solo sua
+
+La vespa gioiello fa così davvero: punge uno scarafaggio, poi lo tira per un’antenna. E lui la segue.
+
+### Come usa la sua Meccanica
+
+Apre un foro subito, senza aspettare le tre punture. Poi porta il nemico forato dove ti serve: il colpo esce dietro di lui, quindi conta chi gli sta alle spalle.
+
+### Effetto
+
+Nell’orda. Scegli un nemico, e mandalo in mezzo agli altri. Per esempio un nemico corre in cima al gruppo: lo fai tornare indietro, fra dieci dei suoi. Il Lemure gli lancia una mossa, e quella esce dalla sua schiena e prende anche chi c’è dietro.
+
+| | |
+| --- | --- |
+| Mira | prima un nemico, poi dove mandarlo |
+| Gittata | lunga, 12 passi |
+| Area | un nemico solo |
+| Ricarica | media, 10 secondi |
+| Carattere | Spalla: la mossa dopo nella raffica è molto più grande |
+
+Nel duello. Lo punge piano, e gli rompe l’armatura. Il foro diventa più profondo di due. E nel turno dopo il suo primo attacco va sul mostro che ha più vita, non sul domatore.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole al Metallo |
+
+### Come Intervento
+
+Punge la zampa che sta per colpire, e il colpo parte storto: perde il 55% della forza. Se la vespa ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- qualunque colpo di un compagno: entra nel foro, ed esce dall’altra parte con gli stati che lascia.
+- Off with Her Head e Take the Plunge: nel duello vogliono il boss distratto.
+- Straight to the Point: chi ha già un foro prende il doppio, e va a terra.
+
+### Da non confondere
+
+- Grapple porta il nemico dal mostro. Questa lo porta dove vuoi tu.
+- Scapegoat fa litigare gli altri con lui. Questa li fa spostare.
+
+### Come cresce
+
+Le carte possono dare: più gittata, più danno, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Straight to the Point
+
+È nel gioco così, nell’orda e nel duello
+
+La vespa chiude le ali e diventa tutta punta. Attraversa il campo in linea retta e passa da parte a parte chi trova. Chi era già forato prende il doppio, e va a terra.
+
+In italiano: Dritto al punto. È una Mossa firma: ce l’ha solo la vespa, dallo stadio 3. È un Movimento e un Colpo insieme, quindi è mista: sposta qualcuno e toglie vita ai nemici.
+
+### Quando usarla
+
+#### Conviene se
+
+- la fila è lunga, e dopo di te colpisce un compagno
+- in mezzo c’è un élite già forato: fa la strada due volte
+- nel duello il boss è spiazzato, e il foro è profondo 4 o 5
+
+#### Non conviene se
+
+- i nemici sono sparsi: ne prende uno o due
+- nel duello nessuno ha preparato: è un colpo solo
+
+Cosa non fa: non chiude i fori. Chi resta in piedi è ancora forato, e la mossa di un compagno ci entra.
+
+#### Straight to the Point
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Vespa |
+| Tipo | Mista |
+| Scheletro | Movimento e Colpo |
+| Danno | Sì, forte |
+| Elemento | Metallo |
+| Natura | Fisica |
+| Su chi | Tutti quelli sulla linea |
+| Durata | Un attimo. I fori restano |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi non ha un foro | adesso ce l’ha | È il modo più veloce di aprirne tanti. |
+| Chi ne ha già uno | prende il doppio, e va a terra | Entra dove è già aperto. |
+| Se c’è un élite già forato | torna indietro e rifà la strada, una volta sola | Al ritorno la fila è tutta forata: prendono tutti il doppio. |
+| Dove finisce | in fondo alla linea, o dov’era partita se fa il ritorno | È anche un modo per cambiare lato. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno in più ogni 2 di profondità del foro. Il foro resta | Con il foro pieno sono tre colpi, e la squadra può ancora entrarci. |
+| In difesa | non si usa | In difesa c’è Lead by the Nose. |
+
+### Perché è solo sua
+
+Solo allo stadio 3 è lunga e dritta come una lancia.
+
+### Come usa la sua Meccanica
+
+Apre un foro a tutta la fila in un colpo. E chiude il lavoro con quelli che un foro ce l’hanno già.
+
+### Effetto
+
+Nell’orda. Mettiti in modo che la linea passi dall’élite. Per esempio un élite già forato arriva con otto dei suoi in fila: la vespa passa, li fora tutti, torna indietro, e al ritorno prendono tutti il doppio.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | molto lunga, 16 passi |
+| Area | una striscia stretta |
+| Ricarica | lunga, 13 secondi |
+| Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
+
+Nel duello. Lo attraversa e gli rompe l’armatura. Se il boss è spiazzato ci ripassa: una volta in più ogni due tacche di profondità.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss spiazzato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole al Metallo |
+
+### Si combina con
+
+- In over Your Head, Grapple e Tripwire: nel duello lasciano il boss spiazzato.
+- Lead by the Nose: nel duello il foro è subito più profondo.
+- ogni colpo di un compagno, dopo: ha una fila intera di fori in cui entrare.
+
+### Da non confondere
+
+- Railshot trapassa la fila da lontano, ma non apre fori.
+- Bayonet Charge si ferma sul primo grosso. Questa non si ferma.
+
+### Come cresce
+
+Le carte possono dare: più danno, linea più lunga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Joined at the Hip
+
+È nel gioco così, nell’orda e nel duello
+
+La planaria tocca tre nemici, e diventano un corpo solo. Se ne ferisci uno, soffrono anche gli altri due. Se uno brucia, bruciano tutti. Si usa anche in difesa.
+
+In italiano: Inseparabili. È una Mossa firma: ce l’ha solo la planaria, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- un élite arriva con dei nemici piccoli attorno
+- un compagno sta per lasciare uno stato forte: lo dai a tre per volta
+- nel duello il boss sta per colpire i mostri, e non è ancora logorato
+
+#### Non conviene se
+
+- hai già tutti i pezzi fuori e la vita è bassa: la paghi senza averne un altro
+- un nemico è da solo: non c’è nessuno a cui legarlo
+
+Cosa non fa: non li tiene fermi. Camminano e attaccano come prima.
+
+#### Joined at the Hip
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Planaria |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Corruzione |
+| Natura | Magica |
+| Su chi | Tre nemici vicini fra loro, anche un élite |
+| Durata | 8 secondi. 4 per un élite |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Vita |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi lega | prima gli élite, poi i più vicini al punto: tre in tutto | Unire un élite ai piccoli è il motivo per cui la usi. |
+| Il danno | metà di quello che prende uno arriva anche agli altri due | Per ferire l’élite basta colpire i piccoli. |
+| Gli stati | passano a tutti e tre | Uno brucia, bruciano tutti. |
+| Un élite | resta unito agli altri 4 secondi, la metà | Otto sarebbero troppi. |
+| Nel duello | il boss è logorato e corrotto. Fino alla fine del suo turno dopo, un terzo di quello che toglie ai mostri torna a lui | Non c’è nessuno a cui legarlo: lo lega a sé. |
+| In difesa | si mette in mezzo: il 50% in meno, lei prende l’altra metà, e altrettanto torna al boss | È già legata a lui. |
+
+### Perché è solo sua
+
+Lei sa cosa vuol dire avere più corpi e una vita sola. Qui lo fa provare a loro.
+
+### Come usa la sua Meccanica
+
+Costa l’8% della sua vita. E quando la planaria paga vita si stacca un pezzo: quindi è anche il modo di averne uno quando vuoi tu.
+
+### Effetto
+
+Nell’orda. Lega il grosso a due piccoli, e colpisci i piccoli. Per esempio un élite sta dietro a due nemici deboli: li leghi, il Furetto ne morde uno, e metà del morso arriva anche all’élite.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 11 passi |
+| Area | 2 passi e mezzo attorno al punto |
+| Ricarica | media, 12 secondi |
+| Carattere | Domino: se uno va a terra, vanno a terra tutti i legati |
+
+Nel duello. Lo lega a sé e non lo ferisce. Il boss resta corrotto: prende più danno. E nel turno dopo, quando colpisce un mostro, un terzo di quel danno gli torna indietro. La planaria ha un pezzo in più.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia logorato |
+| Costo | basso, 15 di Focus, e un po’ della sua vita |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+Si mette fra il boss e chi sta per essere colpito. Il colpo perde metà della forza, l’altra metà la prende lei, e il boss ne prende altrettanto. Se la planaria ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- le mosse più forti su un nemico solo, come Coup de Grâce: il danno lo prendono in tre.
+- Cough It Up: nel duello vuole il boss logorato.
+- chi cura, come Hot Spring: la vita che paga la riprende.
+
+### Da non confondere
+
+- Contagion passa gli stati una volta, e basta. Qui passano anche quelli che arrivano dopo, e passa il danno.
+- Scapegoat attira i nemici su uno. Questa li tiene insieme.
+
+### Come cresce
+
+Le carte possono dare: più gittata, dura di più, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Off with Her Head
+
+È nel gioco così, nell’orda e nel duello
+
+Le tre teste si staccano, tutte insieme, e mordono i nemici più vicini a te. Costa un terzo della vita che ha. Ma dove cade ogni testa ne nasce un’altra, intera.
+
+In italiano: Tagliatele la testa. È una Mossa firma: ce l’ha solo la planaria, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- la planaria è piena di vita, e qualcuno la può curare
+- hai i nemici addosso
+- nel duello il boss è distratto, e lei ha tanta vita
+
+#### Non conviene se
+
+- un élite sta per colpire: ha appena pagato, ed è fragile
+- non hai cure: la vita pagata non torna da sola in fretta
+
+Cosa non fa: non si sceglie chi mordono. Se vuoi un nemico preciso, devi stargli vicino tu.
+
+#### Off with Her Head
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Planaria |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, molto forte |
+| Elemento | Corruzione |
+| Natura | Fisica |
+| Su chi | I tre nemici più vicini al domatore, e chi hanno accanto |
+| Durata | Un attimo. I pezzi restano 12 secondi |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Vita |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanto paga | il 34% della vita che ha. Non va mai a zero | Più ne ha, più ne paga. |
+| Quanto fa male | più vita ha pagato, più i morsi sono forti. Da sana, quasi il 70% in più | Da ferita costa meno, ma morde meno. |
+| Dove vanno | sui tre nemici più vicini al domatore, fino a 9 passi da lui | Pulisce lo spazio attorno a te, senza mirare. |
+| I pezzi nuovi | uno dove cade ogni testa, oltre il massimo | Per dodici secondi combattono accanto a te. Ma la sua vita è divisa in più parti. |
+| Nel duello | sempre tre colpi, più forti quanta più vita paga. Poi ha tutte e cinque le tacche | Tutte le tacche vogliono dire una cosa: se sta per cadere, resta in piedi. |
+| In difesa | non si usa | In difesa c’è Joined at the Hip. |
+
+### Perché è solo sua
+
+Ha tre teste solo allo stadio 3.
+
+### Come usa la sua Meccanica
+
+È l’unico momento in cui può avere più pezzi del massimo: uno per testa, subito, anche se ne ha già fuori tre.
+
+### Effetto
+
+Nell’orda. Usala quando sei circondato e lei sta bene. Per esempio hai dieci nemici addosso: tre teste ne mordono tre gruppi, e tre planarie piccole ti restano accanto mentre scappi.
+
+| | |
+| --- | --- |
+| Mira | nessuna: va sui più vicini a te |
+| Gittata | 9 passi dal domatore |
+| Area | tre morsi, larghi poco più di un passo |
+| Ricarica | molto lunga, 16 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. Paga un terzo della vita, e le tre teste mordono una dopo l’altra. Se un compagno l’ha preparata, mordono più forte. Poi è di nuovo piena di pezzi.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus, e un terzo della sua vita |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Corruzione |
+
+### Si combina con
+
+- Lead by the Nose e Daylight Robbery: nel duello lasciano il boss distratto.
+- Hot Spring e le altre cure: dalla vita che le resta dipende anche la prossima volta.
+- la passiva Quale sono io?: gli élite mirano i pezzi nuovi, non voi.
+
+### Da non confondere
+
+- Shadow Brood chiama creature a parte. Qui i pezzi sono lei.
+- Wither toglie vita a un nemico solo. Questa a tre gruppi, e la paga lei.
+
+### Come cresce
+
+Le carte possono dare: più danno, morsi più larghi, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Daylight Robbery
+
+È nel gioco così, nell’orda e nel duello
+
+La fregata passa bassa davanti a tutti. Quando è passata manca qualcosa: ha copiato gli stati di chi ha toccato, ha raccolto gli oggetti per terra, e ha rubato il colpo all’élite che stava per tirarlo. Si usa anche in difesa.
+
+In italiano: Furto alla luce del giorno. È una Mossa firma: ce l’ha solo la fregata, dall’inizio. È un Movimento e un Disturbo insieme, quindi è mista: sposta qualcuno e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- un élite ha appena segnato a terra dove colpirà
+- i compagni hanno lasciato due stati diversi sullo stesso gruppo
+- nel duello il boss ha tanti stati addosso, e non è ancora distratto
+
+#### Non conviene se
+
+- nessuno sulla linea ha uno stato: la gola resta vuota
+- la sacca è già piena: prima svuotala
+
+Cosa non fa: non toglie gli stati ai nemici, e non li sposta.
+
+#### Daylight Robbery
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Fregata |
+| Tipo | Mista |
+| Scheletro | Movimento e Disturbo |
+| Danno | Sì, poco |
+| Elemento | Fuoco |
+| Natura | Magica |
+| Su chi | Tutti quelli sulla linea |
+| Durata | Un attimo. Gli stati le restano in gola |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Velocità di movimento |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Gli stati | li copia e se li mette in gola. I nemici li tengono | Ruba l’idea, non la roba: il lavoro dei compagni resta. |
+| Gli oggetti a terra | te li porta tutti, lungo la strada | Anche quelli che non arriveresti a prendere. |
+| Un élite che sta caricando | il suo colpo va a vuoto. Una volta ogni 20 secondi | È la cosa che salva. Ma non è sempre pronta. |
+| Dove finisce | in fondo alla linea | È anche un modo per cambiare lato. |
+| Nel duello | il boss è distratto, e il primo attacco del turno dopo fa la metà. La fregata prende una tacca per ogni stato che lui ha | Qui non vale il limite di due: se ne ha quattro, ne prende quattro. |
+| In difesa | gli ruba un po’ di forza mentre colpisce: il 55% in meno, e una tacca | Lo stesso furto, al volo. |
+
+### Perché è solo sua
+
+Le fregate vere vivono così: inseguono gli altri uccelli finché non mollano il pesce.
+
+### Come usa la sua Meccanica
+
+Riempie la sacca senza aspettare che qualcuno cada. Basta che i nemici sulla linea abbiano uno stato addosso.
+
+### Effetto
+
+Nell’orda. Aspetta che un élite stia per colpire, e passaci sopra. Per esempio un élite carica l’attacco in mezzo a nemici rallentati e carichi: gli rubi il colpo, e in gola hai due stati nuovi.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | lunga, 13 passi |
+| Area | una striscia, larga quasi 2 passi |
+| Ricarica | media, 11 secondi |
+| Carattere | Apripista: se è la prima della raffica è molto più grande |
+
+Nel duello. Gli passa davanti e gli porta via qualcosa. Il primo attacco del turno dopo fa la metà. E lei ha in gola tutti gli stati che il boss aveva addosso.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole al Fuoco |
+
+### Come Intervento
+
+Gli ruba un po’ di forza mentre colpisce: il colpo perde il 55%, e la fregata prende una tacca. Se ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Sea Spray, Static Pulse e le altre mosse che lasciano uno stato a tanti: lei passa e li prende tutti.
+- Cough It Up: prima rubi, poi sputi.
+- Off with Her Head e Take the Plunge: nel duello vogliono il boss distratto.
+
+### Da non confondere
+
+- Fly-by-Night vola lungo una linea e lascia il buio. Questa non lascia niente: porta via.
+- Contagion passa gli stati ai vicini. Questa li tiene per dopo.
+
+### Come cresce
+
+Le carte possono dare: linea più lunga, più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Cough It Up
+
+È nel gioco così, nell’orda e nel duello
+
+La gola si illumina dal basso, poi apre il becco. Esce un soffio largo: brucia, e mette addosso a tutti ogni stato che aveva rubato. Più ne aveva, più fa male.
+
+In italiano: Sputa il rospo. È una Mossa firma: ce l’ha solo la fregata, dallo stadio 3. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- la gola è piena, e arriva un élite
+- vuoi dare uno stato a un gruppo intero, per la mossa di un compagno
+- nel duello il boss è logorato, e hai 4 o 5 tacche
+
+#### Non conviene se
+
+- hai la gola vuota
+- nel duello nessuno ha preparato: è un colpo solo, e le tacche non si spendono
+
+Cosa non fa: non sceglie quali stati sputare. Escono tutti.
+
+#### Cough It Up
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Fregata |
+| Tipo | Mista |
+| Scheletro | Colpo e Disturbo |
+| Danno | Sì, forte. Di più con la gola piena |
+| Elemento | Fuoco |
+| Natura | Magica |
+| Su chi | Tutti quelli davanti a lei |
+| Durata | Un attimo. Gli stati restano |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Affinità |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Cosa lascia | bruciatura, e tutti gli stati in gola | Con la sacca piena sono cinque stati in un colpo. |
+| Quanto fa male | il 30% in più per ogni stato in gola | Con quattro, più del doppio. |
+| Con la gola vuota | si lancia lo stesso: è solo un soffio di fuoco | Meglio di niente, ma è il momento peggiore. |
+| Dopo | la sacca è vuota | Si ricomincia a rubare. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno per tacca, e le spende tutte. Il boss riprende l’ultimo stato che aveva perso | Una tacca è uno stato in gola. |
+| In difesa | non si usa | In difesa c’è Daylight Robbery. |
+
+### Perché è solo sua
+
+Solo allo stadio 3 la sacca arriva fino al becco, e dentro ci stanno quattro stati.
+
+### Come usa la sua Meccanica
+
+Svuota la sacca in un colpo. Quello che esce lo avete scelto voi, nei minuti prima: sono gli stati di chi è caduto vicino a lei.
+
+### Effetto
+
+Nell’orda. Riempila nell’orda, e tienila per l’élite. Per esempio in gola hai rallentato, carico, corrotto e indebolito: l’élite arriva, e in un colpo solo li ha tutti addosso, e brucia anche.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | media, 7 passi |
+| Area | un soffio largo, davanti a lei |
+| Ricarica | lunga, 14 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. Gli soffia in faccia. Se il boss è logorato, parte un colpo per ogni tacca. Lui brucia, e torna ad avere l’ultimo stato che aveva perso.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss logorato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole al Fuoco |
+
+### Si combina con
+
+- Joined at the Hip, Stuzzica e Latch On: nel duello lasciano il boss logorato.
+- Daylight Robbery: riempie la gola prima.
+- le mosse che approfittano di uno stato, come Coup de Grâce e Water Jet: trovano già tutto pronto.
+
+### Da non confondere
+
+- Hot Breath brucia e basta.
+- Contagion parte da un nemico malato. Questa parte da quello che hai in gola: può bastare un gruppo sano.
+
+### Come cresce
+
+Le carte possono dare: più danno, soffio più lungo, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## In over Your Head
+
+È nel gioco così, nell’orda e nel duello
+
+Il ragno solleva la campana d’acqua, con chi c’è dentro, e la lascia cadere dove vuoi tu. Chi sta lì sotto resta chiuso con gli altri. Si usa anche in difesa.
+
+In italiano: Nei guai fin sopra la testa. È una Mossa firma: ce l’ha solo il ragno palombaro, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- un gruppo arriva tutto insieme da una parte
+- la campana sta per rompersi, e dentro ne hai tanti
+- nel duello il boss non è ancora spiazzato
+
+#### Non conviene se
+
+- la campana è piena: sposti quelli, e basta
+- hai davanti solo un élite: lo rallenti soltanto
+
+Cosa non fa: non ferisce quasi niente. Li mette da parte: a colpirli ci pensa qualcun altro.
+
+#### In over Your Head
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Ragno palombaro |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Acqua |
+| Natura | Magica |
+| Su chi | Tutti quelli nel cerchio, fin dove c’è posto |
+| Durata | 15 secondi, da capo |
+| Peso | Media |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Area |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi è già dentro | viene spostato con la campana | Non li perdi: li porti dove serve. |
+| Chi chiude | quelli sotto, finché c’è posto: 6, 10 o 16 secondo lo stadio | Se la campana era già piena, non chiude nessun altro. |
+| Chi resta fuori | nel cerchio rallenta della metà per 3 secondi | Vale anche per gli élite, che nella campana non ci stanno. |
+| Il tempo | riparte da capo | Usata a dieci secondi, li tieni fermi per venticinque. |
+| Nel duello | il boss è spiazzato e rallentato, e la campana si chiude di 2 | La stessa idea dell’orda. |
+| In difesa | chi sta per essere colpito finisce sotto la campana: il 45% in meno | Il colpo deve attraversare l’acqua. |
+
+### Perché è solo sua
+
+Il ragno palombaro vive in una bolla d’aria sott’acqua. Qui la bolla la porta in giro lui.
+
+### Come usa la sua Meccanica
+
+Sposta la campana e la riempie di colpo, invece di pescare i nemici uno per uno. E il tempo riparte da quindici secondi.
+
+### Effetto
+
+Nell’orda. Lascia che il ragno ne peschi qualcuno, poi prendi gli altri in un colpo. Per esempio ne ha dentro quattro, e da destra ne arrivano sei: gli lasci cadere la campana addosso, e ne hai dieci fermi e bagnati.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 13 passi |
+| Area | 2 passi attorno al punto, o quanto è larga la campana |
+| Ricarica | media, 11 secondi |
+| Carattere | Perno: se è in mezzo alla raffica, trascina con sé tutti i legati |
+
+Nel duello. La campana gli cade addosso. Il boss perde l’appoggio, rallenta, e ha meno aria: la campana si chiude di due.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia spiazzato |
+| Costo | medio, 25 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+Chi sta per essere colpito finisce sotto la campana. Il colpo ci passa attraverso e perde il 45% della forza. Se il ragno ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Take the Plunge: prima la riempi, poi ti ci tuffi.
+- Quick Charge, Forked Lightning e le altre mosse di Fulmine: sono tutti bagnati, e fanno reazione.
+- Straight to the Point: nel duello vuole il boss spiazzato.
+
+### Da non confondere
+
+- Maelstrom tira i nemici verso il centro. Questa li chiude, e restano.
+- Sinkhole li fa cadere dov’è. Questa si sposta.
+
+### Come cresce
+
+Le carte possono dare: più gittata, cerchio più largo, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Take the Plunge
+
+È nel gioco così, nell’orda e nel duello
+
+Il ragno sale, chiude le zampe e si tuffa nella sua campana. Ferisce tutti quelli che ha dentro: più sono, più il colpo è forte. Poi la campana si rompe, e un’onda spinge via gli altri.
+
+In italiano: Buttarsi. È una Mossa firma: ce l’ha solo il ragno palombaro, dallo stadio 3. È un Movimento e un Colpo insieme, quindi è mista: sposta qualcuno e toglie vita ai nemici.
+
+### Quando usarla
+
+#### Conviene se
+
+- la campana è piena, o sta per rompersi
+- gli altri hanno già colpito quelli dentro, e serve il colpo finale
+- nel duello il boss è distratto, e hai 4 tacche
+
+#### Non conviene se
+
+- dentro ne hai due o tre: aspetta
+- nel duello ti manca una tacca sola: con la campana chiusa il boss perde un attacco
+
+Cosa non fa: non tiene fermo più nessuno. Dopo il tuffo chi è rimasto in piedi è libero.
+
+#### Take the Plunge
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Ragno palombaro |
+| Tipo | Mista |
+| Scheletro | Movimento e Colpo |
+| Danno | Sì, forte. Di più con la campana piena |
+| Elemento | Acqua |
+| Natura | Fisica |
+| Su chi | Tutti quelli nella campana |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Dove va | nella campana, da sola | Non devi mirare: sai già dov’è. |
+| Quanto fa male | l’8% in più per ogni nemico dentro | Con sedici, più del doppio. E lo prendono tutti e sedici. |
+| L’onda | spinge via chi sta fuori, fino a 4 passi e mezzo | Quando la campana si rompe resti scoperto: così hai spazio. |
+| Senza campana, o se è vuota | scegli tu il punto. È un tuffo solo, col 60% della forza | La puoi usare lo stesso, ma è il momento peggiore. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno in più ogni 2 tacche, e la campana si rompe. Il boss rallenta | A cinque tacche la campana gli fa già perdere un attacco: il tuffo conviene prima. |
+| In difesa | non si usa | In difesa c’è In over Your Head. |
+
+### Perché è solo sua
+
+Solo allo stadio 3 la campana tiene sedici nemici. Con sei sarebbe un tuffo nella pozzanghera.
+
+### Come usa la sua Meccanica
+
+È la fine della campana. Tutto quello che hai messo da parte lo usi in un colpo, e poi si ricomincia a pescare.
+
+### Effetto
+
+Nell’orda. Tienila per ultima. Per esempio ne hai sedici nella campana: il Lemure e il Furetto li colpiscono mentre sono fermi, e il ragno si tuffa su quelli che restano.
+
+| | |
+| --- | --- |
+| Mira | nessuna: va nella campana. Se non c’è, un punto |
+| Gittata | lunga, 11 passi, se miri tu |
+| Area | tutta la campana, più l’onda attorno |
+| Ricarica | lunga, 14 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. Si tuffa dall’alto, dentro la campana. Se il boss è distratto colpisce una volta in più ogni due tacche. Poi la campana si rompe, e il boss resta rallentato.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole all’Acqua |
+
+### Si combina con
+
+- In over Your Head: la riempie prima.
+- Lead by the Nose e Daylight Robbery: nel duello lasciano il boss distratto.
+- Ripple e Sea Spray: nel duello un compagno che lascia il segno d’Acqua chiude la campana di una tacca.
+
+### Da non confondere
+
+- Burst Your Bubble fa scoppiare una bolla per nemico. Qui sono tutti in una campana sola.
+- Pile Driver cade dove miri tu. Questa va dove hai messo da parte i nemici.
+
+### Come cresce
+
+Le carte possono dare: più danno, onda più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Turn the Tide
+
+È nel gioco così, nell’orda e nel duello
+
+Un colpo di coda, e la marea cambia idea. Se stava scendendo parte un’onda che spinge via tutti. Se stava salendo l’acqua si ritira di colpo, e li porta in un mucchio attorno a lei. Si usa anche in difesa.
+
+In italiano: Girare la marea. È una Mossa firma: ce l’ha solo la megattera, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- i nemici sono sparsi e la marea sale: li raccogli tutti
+- ti stanno addosso e la marea scende: li mandi via
+- nel duello ti serve l’altra marea, o un compagno aspetta il boss spiazzato
+
+#### Non conviene se
+
+- la marea sta già facendo quello che ti serve: la gireresti dalla parte sbagliata
+- hai davanti solo un élite: lo rallenti, e basta
+
+Cosa non fa: non fa quasi male. Mette i nemici dove vuoi tu: a colpirli ci pensa qualcun altro.
+
+#### Turn the Tide
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Megattera |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Acqua |
+| Natura | Magica |
+| Su chi | Tutti quelli attorno alla megattera |
+| Durata | Un attimo. Poi la marea riparte da capo |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Area |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Se la marea scendeva | un’onda forte li spinge via di 5 passi, e la marea adesso sale | Ti libera lo spazio attorno in un momento. |
+| Se la marea saliva | li tira tutti verso di lei, e la marea adesso scende | È il modo più veloce per averli tutti insieme. |
+| Un élite | non si sposta: rallenta della metà per 2 secondi e mezzo | È troppo pesante per l’acqua. |
+| Dove si mira | da nessuna parte: parte da lei | Conta il momento, non il punto. |
+| Nel duello | la marea si gira. Il boss è spiazzato e rallentato | Spiazzato vuol dire che un compagno può chiudere. |
+| In difesa | alza l’acqua davanti a chi sta per essere colpito: il 45% in meno | Il colpo deve attraversare un’onda. |
+
+### Perché è solo sua
+
+La marea è sua, e la porta in giro dove va. Nessun altro ne ha una da girare.
+
+### Come usa la sua Meccanica
+
+La marea sale per 8 secondi e scende per 8, da sola. Questa la gira quando vuoi tu. È l’unico modo per non aspettare.
+
+### Effetto
+
+Nell’orda. Guarda la riva prima di usarla: se si allarga, questa mossa tira. Se si stringe, spinge. Per esempio quindici nemici sono sparsi e l’acqua sta salendo: la giri, finiscono tutti addosso alla megattera, e il Furetto li brucia in un colpo.
+
+| | |
+| --- | --- |
+| Mira | nessuna: parte dalla megattera |
+| Gittata | attorno a lei |
+| Area | larga, 8 passi in ogni direzione |
+| Ricarica | media, 10 secondi |
+| Carattere | Gancio: prende anche i legati che manca, e non spezza la catena |
+
+Nel duello. Non lo ferisce. La marea si gira: se era bassa diventa alta, se era alta diventa bassa. Il boss perde l’appoggio e rallenta.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia spiazzato |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no. Ma se la marea diventa bassa, la prima mossa pesante fa un passo in più |
+
+### Come Intervento
+
+Alza l’acqua davanti a chi sta per essere colpito. Il colpo ci passa attraverso e perde il 45% della forza. Se la megattera ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Castles in the Air e Come Full Circle: nel duello vogliono il boss spiazzato.
+- Swallow Whole: la giri per avere la bassa marea proprio quando ti serve.
+- le mosse larghe di un compagno, come Ground Pound: dopo il mucchio, prendono tutti.
+
+### Da non confondere
+
+- Maelstrom li tira sempre. Questa tira o spinge, secondo il momento.
+- Rogue Wave li porta tutti da una parte. Questa è tutto intorno a lei.
+
+### Come cresce
+
+Le carte possono dare: più larga, più danno, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Swallow Whole
+
+È nel gioco così, nell’orda e nel duello
+
+Un cerchio di bolle si stringe attorno ai nemici. Poi, da sotto, arriva la bocca. Più ne ha raccolti, più il colpo è forte.
+
+In italiano: Bersela tutta. È una Mossa firma: ce l’ha solo la megattera, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- la marea scende, e sono già in un mucchio
+- sei ferito e la marea sale: morde e ti cura
+- nel duello il boss è distratto, e la marea è bassa
+
+#### Non conviene se
+
+- i nemici sono due o tre
+- nel duello nessuno ha preparato: i colpi sono gli stessi, ma più deboli
+
+Cosa non fa: non tiene nessuno in bocca. Chi resta in piedi dopo il morso è di nuovo libero.
+
+#### Swallow Whole
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Megattera |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, forte. Di più con tanti nemici |
+| Elemento | Acqua |
+| Natura | Fisica |
+| Su chi | Tutti quelli dentro le bolle |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| L’anello di bolle | si stringe mentre lei è sotto, e porta tutti al centro | Il morso li prende tutti insieme. |
+| Quanto fa male | l’8% in più per ogni nemico preso, fino al doppio | Il massimo arriva con tredici nemici. |
+| Se la marea scende | l’anello è largo quasi il doppio | È il momento in cui sono già ammucchiati. |
+| Se la marea sale | dopo il morso ridà il 6% della vita a te e a tutti i mostri | Sputa fuori l’acqua, e fa bene a tutti. |
+| Nel duello | due colpi, sempre. Con la bassa marea sono tre. Con l’alta cura tutti del 10% | Non ha tacche: conta solo la marea. |
+| In difesa | non si usa | In difesa c’è Turn the Tide. |
+
+### Perché è solo sua
+
+Le megattere pescano così: una rete di bolle, e poi su a bocca aperta. Solo allo stadio 3 la bocca è abbastanza grande.
+
+### Come usa la sua Meccanica
+
+Cambia secondo la marea. Con quella che scende l’anello è molto più largo. Con quella che sale, dopo il morso cura la squadra.
+
+### Effetto
+
+Nell’orda. Aspetta che la riva si stringa, poi mira al mucchio. Per esempio la marea sta scendendo e ne ha ammucchiati tredici: l’anello li prende tutti, e il morso fa il doppio.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 12 passi |
+| Area | 2 passi e mezzo attorno al punto. 4 e mezzo con la marea che scende |
+| Ricarica | lunga, 14 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. Le bolle si chiudono, e poi la bocca: due colpi, e il boss rallenta. Con la bassa marea i colpi sono tre. Con l’alta, tutta la squadra riprende un po’ di vita.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole all’Acqua. E con la bassa marea un passo in più |
+
+### Si combina con
+
+- Turn the Tide: la usi prima, e hai la marea che ti serve.
+- Bite the Dust e Pearls Before Swine: nel duello lasciano il boss distratto.
+- chi raccoglie i nemici, come Maelstrom e Sinkhole: più sono, più il morso è forte.
+
+### Da non confondere
+
+- Take the Plunge conta quelli che hai messo da parte prima. Questa conta quelli che raccoglie adesso.
+- Chomp morde uno solo.
+
+### Come cresce
+
+Le carte possono dare: più danno, anello più largo, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## A Line in the Sand
+
+È nel gioco così, nell’orda e nel duello
+
+Il granchio traccia una riga a terra con la punta della chela. Chi la passa perde l’equilibrio. Chi ci viene spinto sopra cade. Si usa anche in difesa.
+
+In italiano: Una riga nella sabbia. È una Mossa firma: ce l’ha solo il granchio scultore, dall’inizio. È un Campo e un Disturbo insieme, quindi è mista: lascia a terra qualcosa che poi lavora da solo e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno ha una mossa che spinge: la riga va dietro ai nemici
+- l’orda arriva tutta dalla stessa parte
+- nel duello il boss sta per attaccare, e non è ancora logorato
+
+#### Non conviene se
+
+- i nemici sono già oltre: non la passa nessuno
+- da sola, per fare danno: non ne fa
+
+Cosa non fa: non ferma nessuno. I nemici la passano lo stesso, ma arrivano storti.
+
+#### A Line in the Sand
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Granchio scultore |
+| Tipo | Mista |
+| Scheletro | Campo e Disturbo |
+| Danno | No |
+| Elemento | Terra |
+| Natura | Magica |
+| Su chi | Chi attraversa la riga |
+| Durata | 8 secondi |
+| Peso | Leggera |
+| Cresce con | Affinità |
+| Allena | Difesa |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi la passa a piedi | resta sbilanciato per 4 secondi | Chi è sbilanciato va a terra al prossimo colpo di una mossa. |
+| Chi ci viene spinto | va a terra | È la parte forte, e la fanno i compagni che spingono. |
+| Un élite | rallenta della metà per 3 secondi | Non cade per una riga. |
+| Quanto è lunga | circa 9 passi, di traverso rispetto al granchio | Basta per chiudere un lato. |
+| Nel duello | al primo attacco del turno dopo il boss la passa: si ferisce, e fa un passo in più verso la caduta | Funziona come una trappola: la metti prima. |
+| In difesa | traccia la riga all’ultimo momento: il 45% in meno | Il colpo si ferma a metà strada. |
+
+### Perché è solo sua
+
+È un mostro che costruisce confini. Il castello è quello alto. Questo è quello basso.
+
+### Come usa la sua Meccanica
+
+I nemici che girano attorno al castello devono passare da qualche parte. Metti la riga lì.
+
+### Effetto
+
+Nell’orda. Mettila alle spalle dei nemici, poi falli spingere. Per esempio dieci nemici ti stanno davanti: la riga va dietro di loro, il Colibrì usa Wing Buffet, e vanno a terra in dieci.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 11 passi |
+| Area | una riga di circa 9 passi, di traverso |
+| Ricarica | media, 11 secondi |
+| Carattere | Spalla: la mossa dopo nella raffica è molto più grande |
+
+Nel duello. La traccia davanti alla squadra. Al primo attacco del turno dopo il boss ci mette il piede: si ferisce un po’, e fa un passo verso la caduta.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia logorato |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | un passo, quando il boss la attraversa |
+
+### Come Intervento
+
+Traccia la riga davanti a chi sta per essere colpito. Il colpo si ferma a metà strada e perde il 45% della forza. Se il granchio ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Wing Buffet, Headwind e Turn the Tide: spingono, e chi passa la riga cade.
+- By Leaps and Bounds: nel duello vuole il boss logorato.
+- Rampart: il muro chiude un lato, la riga l’altro.
+
+### Da non confondere
+
+- Rampart è un muro: di lì non si passa. Dalla riga si passa, ma male.
+- Tripwire prende il primo che arriva. Questa prende tutti, per 8 secondi.
+
+### Come cresce
+
+Le carte possono dare: riga più lunga, dura di più, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Castles in the Air
+
+È nel gioco così, nell’orda e nel duello
+
+Il granchio prende il castello con tutte e due le chele, lo solleva e lo tira. Più piani ha, più è largo e più fa male. Dove cade resta in piedi il primo piano.
+
+In italiano: Castelli in aria. È una Mossa firma: ce l’ha solo il granchio scultore, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- il castello ha tutti e tre i piani, e arriva un élite
+- devi spostarti: lo tiri dove stai andando
+- nel duello il boss è spiazzato, e hai 4 o 5 piani
+
+#### Non conviene se
+
+- il castello ti sta proteggendo bene: resti scoperto
+- nel duello nessuno ha preparato: è un colpo solo, e i piani restano
+
+Cosa non fa: non si tiene il castello. Lo usi tutto, tranne il primo piano.
+
+#### Castles in the Air
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Granchio scultore |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, forte. Di più col castello alto |
+| Elemento | Terra |
+| Natura | Fisica |
+| Su chi | Tutti quelli sotto il castello |
+| Durata | Un attimo. Chi è preso resta sbilanciato 5 secondi |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanto fa male | il 45% in più per ogni piano | Con tre piani è più del doppio. |
+| Quanto è largo | un quarto in più per ogni piano | Un castello più grosso schiaccia più gente. |
+| Dove cade | resta in piedi il primo piano, e ti aspetta 6 secondi | Se ti sposti lì, hai già cominciato. |
+| Senza castello | è un mucchio di sabbia, col 60% della forza | La puoi usare lo stesso, ma è il momento peggiore. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno per piano, e li spende tutti | Con cinque piani sono cinque colpi. |
+| In difesa | non si usa | In difesa c’è A Line in the Sand. |
+
+### Perché è solo sua
+
+Solo allo stadio 3 ha due falci abbastanza grandi da sollevarlo intero.
+
+### Come usa la sua Meccanica
+
+Spende tutto il castello. Ma dove cade il primo piano resta, e da lì si ricomincia a costruire.
+
+### Effetto
+
+Nell’orda. Resta fermo finché è pieno, tiralo, e vai dove è caduto. Per esempio hai tre piani e un élite arriva da destra: glielo tiri addosso, e poi ti metti accanto al piano rimasto.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | molto lunga, 14 passi |
+| Area | 2 passi attorno al punto. 3 col castello finito |
+| Ricarica | lunga, 13 secondi |
+| Carattere | Detonatore: se è l’ultima della raffica, ogni legato scoppia e ferisce chi ha vicino |
+
+Nel duello. Gli tira addosso il castello, e lo lascia sbilanciato. Se il boss è spiazzato ogni piano è un colpo a parte. Poi si ricomincia da zero.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss spiazzato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Terra |
+
+### Si combina con
+
+- Turn the Tide, In over Your Head e Grapple: nel duello lasciano il boss spiazzato.
+- Bubble Guard e le altre mosse d’Acqua: con la passiva Buon materiale i piani reggono il doppio.
+- chi raccoglie i nemici, come Maelstrom: il castello ne schiaccia di più.
+
+### Da non confondere
+
+- Boulder Toss è un sasso solo, e si tira quando si vuole. Questa si costruisce prima.
+- Ground Pound ci va di persona. Qui ci va il castello.
+
+### Come cresce
+
+Le carte possono dare: più danno, più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Bite the Dust
+
+È nel gioco così, nell’orda e nel duello
+
+Uno scalcio all’indietro, e la sabbia va tutta negli occhi. Chi la prende non vede più niente e non attacca. Se il ratto è in aria non tocca terra: la sua fila continua. Si usa anche in difesa.
+
+In italiano: Mordere la polvere. È una Mossa firma: ce l’ha solo il ratto canguro, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- la fila del ratto sta per finire, e ci sono ancora teste
+- un élite sta per attaccare
+- nel duello il boss non è ancora distratto
+
+#### Non conviene se
+
+- l’élite ha già preso la sabbia da poco: questa volta non sbaglia
+- i nemici sono alle spalle: va solo davanti
+
+Cosa non fa: non li spinge e non li ferma. Camminano, ma dove capita.
+
+#### Bite the Dust
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Ratto canguro |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Terra |
+| Natura | Magica |
+| Su chi | I nemici davanti a lui |
+| Durata | 3 secondi. 1 per un élite |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Velocità d’attacco |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi prende la sabbia | non vede per 3 secondi: gira a caso, e non attacca | Ti toglie un gruppo di dosso. |
+| Un élite | resta accecato 1 secondo, e sbaglia il prossimo attacco. Una volta ogni 15 secondi | Se fosse sempre, un élite non colpirebbe mai. |
+| Se è in aria | non atterra, e può fare tre teste in più | È il momento migliore per usarla. |
+| Quanto è larga | 6 passi e mezzo, in un ventaglio ampio | Prende tutti quelli che hai davanti. |
+| Nel duello | il boss è distratto, e il primo attacco del turno dopo fa il 20% in meno. Il ratto prende una tacca in più del solito | In tutto sono due: una perché agisce, una per la mossa. |
+| In difesa | scalcia la sabbia mentre il boss colpisce: il 40% in meno | Un colpo alla cieca va storto. |
+
+### Perché è solo sua
+
+I ratti canguro lo fanno davvero: al serpente che li attacca buttano la sabbia in faccia.
+
+### Come usa la sua Meccanica
+
+Ogni fila di rimbalzi ha un massimo. Lanciata in aria, questa aggiunge tre teste: la fila va avanti dove sarebbe finita.
+
+### Effetto
+
+Nell’orda. Guarda il numero sopra di lui: usala quando è quasi al massimo. Per esempio ha fatto undici rimbalzi su dodici: la sabbia acceca quelli davanti, e lui ne può fare ancora quattro.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | media, 6 passi e mezzo |
+| Area | un ventaglio largo, 80 gradi |
+| Ricarica | media, 9 secondi |
+| Carattere | Apripista: se è la prima della raffica è molto più grande |
+
+Nel duello. Sabbia negli occhi. Il boss è distratto, e nel turno dopo il suo primo attacco è più debole. Il ratto ha due rimbalzi in più.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | sì, se il boss è debole alla Terra |
+
+### Come Intervento
+
+Scalcia la sabbia in faccia al boss mentre colpisce. Il colpo perde il 40% della forza. Se il ratto ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Swallow Whole e Bite Off More Than You Can Chew: nel duello vogliono il boss distratto.
+- By Leaps and Bounds: allunghi la fila, e poi la usi tutta in un colpo.
+- chi ha bisogno di qualche secondo tranquillo, come il granchio scultore, che deve costruire.
+
+### Da non confondere
+
+- Spotlight li abbaglia e li tiene lì. Questa li acceca e li sparpaglia.
+- Evil Eye mette paura: scappano. Con questa girano a vuoto.
+
+### Come cresce
+
+Le carte possono dare: ventaglio più largo, dura di più, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## By Leaps and Bounds
+
+È nel gioco così, nell’orda e nel duello
+
+Il ratto si carica tutto nelle cosce e sparisce in alto. Cade dove vuoi tu, forte quanto i rimbalzi che ha fatto. Poi riparte da lì, e i rimbalzi non li perde.
+
+In italiano: A passi da gigante. È una Mossa firma: ce l’ha solo il ratto canguro, dallo stadio 3. È un Movimento e un Colpo insieme, quindi è mista: sposta qualcuno e toglie vita ai nemici.
+
+### Quando usarla
+
+#### Conviene se
+
+- la fila è quasi piena, e le teste attorno stanno finendo
+- un élite è lontano, e tu hai dodici rimbalzi
+- nel duello il boss è logorato, e hai 4 o 5 tacche
+
+#### Non conviene se
+
+- è appena partito: vale un salto normale
+- nel duello il boss lo ha appena ferito: le tacche non ci sono più
+
+Cosa non fa: non trova le teste per te. Se dove cade non c’è nessuno attorno, la fila finisce lì.
+
+#### By Leaps and Bounds
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Ratto canguro |
+| Tipo | Mista |
+| Scheletro | Movimento e Colpo |
+| Danno | Sì, forte. Di più con tanti rimbalzi |
+| Elemento | Terra |
+| Natura | Fisica |
+| Su chi | Tutti quelli dove cade |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Velocità di movimento |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanto fa male | cresce coi rimbalzi: a fila piena, tre volte tanto | La usi alla fine della fila, non all’inizio. |
+| Dopo il colpo | riparte subito, e i rimbalzi restano | È anche il modo per passare da un gruppo a un altro. |
+| Quanto lontano | fino a 15 passi | Basta per arrivare su un altro gruppo. |
+| Con zero rimbalzi | è solo un salto | Meglio di niente, ma è il momento peggiore. |
+| Nel duello | un colpo solo. Se un compagno ha preparato, il 25% in più per ogni tacca, e le spende tutte | Con cinque tacche è più del doppio. |
+| In difesa | non si usa | In difesa c’è Bite the Dust. |
+
+### Perché è solo sua
+
+Solo allo stadio 3 ha le cosce per saltare così in alto, e una fila di dodici da metterci dentro.
+
+### Come usa la sua Meccanica
+
+Ogni rimbalzo della fila rende il colpo più forte. E la fila non finisce: da dove cade cerca subito un’altra testa.
+
+### Effetto
+
+Nell’orda. Usala per saltare da un gruppo all’altro. Per esempio ha fatto dodici rimbalzi e sono caduti quasi tutti: lo mandi sul gruppo più lontano, colpisce tre volte più forte, e da lì ricomincia.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | molto lunga, 15 passi |
+| Area | 2 passi attorno al punto |
+| Ricarica | media, 12 secondi |
+| Carattere | Valanga: se non è la prima della raffica, più legati ci sono, più è grande |
+
+Nel duello. Un colpo solo, dal cielo. Se il boss è logorato ogni tacca lo rende più forte. Poi il ratto torna a terra, e le tacche finiscono.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss logorato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Terra |
+
+### Si combina con
+
+- A Line in the Sand, With Open Arms e Stuzzica: nel duello lasciano il boss logorato.
+- Bite the Dust: tre teste in più, e il colpo parte più carico.
+- un compagno che protegge il ratto: nel duello perde le tacche solo se viene ferito.
+
+### Da non confondere
+
+- Upheaval alza la terra dov’è. Questa lo porta lontano.
+- Ground Pound picchia di più se salta lontano. Questa se ha fatto tanti rimbalzi.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Pearls Before Swine
+
+È nel gioco così, nell’orda e nel duello
+
+Il serpente butta la perla in mezzo ai nemici. L’aria comincia a girarle attorno, e fino a dieci restano sospesi lì, in tondo, senza attaccare. Poi la perla torna da chi l’aveva. Si usa anche in difesa.
+
+In italiano: Perle ai porci. È una Mossa firma: ce l’ha solo il serpente delle correnti, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- subito dopo colpisce un compagno: li prende tutti insieme
+- un gruppo di dieci ti sta arrivando addosso
+- nel duello hanno già agito due o tre compagni
+
+#### Non conviene se
+
+- i nemici sono pochi: la perla non si carica
+- nel duello, come prima mossa del giro: non prende cariche in più
+
+Cosa non fa: non li uccide, e quasi non li ferisce. Li tiene fermi perché lo faccia un altro.
+
+#### Pearls Before Swine
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Serpente delle correnti |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, pochissimo |
+| Elemento | Aria |
+| Natura | Magica |
+| Su chi | Fino a 10 nemici attorno alla perla |
+| Durata | 3 secondi |
+| Peso | Leggera |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Ricarica |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanti ne prende | fino a 10, sospesi per 3 secondi | Non attaccano, e sono tutti nello stesso punto. |
+| La carica | una in più ogni 5 presi | Con dieci nemici sono due cariche in un colpo. |
+| Un élite | non si solleva: rallenta della metà per 3 secondi | Resta a guardare la perla. |
+| La perla | torna da chi l’aveva prima | Non cambi i tuoi piani per averla lanciata. |
+| Nel duello | il boss è distratto e confuso. Il serpente prende una carica per ogni altro mostro che ha già agito | Usalo per ultimo nel giro. |
+| In difesa | la perla passa davanti al boss mentre colpisce: il 40% in meno | Guarda la perla, e sbaglia mira. |
+
+### Perché è solo sua
+
+La perla la porta lui. Gli altri la tengono solo in prestito.
+
+### Come usa la sua Meccanica
+
+Si carica anche così: ogni cinque nemici sospesi la perla prende una carica, senza passare di mano.
+
+### Effetto
+
+Nell’orda. Tienila per il gruppo più fitto, e colpisci mentre sono per aria. Per esempio dieci nemici sono in un mucchio: la perla li solleva tutti, prende due cariche, e il Lemure li colpisce prima che cadano.
+
+| | |
+| --- | --- |
+| Mira | un punto, col cursore |
+| Gittata | lunga, 12 passi |
+| Area | 3 passi attorno al punto |
+| Ricarica | media, 12 secondi |
+| Carattere | Perno: se è in mezzo alla raffica, trascina con sé tutti i legati |
+
+Nel duello. Non lo ferisce. Il boss segue la perla con gli occhi: è distratto e confuso. E il serpente prende una carica per ogni compagno che ha già agito in questo giro.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+La perla passa davanti agli occhi del boss mentre colpisce. Il colpo perde il 40% della forza. Se il serpente ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Come Full Circle: prima la carichi, poi le fai fare tutti quei giri.
+- Swallow Whole e Off with Her Head: nel duello vogliono il boss distratto.
+- le mosse larghe e forti di un compagno: i dieci per aria non si possono scansare.
+
+### Da non confondere
+
+- Dust Devil gira e si sposta. Questa li tiene fermi in un punto.
+- Hoist ne solleva pochi e li sbatte giù. Questa li lascia per aria.
+
+### Come cresce
+
+Le carte possono dare: cerchio più largo, dura di più, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Come Full Circle
+
+È nel gioco così, nell’orda e nel duello
+
+La perla parte e passa da tutti i tuoi mostri, uno dopo l’altro, finché non torna a casa. Ferisce chi trova per strada. Alla fine, chi sta dentro la figura che i mostri disegnano viene sollevato e sbattuto giù.
+
+In italiano: Il cerchio si chiude. È una Mossa firma: ce l’ha solo il serpente delle correnti, dallo stadio 3. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- i tuoi mostri sono attorno all’orda, e non tutti da una parte
+- la perla è a carica piena
+- nel duello il boss è spiazzato, e hai 4 o 5 cariche
+
+#### Non conviene se
+
+- la squadra è tutta ammucchiata accanto a te: la figura è piccola
+- la perla è scarica: è un giro solo
+
+Cosa non fa: non si mira. La strada la fanno i tuoi mostri, con il posto che hanno.
+
+#### Come Full Circle
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Serpente delle correnti |
+| Tipo | Mista |
+| Scheletro | Colpo e Disturbo |
+| Danno | Sì, forte. Di più con la perla carica |
+| Elemento | Aria |
+| Natura | Magica |
+| Su chi | Chi è sulla strada della perla, e chi è in mezzo ai tuoi mostri |
+| Durata | Un attimo. Chi è dentro resta per aria 1 secondo |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Affinità |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| I giri | uno, più uno per ogni carica. Al massimo 6 | Chi è sulla strada viene colpito a ogni giro. |
+| Da chi passa | da tutti i mostri in piedi. Se sono meno di tre, anche da te | Con due soli punti non c’è nessuna figura. |
+| Chi è dentro la figura | resta per aria un secondo, poi cade e prende il doppio del danno di un passaggio | È il motivo per tenere la squadra larga. |
+| Un élite | non si solleva: resta fermo un attimo | Ma i giri li prende tutti. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno per carica, e le spende tutte. Il boss resta confuso | Con cinque cariche sono cinque colpi. |
+| In difesa | non si usa | In difesa c’è Pearls Before Swine. |
+
+### Perché è solo sua
+
+Serve una perla che abbia girato parecchio. Solo allo stadio 3 può tenere cinque cariche.
+
+### Come usa la sua Meccanica
+
+Spende tutta la carica della perla. Ogni carica è un giro in più.
+
+### Effetto
+
+Nell’orda. Prima allarga la squadra, poi lanciala. Per esempio hai un mostro a nord, uno a est e il serpente accanto a te, e in mezzo ci sono venti nemici: la perla fa sei giri, e alla fine volano per aria in venti.
+
+| | |
+| --- | --- |
+| Mira | nessuna: passa dai tuoi mostri |
+| Gittata | dove arriva la squadra |
+| Area | la figura che fanno i tuoi mostri |
+| Ricarica | molto lunga, 15 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. La perla gli gira attorno e lo lascia confuso. Se il boss è spiazzato parte un colpo per ogni carica. Poi la perla è scarica.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss spiazzato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole all’Aria |
+
+### Si combina con
+
+- Turn the Tide, In over Your Head e Wing Buffet: nel duello lasciano il boss spiazzato.
+- Pearls Before Swine: due cariche in un colpo, prima di questa.
+- i mostri che stanno lontano da te, come quelli al Perimetro: fanno la figura più grande.
+
+### Da non confondere
+
+- Eye of the Storm gira attorno a te. Questa gira attorno a tutta la squadra.
+- Hook, Line and Sinker attacca il filo a un nemico solo. Questa prende chi sta in mezzo alla squadra.
+
+### Come cresce
+
+Le carte possono dare: più danno, strada più larga, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## High Five
+
+È nel gioco così, nell’orda e nel duello
+
+Il geco batte il cinque a un compagno, e la mano resta carica. La prossima mossa di quel compagno segna tutti quelli che colpisce, metà col più e metà col meno. E appena è finita si scontrano a due a due. Si usa anche in difesa.
+
+In italiano: Batti cinque. È una Mossa firma: ce l’ha solo il geco elettrostatico, dall’inizio. È un Potenziamento e un Disturbo insieme, quindi è mista: rende più forte un alleato per un po’ e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- un compagno ha pronta la mossa più larga della squadra
+- i nemici sono tanti e vicini
+- nel duello il boss non è ancora distratto, e dopo agiscono altri compagni
+
+#### Non conviene se
+
+- il compagno ha solo mosse che ne prendono uno: non c’è nessuna coppia
+- nel duello il geco agisce per ultimo
+
+Cosa non fa: non ferisce nessuno da sola. Se il compagno non usa una mossa che ferisce, si perde.
+
+#### High Five
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Geco elettrostatico |
+| Tipo | Mista |
+| Scheletro | Potenziamento e Disturbo |
+| Danno | No. Lo fanno gli scontri |
+| Elemento | Fulmine |
+| Natura | Magica |
+| Su chi | Un compagno |
+| Durata | 12 secondi, per una mossa sola |
+| Peso | Leggera |
+| Cresce con | Affinità |
+| Allena | Affinità |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| La mossa del compagno | segna tutti quelli che ferisce, uno più e uno meno | Si scontrano appena finisce: il danno arriva in più. |
+| Quanto aspetta | 12 secondi. Poi la mano si scarica | La puoi dare prima, ma non troppo. |
+| Quali mosse valgono | quelle che feriscono | Una cura o uno scudo non consumano la carica. |
+| Il geco | cambia mano, e dà il segno che manca | Così chi è rimasto solo trova la sua metà. |
+| Nel duello | il boss è distratto. Il prossimo compagno che lo colpisce lo lascia carico | Con il boss carico il geco prende una tacca a ogni colpo di un compagno. |
+| In difesa | batte il cinque a chi sta per essere colpito: il 35% in meno, e il boss resta carico | Il boss tocca chi è carico, e prende la scossa. |
+
+### Perché è solo sua
+
+Solo lui ha una mano che è più e una che è meno. E solo lui ha voglia di battere il cinque in mezzo a un’orda.
+
+### Come usa la sua Meccanica
+
+Mette i segni più e meno a un gruppo intero. Con gli schiaffi ne segna uno per volta.
+
+### Effetto
+
+Nell’orda. Dalla a chi ne prende di più. Per esempio il Furetto sta per usare Hot Breath su dodici nemici: batti il cinque, lui soffia, e poi si scontrano in sei coppie.
+
+| | |
+| --- | --- |
+| Mira | un compagno in campo |
+| Gittata | lunga, tutta la squadra |
+| Area | quella della mossa del compagno |
+| Ricarica | media, 9 secondi |
+| Carattere | Spalla: la mossa dopo nella raffica è molto più grande |
+
+Nel duello. Il boss si gira a guardare quei due: è distratto. Il prossimo compagno che lo colpisce lo lascia carico, qualunque sia il suo elemento.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia distratto |
+| Costo | basso, 15 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+Batte il cinque a chi sta per essere colpito. Il colpo perde il 35% della forza, e il boss resta carico. Se il geco ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- le mosse più larghe dei compagni, come Ground Pound e Rogue Wave: più ne prendono, più coppie si fanno.
+- Bite Off More Than You Can Chew: nel duello vuole il boss distratto.
+- Opposites Attract: chi ha ancora un segno lo usa lei.
+
+### Da non confondere
+
+- Quick Charge fa tornare prima le mosse di tutti. Questa cambia una mossa sola, di un compagno.
+- Jump Start cura il compagno. Questa no.
+
+### Come cresce
+
+Le carte possono dare: dura di più, ricarica più breve, costa meno.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Opposites Attract
+
+È nel gioco così, nell’orda e nel duello
+
+Il geco batte i palmi una volta sola. E tutti i più, dovunque siano, volano verso i loro meno. Lo scontro è più forte del solito.
+
+In italiano: Gli opposti si attraggono. È una Mossa firma: ce l’ha solo il geco elettrostatico, dallo stadio 3. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+
+### Quando usarla
+
+#### Conviene se
+
+- hai segnato un élite con una mano, e tutti gli altri con l’altra
+- ci sono tanti segnati, ma sparsi
+- nel duello il boss è logorato, e hai 4 o 5 tacche
+
+#### Non conviene se
+
+- non c’è nessun nemico segnato: la mossa non parte
+- hanno tutti lo stesso segno: li respingi, e basta
+
+Cosa non fa: non tocca chi non ha un segno. Gli altri nemici restano dove sono.
+
+#### Opposites Attract
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Geco elettrostatico |
+| Tipo | Mista |
+| Scheletro | Colpo e Disturbo |
+| Danno | Sì, poco subito e forte allo scontro |
+| Elemento | Fulmine |
+| Natura | Magica |
+| Su chi | Tutti i nemici segnati, dovunque siano |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Affinità |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Chi si muove | ogni nemico segnato va verso il più vicino col segno opposto, a velocità doppia | Anche se era dall’altra parte del campo. |
+| Lo scontro | tre volte e mezzo il danno del lancio | Il colpo vero è quello. |
+| Chi resta senza coppia | viene respinto di 4 passi lontano da te, e perde il segno | Nessuno resta a metà. |
+| Se un élite è segnato | tutti quelli col segno opposto volano su di lui | È il modo più forte di usarla. |
+| Nel duello | un colpo. Se un compagno ha preparato, uno per tacca, e le spende tutte. Il boss resta carico | Con cinque tacche sono cinque colpi. |
+| In difesa | non si usa | In difesa c’è High Five. |
+
+### Perché è solo sua
+
+Solo allo stadio 3 i suoi palmi sono abbastanza carichi da tirarli da così lontano.
+
+### Come usa la sua Meccanica
+
+Usa tutti i segni più e meno in una volta. Quelli vicini si scontrano da soli. Questa serve per tutti gli altri.
+
+### Effetto
+
+Nell’orda. Guarda i segni sopra le teste prima di usarla. Per esempio l’élite ha un più, e attorno ci sono nove meno: batti i palmi, e gli volano addosso in nove.
+
+| | |
+| --- | --- |
+| Mira | nessuna: prende chi è segnato |
+| Gittata | tutto il campo |
+| Area | un passo attorno a ogni scontro |
+| Ricarica | lunga, 14 secondi |
+| Carattere | Domino: se uno va a terra, vanno a terra tutti i legati |
+
+Nel duello. Batte i palmi, e al boss vola tutto addosso. Se è logorato parte un colpo per ogni tacca. Poi i palmi sono scarichi.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss logorato |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole al Fulmine |
+
+### Si combina con
+
+- High Five: segna un gruppo intero prima.
+- With Open Arms, A Line in the Sand e Latch On: nel duello lasciano il boss logorato.
+- le mosse che ne feriscono uno e passano agli altri: con la passiva Appiccicoso chi si è scontrato resta attaccato.
+
+### Da non confondere
+
+- Lodestone li tira verso chi la usa. Questa li manda l’uno contro l’altro.
+- Forked Lightning salta da uno all’altro. Qui sono loro che saltano.
+
+### Come cresce
+
+Le carte possono dare: più danno, scontri più larghi, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## With Open Arms
+
+È nel gioco così, nell’orda e nel duello
+
+La stella apre tutte le braccia e diventa una rete larga. Chi ci entra resta preso, fino a otto. Quando la rete si richiude ogni bocca dà un morso. Si usa anche in difesa.
+
+In italiano: A braccia aperte. È una Mossa firma: ce l’ha solo la stella canestro, dall’inizio. È un Disturbo: peggiora i nemici senza ferirli.
+
+### Quando usarla
+
+#### Conviene se
+
+- l’orda arriva tutta da una parte
+- le bocche stanno per avere fame, e non hai nemici vicini
+- nel duello il boss non è ancora logorato, e mancano bocconi
+
+#### Non conviene se
+
+- i nemici sono dall’altra parte: la rete non si gira
+- hai davanti solo un élite
+
+Cosa non fa: non li porta via e non li tira. Aspetta che ci entrino da soli.
+
+#### With Open Arms
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Stella canestro |
+| Tipo | Pura |
+| Scheletro | Disturbo |
+| Danno | Sì, poco, quando si chiude |
+| Elemento | Corruzione |
+| Natura | Magica |
+| Su chi | Fino a 8 nemici, dalla parte che scegli |
+| Durata | 5 secondi |
+| Peso | Media |
+| Cresce con | Potenza il colpo, Affinità quello che lascia |
+| Allena | Difesa |
+| Intervento | Sì |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| Quanti ne tiene | 8, fermi e corrotti | Con le sole bocche, da piccola, ne tiene uno. |
+| Quando si chiude | un morso per ogni bocca a chi è dentro | Da grande sono tre morsi a testa. |
+| Un élite | non resta preso: mentre la attraversa va alla metà della velocità | È troppo grosso per una rete. |
+| Intanto | lei non fa l’attacco base, e le bocche aspettano | Ha le braccia occupate. Ma non morde neanche voi. |
+| Nel duello | il boss è logorato e corrotto. Lei prende un boccone in più del solito | In tutto sono due. |
+| In difesa | apre le braccia davanti a chi sta per essere colpito: il 45% in meno | Il colpo ci si impiglia. |
+
+### Perché è solo sua
+
+La stella canestro vera fa così ogni notte: apre le braccia nella corrente, e aspetta.
+
+### Come usa la sua Meccanica
+
+Finché la rete è aperta le bocche non hanno fame. Quando si chiude mordono tutte, anche chi non avevano preso loro.
+
+### Effetto
+
+Nell’orda. Aprila dove stanno per passare. Per esempio dieci nemici arrivano da nord: la rete ne tiene otto per cinque secondi, e il Tasso li colpisce da fermi.
+
+| | |
+| --- | --- |
+| Mira | una direzione, col cursore |
+| Gittata | media, 6 passi e mezzo |
+| Area | un ventaglio molto largo, 110 gradi |
+| Ricarica | media, 12 secondi |
+| Carattere | Gancio: prende anche i legati che manca, e non spezza la catena |
+
+Nel duello. Lo abbraccia con tutte le braccia. Il boss resta corrotto, quindi prende più danno, e logorato. La stella ha due bocconi in più.
+
+| | |
+| --- | --- |
+| Ruolo | prepara: lascia logorato |
+| Costo | medio, 25 di Focus |
+| Dopo l’uso | nessun riposo |
+| Squilibrio | no |
+
+### Come Intervento
+
+Apre le braccia davanti a chi sta per essere colpito. Il colpo ci si impiglia e perde il 45% della forza. Se la stella ha già agito nel giro, toglie la metà.
+
+### Si combina con
+
+- Opposites Attract e By Leaps and Bounds: nel duello vogliono il boss logorato.
+- chi spinge, come Wing Buffet e Turn the Tide: li manda dentro la rete.
+- le mosse larghe di un compagno: otto nemici fermi, tutti insieme.
+
+### Da non confondere
+
+- Tangle li lega dove sono. Questa aspetta che arrivino.
+- Flytrap scatta una volta. La rete resta aperta cinque secondi.
+
+### Come cresce
+
+Le carte possono dare: rete più larga, dura di più, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
+## Bite Off More Than You Can Chew
+
+È nel gioco così, nell’orda e nel duello
+
+Tre bocche, un boccone solo. La stella lascia tutto quello che ha e si butta su un nemico: tre morsi, ognuno più forte di quello prima. Se cade, arrivano tre regali doppi. Se non cade, le bocche restano piene.
+
+In italiano: Il boccone troppo grosso. È una Mossa firma: ce l’ha solo la stella canestro, dallo stadio 3. È un Colpo: toglie vita ai nemici, e basta.
+
+### Quando usarla
+
+#### Conviene se
+
+- un élite ha poca vita, e manca poco
+- ti servono cura e Focus insieme
+- nel duello il boss è distratto, e hai 4 o 5 bocconi
+
+#### Non conviene se
+
+- l’élite è ancora sano: lo ferisci, ma poi la fame tocca a voi
+- nel duello usi tutti i bocconi, e a fine turno non c’è niente per il regalo
+
+Cosa non fa: non tiene fermo chi morde. Se non cade, è libero di rispondere.
+
+#### Bite Off More Than You Can Chew
+
+| | |
+| --- | --- |
+| Gruppo | Firma: Stella canestro |
+| Tipo | Pura |
+| Scheletro | Colpo |
+| Danno | Sì, molto forte |
+| Elemento | Corruzione |
+| Natura | Fisica |
+| Su chi | Un nemico scelto |
+| Durata | Un attimo |
+| Peso | Pesante |
+| Cresce con | Potenza |
+| Allena | Potenza |
+| Intervento | No |
+
+### Come funziona
+
+| Cosa | Com’è | Perché |
+| --- | --- | --- |
+| I morsi | tre. Ognuno fa metà del primo in più di quello prima | L’ultimo fa il doppio del primo. |
+| Se il nemico cade | tre regali, e ognuno vale il doppio: vita, Focus e attesa più corta | È il premio più grande che la stella può dare. |
+| Se resta in piedi | per 6 secondi le bocche sono piene: non mangiano, e la fame corre | Poi potrebbero mordere voi. |
+| Chi avevano in bocca | lo lasciano andare | Meglio usarla quando hanno appena finito. |
+| Nel duello | tre morsi, sempre. Se un compagno ha preparato, il 20% in più per ogni boccone, e li spende tutti. Il boss resta corrotto | Con cinque bocconi è il doppio. |
+| In difesa | non si usa | In difesa c’è With Open Arms. |
+
+### Perché è solo sua
+
+Ci vogliono tre bocche, e le ha solo allo stadio 3.
+
+### Come usa la sua Meccanica
+
+Mette tutte le bocche sullo stesso nemico. È una scommessa: o i regali di tutte e tre, doppi, o la fame.
+
+### Effetto
+
+Nell’orda. Aspetta che manchi un morso, poi danne tre. Per esempio un élite ha un quinto della vita: il terzo morso lo finisce, e arrivano cura, Focus e una mossa che torna prima.
+
+| | |
+| --- | --- |
+| Mira | un nemico, col cursore |
+| Gittata | media, 9 passi |
+| Area | un nemico solo |
+| Ricarica | lunga, 13 secondi |
+| Carattere | Chiusura: se è l’ultima della raffica, i fili fra i nemici restano 8 secondi |
+
+Nel duello. Tre morsi, uno dopo l’altro, e il boss resta corrotto. Se è distratto ogni boccone li rende più forti. Poi non ne resta nessuno, e a fine turno la fame morde un compagno.
+
+| | |
+| --- | --- |
+| Ruolo | chiude: vuole il boss distratto |
+| Costo | alto, 40 di Focus |
+| Dopo l’uso | riposa un giro |
+| Squilibrio | sì, se il boss è debole alla Corruzione |
+
+### Si combina con
+
+- High Five, Bite the Dust e Pearls Before Swine: nel duello lasciano il boss distratto.
+- Coup de Grâce e gli altri colpi per chi ha poca vita: se non basta una, basta l’altra.
+- Feast: dopo, qualcuno da mangiare si trova sempre.
+
+### Da non confondere
+
+- Off with Her Head manda tre morsi su tre nemici. Questa li dà tutti allo stesso.
+- Chomp è un morso solo, e non chiede niente in cambio.
+
+### Come cresce
+
+Le carte possono dare: più danno, più gittata, ricarica più breve.
+
+Le firme non hanno un cambiamento: le carte ne alzano solo i valori.
+
+---
+
 ## Ringside
 
 È nel gioco così, nell’orda e nel duello

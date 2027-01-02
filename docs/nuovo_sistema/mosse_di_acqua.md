@@ -8,7 +8,7 @@
 
 Un getto forte e dritto che trapassa la fila. A chi non può scansarsi, perché è lento o bloccato, fa molto più male.
 
-In italiano: Getto d’acqua. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Getto d’acqua. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 7. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non rallenta e non spinge via nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -109,6 +109,18 @@ Sì, dall’inizio nuovo
 
 Un pugno nell’acqua, e l’acqua parte dritta.
 
+#### Ragno palombaro
+
+Sì, dall’inizio nuovo
+
+Buca la bolla da una parte, e l’acqua esce tutta di lì. Chi è fermo nella campana non si può scansare.
+
+#### Megattera
+
+No nuovo
+
+Lo spruzzo le esce dalla schiena, e va in alto: non prende nessuno.
+
 ### Effetto
 
 Nell’orda. Parte dal mostro e attraversa tutti. Per esempio la Lumaca tiene fermi tre nemici con Tangle: il getto dell’Elefante d’argilla li prende in pieno, tutti e tre.
@@ -161,7 +173,7 @@ Fermi tutti (incassa).
 
 Uno spruzzo largo in faccia ai nemici: chi è davanti rallenta moltissimo. Nessun danno. Si usa anche in difesa.
 
-In italiano: Spruzzo di mare. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 8. È un Disturbo: peggiora i nemici senza ferirli.
+In italiano: Spruzzo di mare. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 10. È un Disturbo: peggiora i nemici senza ferirli.
 
 ### Quando usarla
 
@@ -206,7 +218,7 @@ Cosa non fa: non ferisce e non lascia il segno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -261,6 +273,18 @@ La mascella è lunga e stretta: l’acqua esce dritta, non a ventaglio. Per lui 
 Sì, dallo stadio 2 nuovo
 
 Col guantone grande solleva uno spruzzo intero.
+
+#### Ragno palombaro
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Con le braccia lunghe schiaffeggia l’acqua in faccia a tutti.
+
+#### Megattera
+
+Sì, livello 5 nuovo
+
+Una pinnata di piatto sull’acqua, e la prendono in faccia tutti.
 
 ### Effetto
 
@@ -319,7 +343,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un’onda larga che ferisce i nemici, li raccoglie e li lascia tutti ammucchiati più in là.
 
-In italiano: Onda anomala. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 8. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Onda anomala. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 10. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -364,7 +388,7 @@ Cosa non fa: non rallenta e non li ferma dove li lascia.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -420,6 +444,18 @@ Sì, dallo stadio 3 nuovo
 
 Apre il ventaglio, e la spinta è di tutto il corpo.
 
+#### Ragno palombaro
+
+Sì, dallo stadio 3 nuovo
+
+La vela sotto le zampe si gonfia, e spinge un’onda intera.
+
+#### Megattera
+
+Sì, dallo stadio 3 nuovo
+
+Da grande basta che si giri, e parte l’onda.
+
 ### Effetto
 
 Nell’orda. L’onda avanza e si porta dietro chi incontra. Per esempio lo Squalo raccoglie dieci nemici sparsi in un mucchio solo, e un compagno li colpisce tutti insieme.
@@ -473,7 +509,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Un anello d’acqua che si allarga attorno al mostro. Fa poco danno, ma bagna a fondo: quel segno vale per due reazioni invece di una.
 
-In italiano: Increspatura. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Increspatura. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 8. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -518,7 +554,7 @@ Cosa non fa: non rallenta e non spinge via nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -573,6 +609,18 @@ I suoi occhi scelgono due nemici precisi. Un anello che prende tutti non usa né
 Sì, dall’inizio nuovo
 
 Il pugno apre un cerchio che si allarga. Ed è la mossa giusta per chi vuole segni di tanti colori.
+
+#### Ragno palombaro
+
+Sì, dall’inizio nuovo
+
+Batte una zampa sull’acqua, e l’anello si allarga. È così che sente chi arriva.
+
+#### Megattera
+
+Sì, dall’inizio nuovo
+
+È tonda e si lascia cadere. L’anello lo fa da sola.
 
 ### Effetto
 
@@ -630,7 +678,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 Una nuvola si mette sopra un nemico e lo segue dovunque va. Piove su di lui e su chi gli sta vicino.
 
-In italiano: Acquazzone. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 8. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Acquazzone. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 9. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -675,7 +723,7 @@ Cosa non fa: non rallenta, e non cura il domatore.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -731,6 +779,18 @@ Sì, dopo 30 bolle scoppiate insieme nuovo
 
 Trenta bolle che scoppiano fanno piovere.
 
+#### Megattera
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Salta fuori dall’acqua, e quella che si porta dietro poi ricade.
+
+#### Ragno palombaro
+
+No nuovo
+
+Lui l’acqua la porta a secchi, non la fa piovere.
+
 ### Effetto
 
 Nell’orda. Scegli un nemico, e la nuvola gli resta sopra. Per esempio la Rana che medita la mette su un élite: lui insegue il domatore, la pioggia va con lui e bagna anche i nemici che gli camminano accanto.
@@ -784,7 +844,7 @@ La catena (prepara).
 
 Una bolla attorno a un alleato. Per un attimo niente lo può ferire. Si usa anche in difesa.
 
-In italiano: Bolla protettiva. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 7. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Bolla protettiva. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 9. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -828,7 +888,7 @@ Cosa non fa: non ridà la vita persa.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -883,6 +943,18 @@ No come nella scheda
 Sì, livello 5 nuovo
 
 Le bolle le fa lei. Questa la tiene per un amico.
+
+#### Ragno palombaro
+
+Sì, dall’inizio nuovo
+
+Di bolle ne fa una al giorno. Una la può prestare.
+
+#### Megattera
+
+Sì, dall’inizio nuovo
+
+Con le bolle ci pesca. Una, grande, la può tenere per te.
 
 ### Effetto
 
@@ -944,7 +1016,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 Una pozza d’acqua calda. Finché gli alleati ci stanno dentro, recuperano vita un po’ alla volta, tutti insieme.
 
-In italiano: Fonte termale. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 4. È una Cura: ridà la vita persa.
+In italiano: Fonte termale. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 5. È una Cura: ridà la vita persa.
 
 ### Quando usarla
 
@@ -988,7 +1060,7 @@ Cosa non fa: non ferma i colpi, non rallenta i nemici e non rialza chi è a terr
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -1043,6 +1115,18 @@ La sua firma, Drifting Garden, lascia già due chiazze a terra. Un’altra confo
 No nuovo
 
 Le bolle le fa coi pugni. Curare non è il suo gesto.
+
+#### Megattera
+
+Sì, dall’inizio nuovo
+
+Si gonfia, sbuffa aria calda, e attorno si sta bene.
+
+#### Ragno palombaro
+
+No nuovo
+
+L’acqua sua è fredda, e serve a tenere dentro gli altri.
 
 ### Effetto
 
@@ -1100,7 +1184,7 @@ Nel duello cura e basta: non rialza chi è a terra. Per quello ci sono Lecca fer
 
 L’acqua ricorda com’eravate un momento fa. Domatore e mostri recuperano la vita appena persa. Si usa anche in difesa.
 
-In italiano: Riflusso. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 5. È una Cura: ridà la vita persa.
+In italiano: Riflusso. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 7. È una Cura: ridà la vita persa.
 
 ### Quando usarla
 
@@ -1144,7 +1228,7 @@ Cosa non fa: non ferma i colpi e non cura le ferite di prima.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -1199,6 +1283,18 @@ Coi reattori sa andare solo avanti.
 No nuovo
 
 Le sue bolle scoppiano: non riportano indietro niente.
+
+#### Ragno palombaro
+
+Sì, dopo un tuffo su 16 nemici nuovo
+
+Chi si è buttato con la campana piena sa come si torna a galla.
+
+#### Megattera
+
+Sì, dopo aver girato la marea su 20 nemici, 5 volte nuovo
+
+La marea che si ritira è la sua. Questa mossa la conosceva già, e non lo sapeva.
 
 ### Effetto
 

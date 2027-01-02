@@ -8,7 +8,7 @@
 
 Strappa la corazza a un nemico solo. Lo ferisce poco, ma da lì in poi tutta la squadra gli fa molto più male.
 
-In italiano: Apriscatole. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Apriscatole. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 9. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non prende chi sta vicino: apre una corazza alla volta.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -102,6 +102,18 @@ Con le due falci taglia le giunture.
 No solo dal disegno
 
 Gli aculei pungono: per aprire serve qualcosa che faccia leva.
+
+#### Chitone
+
+Sì, dall’inizio nuovo
+
+Togliere la corazza agli altri è la sua vita.
+
+#### Vespa
+
+Sì, dall’inizio nuovo
+
+Infila l’ago nella fessura e fa leva. Le corazze si aprono così.
 
 ### Effetto
 
@@ -157,7 +169,7 @@ Un colpo solo (prepara), Il miscuglio (prepara).
 
 Una punta d’acciaio sparata lontanissimo, che trapassa tutta la fila. A chi ha l’armatura rotta fa molto più male.
 
-In italiano: Colpo di rotaia. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Colpo di rotaia. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -202,7 +214,7 @@ Cosa non fa: non sposta i nemici, e non rompe l’armatura da sola.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -251,6 +263,18 @@ Il becco è una lancia, ma resta attaccato: è lui che ci va, col becco davanti.
 No solo dal disegno
 
 Prima è chiuso nel bozzolo, poi ha due falci: tagliano da vicino.
+
+#### Chitone
+
+No nuovo
+
+Lavora da vicino, con la lingua: non tira da lontano.
+
+#### Vespa
+
+Sì, livello 5 nuovo
+
+Un ago sparato lontano. Chi ha un foro lo lascia passare, e prende anche quelli dietro.
 
 ### Effetto
 
@@ -306,7 +330,7 @@ Un colpo solo (incassa).
 
 Un colpo fortissimo su un nemico solo. Se gli resta poca vita, lo finisce.
 
-In italiano: Colpo di grazia. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Colpo di grazia. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -351,7 +375,7 @@ Cosa non fa: non prende nessun altro, nemmeno chi è attaccato.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Scarabeo
 
@@ -400,6 +424,18 @@ La sua firma, Clamp Down, è già un morso enorme su un nemico solo: sarebbe la 
 No solo dal disegno
 
 Gli aculei servono a difendersi: non insegue chi scappa.
+
+#### Chitone
+
+Sì, dopo 100 nemici messi a nudo nuovo
+
+Chi è nudo e ha poca vita non ha più niente che lo salvi.
+
+#### Vespa
+
+Sì, dopo 6 élite battuti mentre erano forati nuovo
+
+Ha già bucato la corazza di uno grosso. Resta solo l’ultimo colpo.
 
 ### Effetto
 
@@ -454,7 +490,7 @@ La ricarica resta normale, anche se finisce il nemico.
 
 Il mostro carica con la punta davanti. Passa attraverso i piccoli e si pianta nel primo grosso, che prende il colpo peggiore. Si usa anche in difesa.
 
-In italiano: Carica alla baionetta. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Carica alla baionetta. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -499,7 +535,7 @@ Cosa non fa: non torna indietro e non spinge via nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Squalo
 
@@ -548,6 +584,18 @@ Ha già due scatti: un terzo sarebbe di troppo.
 No come nella bozza
 
 Più è carico, più è lento: non corre incontro a nessuno.
+
+#### Chitone
+
+No nuovo
+
+La carica vuole una punta sola, davanti. Lui è tondo.
+
+#### Vespa
+
+Sì, dall’inizio nuovo
+
+Una punta davanti, e le ali dietro che spingono.
 
 ### Effetto
 
@@ -602,7 +650,7 @@ Come può cambiare: Dove si ferma, rompe l’armatura a tutti quelli attorno. Og
 
 Una manciata di punte d’acciaio sparse a terra. Finché un nemico ci cammina sopra, si punge e ha l’armatura rotta.
 
-In italiano: Triboli. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Triboli. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 7. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -647,7 +695,7 @@ Cosa non fa: non ferma e non rallenta nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -696,6 +744,18 @@ Lui piomba addosso: non prepara il terreno.
 No solo dal disegno
 
 Le sue lame sono attaccate alle braccia.
+
+#### Chitone
+
+Sì, dallo stadio 3 nuovo
+
+Si scrolla, e le punte delle piastre restano a terra.
+
+#### Vespa
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Lascia cadere una manciata di punte mentre passa in volo.
 
 ### Effetto
 
@@ -752,7 +812,7 @@ Terra viva (prepara), Il muro che morde (incassa).
 
 Un filo d’acciaio teso a terra, quasi invisibile. Il primo che lo tocca lo tira: un attimo dopo escono lame lungo tutto il filo.
 
-In italiano: Filo d’inciampo. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Filo d’inciampo. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 4. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -797,7 +857,7 @@ Cosa non fa: non ferma nessuno: passano, ma tagliati.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -846,6 +906,18 @@ I martin pescatori non intrecciano nidi: scavano buchi. Coi fili non ci sa fare.
 No solo dal disegno
 
 Resterebbe impigliato da solo.
+
+#### Chitone
+
+No nuovo
+
+Una trappola si mette e si aspetta. Lui sta in mezzo alla ressa.
+
+#### Vespa
+
+Sì, dallo stadio 2 nuovo
+
+Un filo teso fra due punti: il primo che ci arriva lo scopre.
 
 ### Effetto
 
@@ -905,7 +977,7 @@ Il filo aspetta un attimo prima di far uscire le lame.
 
 Riveste d’acciaio chi vuoi tu, domatore o mostro. Per parecchi secondi prende metà danno. Si usa anche in difesa.
 
-In italiano: Corazzato. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 3. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Corazzato. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 3. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -950,7 +1022,7 @@ Cosa non fa: non ridà vita e non ferma del tutto nessun colpo.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -999,6 +1071,18 @@ Le sue piume d’acciaio sono sottili: tagliano, non coprono.
 No solo dal disegno
 
 Ha le punte, non una corazza: per proteggere fa Hedgehog.
+
+#### Chitone
+
+No nuovo
+
+Le piastre sono attaccate a lui: non le presta.
+
+#### Vespa
+
+No nuovo
+
+È leggera, e deve restarlo.
 
 ### Effetto
 
@@ -1057,7 +1141,7 @@ Le protezioni non si sommano: vedi Regole uguali per tutte le mosse.
 
 Un anello di spuntoni d’acciaio attorno al mostro. I nemici non passano, e chi lo tocca si ferisce. Si usa anche in difesa.
 
-In italiano: Riccio. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo e una Difesa insieme, quindi è mista: toglie vita ai nemici e ferma un colpo prima che faccia male.
+In italiano: Riccio. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 5. È un Colpo e una Difesa insieme, quindi è mista: toglie vita ai nemici e ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -1102,7 +1186,7 @@ Cosa non fa: non si muove col mostro e non ferma i colpi da lontano.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -1151,6 +1235,18 @@ Deve volare a prendere i nemici: con un anello attorno non ne arriva nessuno.
 No solo dal disegno
 
 Sta ritto e aspetta di tuffarsi: chiudersi non è da lui.
+
+#### Chitone
+
+Sì, dall’inizio nuovo
+
+Si appallottola, e fuori restano le punte.
+
+#### Vespa
+
+No nuovo
+
+Ha una punta sola, e la tiene per sé.
 
 ### Effetto
 

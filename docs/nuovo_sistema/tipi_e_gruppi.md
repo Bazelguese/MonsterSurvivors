@@ -197,6 +197,34 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Bolt from the Blue | Istrice | Colpo e Disturbo | L’istrice piega in avanti la cresta e chiama il fulmine. Una saetta enorme cade sul nemico che ha più aculei addosso, poi salta su tutti gli altri che ne hanno almeno uno, ovunque siano. Chi viene preso resta carico. |
 | Spotlight | Lucciola | Disturbo | La lucciola punta la sua luce su un gruppo di nemici. Restano abbagliati: per qualche secondo non vedono più il domatore e vagano a caso, carichi. Se la lanci mentre è accesa, il cerchio di luce è molto più grande. Nessun danno. Si usa anche in difesa. |
 | Lights Out | Lucciola | Colpo e Disturbo | La lanterna si spegne di colpo, e per un attimo è buio. Nel buio la lucciola afferra uno dopo l’altro i nemici che avevano la luce addosso. Quando si riaccende, sono feriti e corrotti. Se la lanci mentre è già spenta, ne prende il doppio. |
+| Family Ties | Cactus | Disturbo | Il cactus chiama a casa tutti i suoi figli. Loro tornano subito, ma non mollano la presa: si trascinano dietro il nemico che tengono, e chi trovano per strada. Finiscono tutti in un mucchio davanti al cactus, indeboliti. Si usa anche in difesa. |
+| Chip off the Old Block | Cactus | Colpo | Il cactus si gonfia e spara tutte le spine insieme. I figli che sono fuori lo guardano, e fanno come lui, ognuno nel posto dove si trova. Poi tornano tutti sulla coda. |
+| Fly-by-Night | Calamaro volante | Movimento e Disturbo | Il calamaro passa radente dove dici tu, e dietro di sé lascia una scia nera. Chi ci finisce dentro non vede più niente: non attacca, e vaga a caso. Si usa anche in difesa. |
+| Perfect Storm | Calamaro volante | Colpo e Disturbo | Una virata sola, e tutto il vento del campo si sveglia. Ogni scia si alza e ferisce chi ha dentro. Dove due scie si incrociano nasce un vortice grande, che raccoglie i nemici. Poi le scie si spengono. |
+| Hook, Line and Sinker | Rana pescatrice | Disturbo e Colpo | La rana pescatrice lancia l’esca, e il nemico che hai scelto abbocca. Per qualche secondo il filo elettrico va anche a lui. Resta carico, guarda solo l’esca e non viene più dal domatore. Si usa anche in difesa. |
+| Bigger Fish to Fry | Rana pescatrice | Colpo | La rana pescatrice tira tutti i fili in un colpo solo. I fili si staccano dai compagni e frustano verso il nemico che hai scelto, e gli portano vicino chi trovano per strada. Poi lei chiude la bocca. |
+| Scratch the Surface | Chitone | Disturbo | Una leccata lunga, di quelle che non finiscono più. La lingua del chitone è una lima: tutti quelli che ha davanti perdono due scaglie in un colpo, e restano con l’armatura rotta. Si usa anche in difesa. |
+| Get the Ball Rolling | Chitone | Movimento e Colpo | Il chitone si chiude a ruota e parte. Quando arriva non si ferma: rimbalza verso il nemico nudo più vicino, e poi verso un altro. Chi è nudo va a terra. Più limatura ha sulle piastre, più rimbalza. |
+| Lead by the Nose | Vespa | Disturbo | Una puntura leggera, nel punto giusto. Da quel momento il nemico cammina dove dice la vespa, in mezzo ai suoi, e non attacca più. E ha un foro: la mossa di un compagno gli passa attraverso. Si usa anche in difesa. |
+| Straight to the Point | Vespa | Movimento e Colpo | La vespa chiude le ali e diventa tutta punta. Attraversa il campo in linea retta e passa da parte a parte chi trova. Chi era già forato prende il doppio, e va a terra. |
+| Joined at the Hip | Planaria | Disturbo | La planaria tocca tre nemici, e diventano un corpo solo. Se ne ferisci uno, soffrono anche gli altri due. Se uno brucia, bruciano tutti. Si usa anche in difesa. |
+| Off with Her Head | Planaria | Colpo | Le tre teste si staccano, tutte insieme, e mordono i nemici più vicini a te. Costa un terzo della vita che ha. Ma dove cade ogni testa ne nasce un’altra, intera. |
+| Daylight Robbery | Fregata | Movimento e Disturbo | La fregata passa bassa davanti a tutti. Quando è passata manca qualcosa: ha copiato gli stati di chi ha toccato, ha raccolto gli oggetti per terra, e ha rubato il colpo all’élite che stava per tirarlo. Si usa anche in difesa. |
+| Cough It Up | Fregata | Colpo e Disturbo | La gola si illumina dal basso, poi apre il becco. Esce un soffio largo: brucia, e mette addosso a tutti ogni stato che aveva rubato. Più ne aveva, più fa male. |
+| In over Your Head | Ragno palombaro | Disturbo | Il ragno solleva la campana d’acqua, con chi c’è dentro, e la lascia cadere dove vuoi tu. Chi sta lì sotto resta chiuso con gli altri. Si usa anche in difesa. |
+| Take the Plunge | Ragno palombaro | Movimento e Colpo | Il ragno sale, chiude le zampe e si tuffa nella sua campana. Ferisce tutti quelli che ha dentro: più sono, più il colpo è forte. Poi la campana si rompe, e un’onda spinge via gli altri. |
+| Turn the Tide | Megattera | Disturbo | Un colpo di coda, e la marea cambia idea. Se stava scendendo parte un’onda che spinge via tutti. Se stava salendo l’acqua si ritira di colpo, e li porta in un mucchio attorno a lei. Si usa anche in difesa. |
+| Swallow Whole | Megattera | Colpo | Un cerchio di bolle si stringe attorno ai nemici. Poi, da sotto, arriva la bocca. Più ne ha raccolti, più il colpo è forte. |
+| A Line in the Sand | Granchio scultore | Campo e Disturbo | Il granchio traccia una riga a terra con la punta della chela. Chi la passa perde l’equilibrio. Chi ci viene spinto sopra cade. Si usa anche in difesa. |
+| Castles in the Air | Granchio scultore | Colpo | Il granchio prende il castello con tutte e due le chele, lo solleva e lo tira. Più piani ha, più è largo e più fa male. Dove cade resta in piedi il primo piano. |
+| Bite the Dust | Ratto canguro | Disturbo | Uno scalcio all’indietro, e la sabbia va tutta negli occhi. Chi la prende non vede più niente e non attacca. Se il ratto è in aria non tocca terra: la sua fila continua. Si usa anche in difesa. |
+| By Leaps and Bounds | Ratto canguro | Movimento e Colpo | Il ratto si carica tutto nelle cosce e sparisce in alto. Cade dove vuoi tu, forte quanto i rimbalzi che ha fatto. Poi riparte da lì, e i rimbalzi non li perde. |
+| Pearls Before Swine | Serpente delle correnti | Disturbo | Il serpente butta la perla in mezzo ai nemici. L’aria comincia a girarle attorno, e fino a dieci restano sospesi lì, in tondo, senza attaccare. Poi la perla torna da chi l’aveva. Si usa anche in difesa. |
+| Come Full Circle | Serpente delle correnti | Colpo e Disturbo | La perla parte e passa da tutti i tuoi mostri, uno dopo l’altro, finché non torna a casa. Ferisce chi trova per strada. Alla fine, chi sta dentro la figura che i mostri disegnano viene sollevato e sbattuto giù. |
+| High Five | Geco elettrostatico | Potenziamento e Disturbo | Il geco batte il cinque a un compagno, e la mano resta carica. La prossima mossa di quel compagno segna tutti quelli che colpisce, metà col più e metà col meno. E appena è finita si scontrano a due a due. Si usa anche in difesa. |
+| Opposites Attract | Geco elettrostatico | Colpo e Disturbo | Il geco batte i palmi una volta sola. E tutti i più, dovunque siano, volano verso i loro meno. Lo scontro è più forte del solito. |
+| With Open Arms | Stella canestro | Disturbo | La stella apre tutte le braccia e diventa una rete larga. Chi ci entra resta preso, fino a otto. Quando la rete si richiude ogni bocca dà un morso. Si usa anche in difesa. |
+| Bite Off More Than You Can Chew | Stella canestro | Colpo | Tre bocche, un boccone solo. La stella lascia tutto quello che ha e si butta su un nemico: tre morsi, ognuno più forte di quello prima. Se cade, arrivano tre regali doppi. Se non cade, le bocche restano piene. |
 | Ringside | Grillo lottatore | Disturbo | Il grillo salta in mezzo a un gruppo e sfida il più grosso, che comincia a bruciare. Gli altri fanno il cerchio e restano a guardare: per qualche secondo non attaccano e non vengono addosso al domatore. Nessun danno diretto. Si usa anche in difesa. |
 | Face the Music | Grillo lottatore | Colpo e Disturbo | Il grillo apre le ali e canta. Un’onda di fuoco esce davanti a lui, larga: ferisce e fa bruciare. Ogni vittoria che ha in quel momento la rende più forte. Chi resta con poca vita scappa. |
 | Punch-Drunk | Canocchia | Colpo e Disturbo | Un pugno solo, in piena faccia. Il nemico resta suonato: rallenta, ha tre bolle addosso, e per qualche secondo barcolla in mezzo agli altri. Chi viene urtato si prende una bolla anche lui. Si usa anche in difesa. |
@@ -252,19 +280,34 @@ Le mosse comuni, di elemento e di corpo si condividono. La firma no: è quello c
 | Martin pescatore | Deep Dive (stadio 1), Hall of Mirrors (stadio 3) |
 | Istrice | Pins and Needles (stadio 1), Bolt from the Blue (stadio 3) |
 | Lucciola | Spotlight (stadio 1), Lights Out (stadio 3) |
-| Grillo lottatore | Ringside (stadio 1), Face the Music (stadio 3) |
-| Canocchia | Punch-Drunk (stadio 1), Burst Your Bubble (stadio 3) |
-| Casuario | Break New Ground (stadio 1), No Stone Unturned (stadio 3) |
-| Diavolo spinoso | Thorn in the Side (stadio 1), Heads or Tails (stadio 3) |
-
-#### Scritte, ma non ancora nel gioco
-
-| Mostro | Le sue firme |
-| --- | --- |
 | Ghepardo | Hot Pursuit (stadio 1), Burnout (stadio 3) |
 | Rana che medita | Deep Breath (stadio 1), Eye of the Storm (stadio 3) |
 | Gipeto | Bone to Pick (stadio 1), Bare Bones (stadio 3) |
 | Bruco di ferro | All Wrapped Up (stadio 1), Cutting Edge (stadio 3) |
+| Grillo lottatore | Ringside (stadio 1), Face the Music (stadio 3) |
+| Canocchia | Punch-Drunk (stadio 1), Burst Your Bubble (stadio 3) |
+| Casuario | Break New Ground (stadio 1), No Stone Unturned (stadio 3) |
+| Diavolo spinoso | Thorn in the Side (stadio 1), Heads or Tails (stadio 3) |
+| Cactus | Family Ties (stadio 1), Chip off the Old Block (stadio 3) |
+| Calamaro volante | Fly-by-Night (stadio 1), Perfect Storm (stadio 3) |
+| Rana pescatrice | Hook, Line and Sinker (stadio 1), Bigger Fish to Fry (stadio 3) |
+| Chitone | Scratch the Surface (stadio 1), Get the Ball Rolling (stadio 3) |
+| Vespa | Lead by the Nose (stadio 1), Straight to the Point (stadio 3) |
+| Planaria | Joined at the Hip (stadio 1), Off with Her Head (stadio 3) |
+| Fregata | Daylight Robbery (stadio 1), Cough It Up (stadio 3) |
+| Ragno palombaro | In over Your Head (stadio 1), Take the Plunge (stadio 3) |
+| Megattera | Turn the Tide (stadio 1), Swallow Whole (stadio 3) |
+| Granchio scultore | A Line in the Sand (stadio 1), Castles in the Air (stadio 3) |
+| Ratto canguro | Bite the Dust (stadio 1), By Leaps and Bounds (stadio 3) |
+| Serpente delle correnti | Pearls Before Swine (stadio 1), Come Full Circle (stadio 3) |
+| Geco elettrostatico | High Five (stadio 1), Opposites Attract (stadio 3) |
+| Stella canestro | With Open Arms (stadio 1), Bite Off More Than You Can Chew (stadio 3) |
+
+#### Scritte, ma non ancora nel gioco
+
+| | |
+| --- | --- |
+| Mostro | Le sue firme |
 
 #### Mostri senza firme
 
@@ -288,7 +331,7 @@ Ogni elemento ha il suo catalogo, con i gesti che gli somigliano: il Fuoco lasci
 - L’elemento della mossa è fisso.
 - Di norma il danno è magico.
 
-I mostri nel gioco sono 40: dodici a un elemento solo, più uno per ognuna delle 28 coppie. Quindi ogni elemento ha otto o nove mostri: sette misti, e uno o due puri.
+I mostri nel gioco sono 54: ventisei a un elemento solo, più uno per ognuna delle 28 coppie. Quindi ogni elemento ha dieci o undici mostri: sette misti, e tre o quattro puri.
 
 Alcuni mostri prendono il secondo elemento evolvendo: le sue mosse si aprono da quello stadio.
 
@@ -377,17 +420,17 @@ Un morso lo impara chi ha i denti, una frustata chi ha la coda. Si vede dal dise
 
 | | |
 | --- | --- |
-| Morso | Furetto, Tartaruga, Tasso, Barracuda, Squalo; dallo stadio 2 Grillo lottatore; allo stadio 3 Leone e Lombrico |
-| Artigli e zampe | Talpa, Tasso, Sfinge, Leone, Casuario, Canocchia; dallo stadio 2 Coniglio |
-| Coda | Furetto, Lemure, Leone, Sfinge, Squalo, Barracuda, Scorpione, Axolotl, Cavalluccio, Scoiattolo volante, Clamidosauro, Ghepardo, Pesce palla; dallo stadio 2 Tartaruga, Casuario, Diavolo spinoso; allo stadio 3 Coniglio; solo allo stadio 1 Rana che medita |
-| Ali | Colibrì; dallo stadio 2 Sfinge, Pipistrello, Scoiattolo volante, Cuculo, Martin pescatore, Gipeto, Lucciola; allo stadio 3 Falena, Scarabeo, Upupa, Bruco di ferro, Grillo lottatore |
-| Occhi | Medusa, Tasso, Falena, Canocchia |
-| Corpo e guscio | Tartaruga, Talpa, Scarabeo, Squalo, Lombrico, Diavolo spinoso |
-| Tentacoli e antenne | Medusa, Lumaca |
-| Becco | Colibrì, Martin pescatore, Upupa, Cuculo, Gipeto |
-| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro, Casuario; dall’inizio Grillo lottatore |
+| Morso | Furetto, Tartaruga, Tasso, Barracuda, Squalo, Serpente delle correnti; dallo stadio 2 Grillo lottatore, Chitone; allo stadio 3 Leone, Lombrico, Rana pescatrice, Geco elettrostatico e Stella canestro |
+| Artigli e zampe | Talpa, Tasso, Sfinge, Leone, Casuario, Canocchia, Granchio scultore, Ratto canguro, Geco elettrostatico; dallo stadio 2 Coniglio |
+| Coda | Furetto, Lemure, Leone, Sfinge, Squalo, Barracuda, Scorpione, Axolotl, Cavalluccio, Scoiattolo volante, Clamidosauro, Ghepardo, Pesce palla, Megattera; dallo stadio 2 Tartaruga, Casuario, Diavolo spinoso, Cactus, Ratto canguro, Serpente delle correnti, Geco elettrostatico, Stella canestro; allo stadio 3 Coniglio, Rana pescatrice, Fregata; solo allo stadio 1 Rana che medita |
+| Ali | Colibrì, Vespa, Fregata; dallo stadio 2 Sfinge, Pipistrello, Scoiattolo volante, Cuculo, Martin pescatore, Gipeto, Lucciola, Calamaro volante; allo stadio 3 Falena, Scarabeo, Upupa, Bruco di ferro, Grillo lottatore |
+| Occhi | Medusa, Tasso, Falena, Canocchia, Rana pescatrice; dallo stadio 2 Planaria |
+| Corpo e guscio | Tartaruga, Talpa, Scarabeo, Squalo, Lombrico, Diavolo spinoso, Cactus, Chitone, Ragno palombaro, Granchio scultore, Megattera |
+| Tentacoli e antenne | Medusa, Lumaca, Calamaro volante, Stella canestro; dallo stadio 2 Rana pescatrice, Ragno palombaro |
+| Becco | Colibrì, Martin pescatore, Upupa, Cuculo, Gipeto, Fregata. E la Vespa, che al posto del becco ha l’ago |
+| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro, Casuario, Chitone, Cactus, Serpente delle correnti; dall’inizio Grillo lottatore |
 
-Ali, coda, becco e corna sono controllate su tutte e 40 le linee. Le altre parti elencano solo i primi 16 mostri e gli ultimi quattro: si completano quando arriviamo alle loro mosse. Becco e corna sono parti nuove: il perché è in le parti del corpo, disegno per disegno.
+Ali, coda, becco e corna sono controllate su tutte e 54 le linee. Le altre parti elencano solo i primi 16 mostri e gli ultimi diciotto: si completano quando arriviamo alle loro mosse. Becco e corna sono parti nuove: il perché è in questa pagina.
 
 ### Avere la parte non basta
 
@@ -432,7 +475,7 @@ Per ogni mossa si decide caso per caso, con le tre domande di chi può imparare 
 
 ## Chi può imparare una mossa di elemento
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Tre domande anche qui. Basta un no per escludere un mostro.
 
@@ -452,11 +495,11 @@ Falena e Upupa allo stadio 3 hanno tutte e due le ali. Blaze Trail, la corsa che
 
 ## Mostri con due elementi
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Quale elemento usano le mosse che prendono quello del mostro.
 
-Dei 40 mostri, 28 hanno due elementi, e dodici ne hanno uno solo. Otto li hanno dall’inizio, come la Falena. Agli altri venti il secondo arriva quando evolvono, allo stadio 2 o allo stadio 3.
+Dei 54 mostri, 28 hanno due elementi, e ventisei ne hanno uno solo. Otto li hanno dall’inizio, come la Falena. Agli altri venti il secondo arriva quando evolvono, allo stadio 2 o allo stadio 3.
 
 ### Qual è il dubbio
 
@@ -496,7 +539,7 @@ Lo scegli tu, una volta sola. La scelta vale per tutte e due le mosse, fino a fi
 
 ## Chi può imparare una mossa di corpo
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
 Tre domande, in ordine. Basta un no per escludere un mostro.
 
@@ -506,40 +549,38 @@ Tre domande, in ordine. Basta un no per escludere un mostro.
 
 ### Cosa non basta per dire no
 
-“Non è il suo ruolo” non basta. Le liste di oggi escludono molte mosse per questo motivo, per esempio quelle da vicino ai mostri del bordo. Ma se vuoi poter giocare lo stesso mostro in modi diversi, è proprio lì che nasce la build diversa.
+“Non è il suo ruolo” non basta. Le liste di oggi escludono molte mosse per questo motivo, per esempio quelle da vicino ai mostri del bordo. Ma se vuoi poter giocare lo stesso mostro in modi diversi, è proprio lì che nasce un modo diverso di giocarlo.
 
 ### L’esempio delle ali
 
-Dodici mostri hanno le ali. Wing Buffet la imparano in sette. Lo Scarabeo no, anche se le ha: vive accanto ai nemici che bruciano, e spingerli via lo raffredda.
+Sedici mostri hanno le ali. Wing Buffet la imparano in undici. Lo Scarabeo no, anche se le ha: vive accanto ai nemici che bruciano, e spingerli via lo raffredda.
 
-### I mostri con la scheda in bozza
+### A chi si applica
 
-Otto linee, dal Montone al Clamidosauro, hanno una scheda scritta ma non ancora approvata. “La bozza dice” si riferisce a quella. Per due il disegno è cambiato: Montone e Axolotl. Qui hanno una meccanica e due firme nuove, ancora da approvare.
+A tutti e 54 i mostri che sono nel gioco. Nelle pagine delle mosse, accanto a qualcuno, c’è scritto “solo dal disegno” o “la bozza dice”: vuol dire da dove sono partito per decidere. Adesso sono tutti nel gioco, con la loro Meccanica e le loro firme.
 
-### I mostri senza scheda
-
-Dodici linee, dall’Elefante al Bruco, hanno i disegni ma non una scheda di gioco: le loro mosse le ho scelte dal disegno, e nelle pagine c’è scritto “solo dal disegno”. Ora hanno anche una meccanica e due firme, da approvare. Con quelle ho ripassato la terza domanda: resta un dubbio solo. Il Cuculo vuole i nemici vicino, ma impara anche Wing Buffet e Headwind, che li spingono via.
+Resta un dubbio solo. Il Cuculo vuole i nemici vicino, ma impara anche Wing Buffet e Headwind, che li spingono via.
 
 ---
 
 ## Le parti del corpo, disegno per disegno
 
-Proposta. Non è ancora nel gioco
+C’è già nel gioco
 
-Il gruppo di corpo controllato su tutte e 36 le linee.
+Quali parti ha ogni mostro, guardando i disegni uno per uno.
 
-I quattro mostri dell’ottavo gruppo sono stati controllati dopo, il 30 dicembre: le loro parti sono nelle loro pagine.
+Ho guardato i disegni di tutti e 54 i mostri, stadio per stadio: sono 162. Quali parti ha ognuno è scritto nella sua pagina, sotto “Parti del corpo”.
 
-Ho guardato i 108 disegni e li ho confrontati con le schede. Le parti sono nate guardando 16 mostri; ora sono 36 e non bastavano più: ne ho aggiunte due.
+Le parti erano nate guardando 16 mostri. Poi non bastavano più, e ne ho aggiunte due.
 
 ### Due parti nuove
 
 | | |
 | --- | --- |
-| Becco | Colibrì, Martin pescatore, Upupa, Cuculo, Gipeto. Mosse: Pinpoint, Shriek |
-| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro e Casuario; dall’inizio il Grillo lottatore, che ha la testa dura. Mosse: Head-On, Hoist |
+| Becco | Colibrì, Martin pescatore, Upupa, Cuculo, Gipeto, Fregata. Mosse: Pinpoint, Shriek. L’ago della Vespa fa lo stesso gesto: impara Pinpoint anche lei. E la megattera da grande canta: impara Shriek |
+| Corna e zanne | Dallo stadio 2 Cervo, Montone, Elefante d’argilla; allo stadio 3 Bruco di ferro, Casuario, Chitone, Cactus e serpente delle correnti; dall’inizio il Grillo lottatore, che ha la testa dura. Mosse: Head-On, Hoist |
 
-I rami sulla maschera del Coniglio somigliano a corna, ma non le conto: sono troppo sottili per usarle. Le zanne dell’elefante le ho messe con le corna: fanno gli stessi gesti, e da sole sarebbero di un mostro solo. Il becco della Tartaruga resta nel morso, perché morde. Per lo stesso motivo le mandibole della Formica corazzata contano come morso, e le lame del Bruco di ferro come artigli. Fra i tentacoli conto tutto ciò che si allunga e afferra: la proboscide dell’Elefante d’argilla, le chele dello Scorpione, le fronde del Cavalluccio.
+I rami sulla maschera del Coniglio somigliano a corna, ma non le conto: sono troppo sottili per usarle. Le zanne dell’elefante le ho messe con le corna: fanno gli stessi gesti, e da sole sarebbero di un mostro solo. Il becco della Tartaruga resta nel morso, perché morde. Per lo stesso motivo le mandibole della Formica corazzata contano come morso, e le lame del Bruco di ferro come artigli. Fra i tentacoli conto tutto ciò che si allunga e afferra: la proboscide dell’Elefante d’argilla, le chele dello Scorpione, le fronde del Cavalluccio, le braccia lunghe del ragno palombaro, quelle a spirale della stella canestro. Le chele del granchio scultore invece contano come artigli: stringono e scavano.
 
 ### Parti lasciate fuori
 
@@ -550,79 +591,80 @@ I rami sulla maschera del Coniglio somigliano a corna, ma non le conto: sono tro
 
 Le hanno in pochi. Per ora restano alle loro firme.
 
-### Cosa non torna nelle schede
+### Cosa non tornava
+
+Dieci mostri avevano una mossa che il corpo non poteva fare, o una parte che nessuna mossa usava. Le ho corrette tutte: adesso nel gioco è così.
 
 #### Coniglio: artigli
 
-Allo stadio 1 non ha artigli, ma può partire con Flurry, i graffi veloci. Gli artigli rosa arrivano allo stadio 2.
+Allo stadio 1 non ha artigli, ma poteva partire con Flurry, i graffi veloci. Gli artigli rosa arrivano allo stadio 2.
 
-Proposta: Flurry e Rend dallo stadio 2.
+Adesso: le due mosse, Flurry e Rend, arrivano dallo stadio 2.
 
 #### Tartaruga: artigli e coda
 
-Ha artigli dorati in tutti e tre gli stadi e una coda corazzata dallo stadio 2. La tabella delle parti non conta né la coda né gli artigli.
+Ha artigli dorati in tutti e tre gli stadi e una coda corazzata dallo stadio 2. La tabella delle parti non contava né la coda né gli artigli.
 
-Proposta: Contarle: impara Tail Sweep e Rend.
+Adesso: impara Tail Sweep e Rend.
 
 #### Sfinge: coda
 
-La coda è un ciuffo, ma può partire con Tail Sweep, che spazza via un gruppo.
+La coda è un ciuffo, ma poteva partire con Tail Sweep, che spazza via un gruppo.
 
-Proposta: Toglierle Tail Sweep.
+Adesso: Tail Sweep non la impara più.
 
 #### Squalo: coda
 
-Ha una coda larga e forte, che oggi non è contata.
+Ha una coda larga e forte, che non era contata.
 
-Proposta: Contarla.
+Adesso: impara Tail Sweep.
 
 #### Pipistrello: ali
 
-Nella bozza può partire con Wing Buffet, ma allo stadio 1 le ali non si vedono.
+Nella bozza poteva partire con Wing Buffet, ma allo stadio 1 le ali non si vedono.
 
-Proposta: Le mosse d’ali dallo stadio 2.
+Adesso: le mosse d’ali arrivano dallo stadio 2.
 
 #### Medusa: tentacoli
 
-Ha i tentacoli ma non impara nessuna mossa di tentacoli. Oggi, nel gioco, le due mosse le impara solo la lumaca, con le antenne.
+Aveva i tentacoli, ma non imparava nessuna mossa di tentacoli.
 
-Proposta: Dargli Grapple allo stadio 3. Tangle no: è uguale alla sua firma.
+Adesso: impara Grapple allo stadio 3. Tangle no: è uguale alla sua firma.
 
 #### Lumaca: occhi
 
-Gli occhi sui peduncoli sono la cosa che si nota di più, ma non è fra chi ha gli occhi.
+Gli occhi sui peduncoli sono la cosa che si nota di più, ma non era fra chi ha gli occhi.
 
-Proposta: Contarli: impara Evil Eye.
+Adesso: impara Evil Eye.
 
 #### Barracuda: morso
 
-I suoi denti sono fra i più evidenti di tutti, ma non impara nessuna mossa di corpo.
+I suoi denti sono fra i più evidenti di tutti, ma non imparava nessuna mossa di corpo.
 
-Proposta: Dargli Chomp.
+Adesso: impara Chomp.
 
 #### Leone: zampe, coda e morso
 
-Ha tre parti utili e non impara nessuna mossa di corpo.
+Ha tre parti utili, e non imparava nessuna mossa di corpo.
 
-Proposta: Dargli Whiplash, Rend dallo stadio 2 e Chomp allo stadio 3.
+Adesso: impara Whiplash, Rend dallo stadio 2 e Chomp allo stadio 3.
 
 #### Furetto: morso
 
-Ha la bocca chiusa in tutti i disegni, ma oggi impara Chomp.
+Ha la bocca chiusa in tutti i disegni, ma imparava Chomp.
 
-Proposta: Toglierglielo. Deciso.
+Adesso: non lo impara più.
 
-### Un problema più grande
+### Un problema più grande, risolto
 
-Le 12 mosse di corpo del gioco fanno tutte danno. Nessuna sposta e basta, nessuna disturba e basta. Rivedendole conviene distribuirle fra gli scheletri.
+Le 12 mosse di corpo di prima facevano tutte danno. Nessuna spostava e basta, nessuna disturbava e basta. Rivedendole le ho distribuite fra gli scheletri.
 
-### Dove siamo
+### Le mosse di corpo, adesso
 
 | | |
 | --- | --- |
 | Nuove | Becco e corna: Pinpoint, Shriek, Head-On, Hoist |
 | Riviste | Wing Buffet, Feather Dart, Whiplash, Tail Sweep, Chomp, Flurry, Rend, Evil Eye, Eye Beam, Battering Ram, Tangle, Grapple |
-| Dal catalogo scritto | Bodyguard, che non era ancora nel gioco |
-| Sostituita | Snap, che non era nel gioco: al suo posto Latch On |
+| Arrivate dopo | Bodyguard e Latch On |
 
 Le mosse di corpo sono tutte riviste: 18 in tutto. Nove fanno danno, otto no, e una, Battering Ram, fa danno e sposta.

@@ -7785,3 +7785,10 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
+## 2027-01-02 — Undicesimo e dodicesimo gruppo uniti allo schedario di "Con chi parti?"
+
+- Unita la PR 257 (nono e decimo gruppo). Gli ultimi sei mostri sono stati riprovati con la prima schermata nuova: coi 54 mostri le file si stringono da sole e niente si copre.
+- Corretto: la coda di Scattino e il filo di Boccaluce uscivano dal riquadro dell'immagine quando esultano (`ROOM` di `BonesView`).
+- Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
+- Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.
