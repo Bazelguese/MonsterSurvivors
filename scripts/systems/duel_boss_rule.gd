@@ -231,7 +231,7 @@ func attack_over(special: bool) -> void:
 		emit()
 	elif special and _is(Kind.STUCK) and not duel._down:
 		stuck_round = duel._round + 1
-		_tell(Event.STUCK, "RESTA PIANTATO!")
+		_tell(Event.STUCK, data.notice)
 
 
 func boss_turn_over() -> void:

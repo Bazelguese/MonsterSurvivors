@@ -2,7 +2,7 @@ extends "res://scripts/ui/duel_boss_attacks_test.gd"
 ## Prova di quello che solo il Cercatore fa nel duello: "Dentro" e "Sei tu?" (chi è preso finisce nella pancia e ne esce),
 ## la spazzata di testa vista da dietro la squadra, e "Torna a cercare" (la testa che rientra dopo lo speciale).
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_seeker_attacks.tscn -- --boss=cercatore --quit-at-end
-## --only=inside|special|helped|sweep|search: solo quel gruppo. --part=1/4: un pezzo di inside o helped. --tell: le misure.
+## --only=inside|special|helped|sweep|search|water: solo quel gruppo. --part=1/4: un pezzo di inside o helped. --tell: le misure.
 ## --film=<cartella>, --tour=: come in test_duel_boss_attacks.
 
 const INSIDE_NEAR: float = 0.75
@@ -27,7 +27,7 @@ func _ready() -> void:
 		_tells = _tells or arg == "--tell"
 	var errors: ScriptErrors = ScriptErrors.new()
 	OS.add_logger(errors)
-	var groups: Dictionary[String, Callable] = {"inside": _check_inside.bind(part), "special": _check_special, "helped": _check_helped.bind(part), "sweep": _check_sweep, "search": _check_search}
+	var groups: Dictionary[String, Callable] = {"inside": _check_inside.bind(part), "special": _check_special, "helped": _check_helped.bind(part), "sweep": _check_sweep, "search": _check_search, "water": _check_water}
 	for title: String in groups:
 		if only.is_empty() or only == title:
 			await groups[title].call()
@@ -247,3 +247,94 @@ func _check_search() -> void:
 			if _fighter().worn_body() == int(torn) and _fighter().current_movement() == BossModel.IDLE:
 				break
 		_check("%s: poi %s" % [called, "la tira di nuovo fuori" if torn else "resta dentro: metà vita non è passata"], _fighter().worn_body() == int(torn) and (_fighter().face_gap() > 0.5) == torn, "%.2f" % _fighter().face_gap())
+	await _search_for_real()
+
+
+# Nel duello vero: dopo lo speciale la scena aspetta che la testa sia rientrata, per un giro cerca, poi la tira fuori.
+func _search_for_real() -> void:
+	DuelGate.practice_boss = DuelGate.asked_boss()
+	await _open(_squad(3))
+	await _force_special()
+	_wear(true)
+	await _settle(20)
+	_press(&"pick_1")
+	var turns: PackedInt32Array = PackedInt32Array()
+	var choosing: bool = false
+	var freed: bool = false
+	for k: int in 9000:
+		await get_tree().process_frame
+		if _hud.state.is_choosing() and not _hud.state.helping:
+			if not choosing:
+				turns.append(_fighter().worn_body())
+			choosing = true
+			_press(&"focus_accept" if _hud.state.picks_who() else &"pick_1")
+		elif _hud.state.helping:
+			choosing = false
+			_press(&"pick_1")
+		if turns.size() > 0 and turns[0] == 0 and _fighter().worn_body() == 1 and _fighter().current_movement() == BossModel.IDLE:
+			freed = true
+			break
+	_check("duello vero: quando tocca a te la testa è già nella pancia", not turns.is_empty() and turns[0] == 0, str(turns))
+	_check("duello vero: dopo un giro la tira fuori", freed)
+
+
+# --- L'acqua nera ---
+
+# Dove stanno in media le gocce in volo.
+func _stream() -> Vector3:
+	var at: Vector3 = Vector3.ZERO
+	var count: int = 0
+	var water: SeekerWater = _fighter().get("_seeker").water()
+	for one: Object in water.get("_drops"):
+		if one.get("left") > 0.0 and one.get("wait") <= 0.0:
+			at += water.to_global(one.get("at"))
+			count += 1
+	return at / count if count > 0 else Vector3.INF
+
+
+func _check_water() -> void:
+	await _reach_with(_attack_of("cercatore_acqua"), 1, 0)
+	# Di quanto è spostata la legge dalla strada della luce, anche se quella esce dalla bocca che si muove.
+	var sparks: DuelSparks = _stage.sparks()
+	for push: Vector3 in [Vector3.ZERO, Vector3(1.2, 0.0, 2.0)] as Array[Vector3]:
+		var bolt: int = sparks.fly(Vector3(6.0, 3.0, -2.0), Vector3(-4.0, 0.5, 1.0), Color.WHITE, 0.1, 5.0, 1.5, true, true)
+		sparks.pull(bolt, Vector3(4.0, 6.0, -1.0))
+		sparks.bend(bolt, push, 0.8, 0.5)
+		_fighter().shoot(0, func(along: float) -> Vector3: return sparks.point_of(bolt, along), Callable(), Color.WHITE)
+		var read: Vector3 = _fighter().call("_pushed", 0)
+		_check("spostata di %s: la strada lo dice" % push, read.distance_to(push) < 0.02, str(read))
+		sparks.stop(bolt)
+	var styles: Dictionary[int, bool] = {}
+	for torn: bool in [false, true]:
+		await _reach_with(_attack_of("cercatore_acqua"), 4, 1)
+		for pick: int in range(1, _rows.size() + 1):
+			await _reach_with(_attack_of("cercatore_acqua"), 4, 1)
+			_wear(torn)
+			await _settle(30)
+			var seen: Seen = _watch()
+			_press(StringName("pick_%d" % pick))
+			var scenes: DuelHelpScenes = _stage.get("_help_scenes")
+			var last: Vector3 = Vector3.INF
+			var place: Vector3 = _stage.place_of(1)
+			var goal: Vector3 = place
+			var push: Vector3 = Vector3.ZERO
+			for k: int in 900:
+				await get_tree().process_frame
+				if _model().is_striking():
+					goal = scenes.blow_spot(1)
+					push = push if not push.is_zero_approx() else _fighter().get("_seeker").water().push
+				if seen.hits.size() == 1 and last == Vector3.INF:
+					last = _stream()
+				if seen.over[0]:
+					break
+			var data: DuelIntervention = scenes.get("_data")
+			var called: String = "Acqua%s, voce %d" % [" (testa fuori)" if torn else "", pick]
+			var deflects: bool = data != null and pick > 1 and data.style == DuelIntervention.Style.DEFLECTS
+			if data != null and pick > 1:
+				styles[data.style] = true
+			_check("%s: tutti i getti arrivano a tempo" % called, seen.hits.size() == seen.lands.size() and not seen.hits.is_empty(), "%s %s" % [seen.hits, seen.lands])
+			_check("%s: %s" % [called, "viene spostata di lato" if deflects else "va dritta"], deflects == (push.length() > 0.2), "%.2f" % push.length())
+			if last.is_finite():
+				_check("%s: le gocce vanno dove va il colpo" % called, Vector2(last.x - goal.x, last.z - goal.z).length() < 3.2, "%.1f" % Vector2(last.x - goal.x, last.z - goal.z).length())
+			await _settle(40)
+	print("   interventi provati: ", styles.keys())

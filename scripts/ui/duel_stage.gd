@@ -1759,7 +1759,7 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 			_boss.charge(true)
 		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
 			_planted = event == DuelBossRule.Event.STUCK
-			occupy(_boss.plant(_planted))
+			_settle_boss(_boss.plant(_planted))
 			if _planted:
 				kick_ground(_boss.home)
 		DuelBossRule.Event.FAILED:
@@ -1771,6 +1771,19 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 				_boss.bear(element)
 				_boss.ask()
 			_sparks.flash(DuelSparks.Kind.RING, _boss.sign_point(), color, _boss.side * 0.9, 0.45)
+
+
+# Il boss ci mette tanto a mettersi come vuole la sua regola: lo si guarda, e il duello aspetta.
+func _settle_boss(seconds: float) -> void:
+	occupy(seconds)
+	var road: Array[DuelShot] = _boss.body().pin_road
+	if seconds <= 0.0 or road.is_empty() or _numbers.flow == null:
+		return
+	var times: PackedFloat32Array = PackedFloat32Array()
+	var arrives: float = _numbers.flow.seconds_for(_camera.place(), road[0])
+	for k: int in road.size():
+		times.append(maxf(seconds * (k + 1) / road.size(), arrives + k * 0.5))
+	travel(road, times, EVERYONE, EVERYONE, _boss.body().roads_as_they_are)
 
 
 ## Da collegare al segnale gaze_told del duello: prima che si spenga la luna guarda ognuno di loro, e su

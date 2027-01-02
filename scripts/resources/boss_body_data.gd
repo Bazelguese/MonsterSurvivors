@@ -28,6 +28,8 @@ extends Resource
 ## In quanto la sua mano passa dal primo all'ultimo, e quanta strada (unità) la fa già il gesto.
 @export var sweep_seconds: float = 0.17
 @export var sweep_carry: float = 3.0
+## Da dove si guarda mentre si mette come vuole la sua regola ("Torna a cercare"), una dopo l'altra (vuoto = da dove si era).
+@export var pin_road: Array[DuelShot] = []
 ## Dopo metà vita: le inquadrature da cui si guarda la spazzata, contate dal domatore col boss davanti (DuelStage.framed),
 ## e a che secondo è su ognuna rispetto a quando tocca il primo (vuoto = come le altre).
 @export var sweep_torn: Array[DuelShot] = []

@@ -56,6 +56,8 @@ var _row_times: PackedFloat32Array = PackedFloat32Array()
 var _row_first: float = 0.0
 ## Dei getti di Acqua nera: quanti sono già partiti.
 var _spits: int = 0
+## Da dove passa davvero ogni getto: chi interviene può spostarlo.
+var _roads: Dictionary[int, Callable] = {}
 ## Una testata dopo l'altra: da che secondo del movimento a quale torna indietro, in quanto, e da quanto lo fa.
 var _back_from: float = 0.0
 var _back_to: float = 0.0
@@ -501,7 +503,36 @@ func _throw_up(id: StringName, _where: Vector3) -> void:
 	if id != CAST or not _has_target:
 		return
 	_spits += 1
-	_seeker.spit(_target, maxf(flight, 0.2))
+	# Va dritta verso di lui; se qualcuno la devia si sposta per strada.
+	var push: Vector3 = _pushed(_spits - 1)
+	_seeker.spit(_target - push, maxf(flight, 0.2))
+	_seeker.water().push = _seeker.water().to_local(push) - _seeker.water().to_local(Vector3.ZERO)
+
+
+# Il getto quanto-esimo prende questa strada.
+func shoot(beat: int, road: Callable, _when: Callable, _color: Color) -> void:
+	if beat == 0:
+		_roads.clear()
+	_roads[beat] = road
+
+
+func stop_shots() -> void:
+	_seeker.water().halt()
+
+
+# Di quanto, arrivando, il getto quanto-esimo viene spostato di lato (la sua strada, senza nessuno di mezzo, è una
+# parabola: da tre punti si sa dove sarebbe finita).
+func _pushed(beat: int) -> Vector3:
+	if not _roads.has(beat):
+		return Vector3.ZERO
+	var road: Callable = _roads[beat]
+	var first: Vector3 = road.call(0.0)
+	if not first.is_finite():
+		return Vector3.ZERO
+	var half: Vector3 = road.call(0.5)
+	var bow: Vector3 = (first - (road.call(0.25) as Vector3) * 2.0 + half) * 8.0
+	var straight: Vector3 = half * 2.0 - bow * 0.5 - (first - bow)
+	return ((road.call(1.0) as Vector3) - straight) * Vector3(1.0, 0.0, 1.0)
 
 
 func throat() -> Vector3:

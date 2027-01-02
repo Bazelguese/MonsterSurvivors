@@ -30,6 +30,11 @@ class Bit:
 var config: SeekerModelConfig
 ## Da dove esce adesso: la bocca si muove mentre rigetta, e ogni goccia parte da dov'è lei in quel momento.
 var source: Vector3 = Vector3.ZERO
+## Di quanto qualcuno la sposta di lato nell'ultimo tratto (zero = va dritta).
+var push: Vector3 = Vector3.ZERO
+
+## Da che parte del volo in poi si sposta.
+const PUSHED_FROM: float = 0.55
 
 var _drops: Array[Bit] = []
 var _rings: Array[Bit] = []
@@ -88,6 +93,7 @@ func _make(mesh: Mesh, count: int) -> Array[Bit]:
 ## Un getto da from a goal (a terra): le prime gocce ci arrivano fra tanti secondi.
 func burst(from: Vector3, goal: Vector3, seconds: float) -> void:
 	source = from
+	push = Vector3.ZERO
 	_throw(_drops, config.water_drops, from, goal, seconds, Vector2(0.09, 0.26), 0.34)
 	_throw(_rings, config.water_rings, from, goal, seconds, Vector2(0.55, 0.8), 0.22)
 	visible = true
@@ -120,6 +126,21 @@ func _leave(one: Bit, from: Vector3) -> void:
 	one.way = (one.goal - one.at) / one.flight + Vector3.UP * GRAVITY * one.flight * 0.5
 
 
+## Ha sbattuto contro qualcosa: quello che è in volo rimbalza indietro e ricade lì davanti, il resto cade corto.
+func halt() -> void:
+	for bits: Array[Bit] in [_drops, _rings] as Array[Array]:
+		for one: Bit in bits:
+			if one.left <= 0.0 or one.at.y <= 0.05:
+				continue
+			if one.wait > 0.0:
+				one.goal = source.lerp(one.goal, _dice.randf_range(0.45, 0.8)) * Vector3(1.0, 0.0, 1.0)
+				continue
+			one.way = Vector3(-one.way.x * _dice.randf_range(0.1, 0.45) + _dice.randfn(0.0, 0.7), _dice.randf_range(0.4, 2.2), -one.way.z * _dice.randf_range(0.1, 0.45) + _dice.randfn(0.0, 0.5))
+			# Il tempo di ricadere.
+			one.left = maxf(one.left, 1.4)
+			one.flight = INF
+
+
 func advance(seconds: float) -> void:
 	if not visible:
 		return
@@ -143,6 +164,8 @@ func _fly(bits: Array[Bit], seconds: float, splashes: bool) -> void:
 		if splashes or one.at.y > 0.05:
 			one.left -= seconds if splashes else 0.0
 			one.way += Vector3.DOWN * GRAVITY * seconds
+			if push != Vector3.ZERO and one.left < one.flight * (1.0 - PUSHED_FROM) + 0.05:
+				one.at += push * (seconds / (one.flight * (1.0 - PUSHED_FROM)))
 			one.at += one.way * seconds
 			one.turn += one.spin * seconds
 		else:       # un collare a terra resta lì un po', poi affonda nella chiazza
