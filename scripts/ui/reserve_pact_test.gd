@@ -31,8 +31,7 @@ func _run() -> void:
 	await _frames(3)
 	var six: bool = _option("--class=") == "stratega"
 	await _key(KEY_X if six else KEY_Z)
-	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(5)
 	if _option("--pose=") != "":
 		await _show_pose()

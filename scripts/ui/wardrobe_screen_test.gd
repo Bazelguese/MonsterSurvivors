@@ -356,15 +356,14 @@ func _pairs() -> Array[Array]:
 func _check_leaving() -> void:
 	await _key(KEY_ESCAPE)
 	_check("Esc torna alla squadra e la vista smette di disegnare", not _screen.is_open() and not _screen.stage().is_running())
-	_check("la schermata dice cosa indossa, e i tre domatori ce l'hanno addosso", _worn("Palombaro") and _select.stage().views().all(func(view: TamerView) -> bool: return view.is_running() and view._shown.families == _screen.look().families))
+	_check("la schermata dice cosa indossa, e il domatore nella bottega ce l'ha addosso", _worn("Palombaro") and _select.stage().worn().families == _screen.look().families)
 	await _shot("4_squadra")
 	await get_tree().create_timer(SquadSelect.CLICK_WAIT + 0.05, true, false, true).timeout
 	await _click_at(_select.page().spot_of(&"wardrobe").get_center())
 	_check("anche il clic lo apre, su quello che indossa", _screen.is_open() and _screen.look().families[0] == &"diver")
 	await _key(KEY_ENTER)
 	_check("Invio lo chiude, e la partita non parte", not _screen.is_open() and _told.is_empty())
-	for key: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(key)
+	await SquadKeys.play(self, [KEY_1, KEY_2, KEY_3, KEY_4, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(3)
 	_check("e la via si butta via: la memoria è della partita", not _screen.stage().is_there() and not get_viewport().disable_3d)
 	_check("alla partenza dice prima cosa indossa e poi la classe", _told.size() == 2 and _told[0] is TamerLook and (_told[0] as TamerLook).families[0] == &"diver" and _told[1] == _select.roster.classes[1])

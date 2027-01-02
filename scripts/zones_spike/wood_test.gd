@@ -227,15 +227,7 @@ func _start(scene: PackedScene) -> Node:
 	add_child(game)
 	for n: int in 5:
 		await get_tree().process_frame
-	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_Z, KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_ENTER]:
-		for down: bool in [true, false]:
-			var event: InputEventKey = InputEventKey.new()
-			event.physical_keycode = code
-			event.keycode = code
-			event.pressed = down
-			Input.parse_input_event(event)
-			await get_tree().process_frame
-			await get_tree().process_frame
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER])
 	return game
 
 

@@ -125,7 +125,9 @@ func _test_casa() -> void:
 	await _photo("casa")
 	await _frames(40)
 	var heap: Vector2 = from + from.direction_to(_horde._pos[chosen]) * 1.9
-	_check([carried, by_way, chosen].all(func(i: int) -> bool: return _horde._pos[i].distance_to(from) < 3.6), "ognuno torna col suo nemico, e con chi trova per strada", [carried, by_way, chosen].map(func(i: int) -> float: return _horde._pos[i].distance_to(from)))
+	# Il cactus intanto si sposta: chi torna sta vicino a dov'era, o a dov'è adesso.
+	var left: Array = [carried, by_way, chosen].map(func(i: int) -> float: return minf(_horde._pos[i].distance_to(from), _horde._pos[i].distance_to(_at(SELF))))
+	_check(left.all(func(far: float) -> bool: return far < 3.6), "ognuno torna col suo nemico, e con chi trova per strada", left)
 	_check(_horde._pos[carried].distance_to(_horde._pos[chosen]) < 1.8, "finiscono tutti in un mucchio davanti a lui", [_horde._pos[carried] - heap, _horde._pos[chosen] - heap])
 	_check([carried, by_way, chosen].all(func(i: int) -> bool: return _has(i, Horde.STATUS_WEAKENED) and _lost(i) > 0.0), "indeboliti", _horde._status[by_way])
 	_check(_done(&"DRAGGED_HOME") == 3, "e contano come trascinati a casa", _deeds)

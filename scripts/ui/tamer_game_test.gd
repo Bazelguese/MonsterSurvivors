@@ -68,8 +68,7 @@ func _run() -> void:
 			await _key(KEY_D)
 		await _key(KEY_ENTER)
 	var monsters: int = [3, 4, 2][_class]
-	for code: Key in ([CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4] as Array[Key]).slice(0, monsters + 1) + ([KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]):
-		await _key(code)
+	await SquadKeys.play(self, ([CLASS_KEYS[_class], KEY_1, KEY_2, KEY_3, KEY_4] as Array[Key]).slice(0, monsters + 1) + ([KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]))
 	await _frames(20)
 	if _hour > 0:
 		_day._ahead = _day.config.hours[_hour].from + _day.config.hour_seconds

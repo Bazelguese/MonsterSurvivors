@@ -69,29 +69,29 @@ func _run() -> void:
 
 func _check_screen() -> void:
 	for k: int in 3:
-		await _key(KEYS_MONSTER[k])
-	await _key(KEY_4)
+		_select.take(k)
+	_select.take(3)
 	_check("senza classe se ne scelgono 3, il quarto è rifiutato", _select._selected() == PackedInt32Array([0, 1, 2]) and _refused == 1)
 	await _key(KEY_X)
 	_check("Stratega: 3 su 4, non si parte ancora", not _select.can_start() and _select.status_text().contains("3 di 4"), _select.status_text())
 	await _key(KEY_ENTER)
 	_check("e Invio riporta a scegliere", _select._open and _select.step_now() == FirstState.Step.WHO)
-	await _key(KEY_8)
+	_select.take(7)
 	_check("col quarto si parte", _select._selected().size() == 4 and _select.can_start())
 	# Il primo del roster tolto e rimesso: adesso è l'ultimo scelto.
-	await _key(KEY_1)
-	await _key(KEY_1)
+	_select.take(0)
+	_select.take(0)
 	await _check_fits([0, 1, 2, 7])
 	for k: int in [0, 1, 2, 7, 3, 4, 5, 6]:
-		await _key(KEYS_MONSTER[k])
+		_select.take(k)
 	await _check_fits([3, 4, 5, 6])
 	for k: int in [3, 4, 5, 6, 1, 2, 7, 0]:
-		await _key(KEYS_MONSTER[k])
+		_select.take(k)
 	await _key(KEY_Z)
 	_check("Specialista: resta fuori l'ultimo scelto (il furetto)", _select._selected() == PackedInt32Array([1, 2, 7]), str(_select._selected()))
 	await _key(KEY_C)
 	_check("Cacciatore: ne restano 2, i primi scelti", _select._selected() == PackedInt32Array([1, 2]) and _select.can_start(), str(_select._selected()))
-	await _key(KEY_1)
+	_select.take(0)
 	_check("il terzo è rifiutato", _select._selected().size() == 2 and _refused == 2)
 	await _key(KEY_X)
 	_check("tornando allo Stratega ne mancano 2, perché si era tornati ai mostri", _select._selected().size() == 2 and not _select.can_start())
@@ -105,7 +105,6 @@ func _check_screen() -> void:
 func _check_fits(team: Array[int]) -> void:
 	await _frames(3)
 	_check("scelti %s" % str(team), _select._selected() == PackedInt32Array(team), str(_select._selected()))
-	await _key(KEY_Q)
 	var out: PackedStringArray = PackedStringArray()
 	for k: int in team:
 		_select.look_at(k)
@@ -113,7 +112,7 @@ func _check_fits(team: Array[int]) -> void:
 		for item: FirstPage.Item in _select.page().items():
 			if not Rect2(0.0, 0.0, 1920.0, 1080.0).encloses(item.box):
 				out.append(item.text)
-	_check("4 mostri: quattro nomi da cliccare", _select.page().spots(&"mate") == 4, str(_select.page().spots(&"mate")))
+	_check("4 mostri: si legge che sono quattro", _select.page().told().contains("4 di 4"), _select.page().told().left(40))
 	_check("4 mostri: le scritte stanno nello schermo", out.is_empty(), " | ".join(out))
 
 
@@ -177,7 +176,7 @@ func _start_with(index: int) -> void:
 	await _key(KEYS_CLASS[index])
 	for k: int in _select.roster.monsters.size():
 		if _select._selected().size() < FIELD[index] and not _select._selected().has(k):
-			await _key(KEYS_MONSTER[k])
+			_select.take(k)
 	if _pose == "select":
 		return
 	while _select._open:
@@ -202,9 +201,9 @@ func _show_pose() -> void:
 	elif _pose == "select" and OS.get_cmdline_user_args().has("--others"):
 		for k: int in 8:
 			if _select._selected().has(k):
-				await _key(KEYS_MONSTER[k])
+				_select.take(k)
 		for k: int in range(4, 4 + FIELD[_pose_class]):
-			await _key(KEYS_MONSTER[k])
+			_select.take(k)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			await get_tree().create_timer(2.0).timeout

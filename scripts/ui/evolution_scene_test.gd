@@ -99,8 +99,7 @@ func _open() -> void:
 	# Si disegna solo quello che serve; vuole --fixed-fps (e niente particelle del motore).
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(20)
 	var star: MonsterData = _monster(_line)
 	var there: int = _squad.monsters.find(star)

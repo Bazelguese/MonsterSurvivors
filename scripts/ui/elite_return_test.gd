@@ -92,8 +92,7 @@ func _open() -> void:
 	_hear(_evolution, "evolution_offered")
 	RenderingServer.render_loop_enabled = false
 	await _frames(5)
-	for code: Key in [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER] as Array[Key]:
-		await _key(code)
+	await SquadKeys.play(self, [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER])
 	await _frames(20)
 	# Niente ondate e niente attacchi: gli élite li mette e li batte la prova.
 	(_main.get_node(^"RunSystem") as Node).process_mode = Node.PROCESS_MODE_DISABLED

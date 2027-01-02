@@ -46,8 +46,7 @@ func _run() -> void:
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	await _frames(5)
-	for code: Key in START_KEYS:
-		await _key(code)
+	await SquadKeys.play(self, START_KEYS)
 	await _frames(10)
 	_check("in campo talpa, colibrì, lumaca e tasso", _names() == PackedStringArray(WANTED), str(_names()))
 	_zones.layout_changed.connect(func(_r: float, _f: PackedVector2Array, _o: PackedVector2Array) -> void: _layouts += 1)
