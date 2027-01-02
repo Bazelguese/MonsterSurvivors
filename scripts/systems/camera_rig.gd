@@ -144,6 +144,7 @@ var _shake: float = 0.0
 var _shake_left: float = 0.0
 var _shake_share: float = 1.0  # quanta ne vuole il giocatore (Opzioni)
 var _shake_time: float = 0.0
+var _scene_shaken: Vector3 = Vector3.ZERO  # di quanto la scossa sposta l'occhio in una scena
 var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
 # Quanto si allontana correndo in sella (solo la prova della brughiera).
 var _pull: float = 1.0
@@ -463,6 +464,14 @@ func on_shot_landed(_slot: int, _technique: TechniqueData, _origin: Vector2, _a:
 		_finale_left = config.finale_hold_seconds + coming
 
 
+## Da collegare al segnale technique_repeated della squadra: l'ultima mossa parte una seconda volta (Overclock),
+## e si resta finché non si è vista anche quella.
+func on_technique_repeated(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, _b: Vector2) -> void:
+	if _mode == Mode.BURST and _queue_left == 0:
+		_finale_left = maxf(_finale_left, technique.landing_seconds(origin, a))
+		_hold_left = config.burst_hold_seconds
+
+
 ## Da collegare al segnale enemies_knocked_down dell'orda: nella raffica più
 ## nemici a terra, più forte la scossa.
 func on_enemies_knocked_down(count: int) -> void:
@@ -575,10 +584,13 @@ func on_directed(look: Vector3, tilt: float, turn: float, distance: float, lens:
 	eye.y = maxf(eye.y, _scene_floor(eye))
 	var seen: Vector3 = look - eye
 	_eye_tilt = rad_to_deg(atan2(-seen.y, Vector2(seen.x, seen.z).length()))
+	_scene_shaken = Vector3.ZERO
 	if _shake_left > 0.0:
 		var amount: float = _shake * minf(_shake_left / maxf(config.shake_seconds, 0.001), 1.0) * _shake_share
+		_scene_shaken = eye
 		eye += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 53.0) * 0.5, cos(_shake_time * 47.0)) * amount * SCENE_SHAKE
 		eye.y = maxf(eye.y, _scene_floor(eye))
+		_scene_shaken = eye - _scene_shaken
 	global_position = eye
 	rotation_degrees = Vector3(-_eye_tilt, turn, roll)
 	# Gli sprite restano quasi dritti: visti da sotto si coricherebbero all'indietro.

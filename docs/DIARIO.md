@@ -7801,3 +7801,11 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Visto provando: la mano usciva girata di dorso e con le dita che si chiudevano al contrario; le maschere non si vedevano perché il motore le credeva fuori dallo schermo; se uno dei tre eventi normali non poteva uscire, il boss lo avrebbe aspettato per sempre.
 - Prove: `--only=events_visit` con tutti e cinque i boss; partite automatiche coi tre modi (riuscito 8 volte su 9 da un bot che sa già quale maschera colpire).
 - Da fare: il giudizio di Davide ("Ti fa paura?"), poi V4.
+
+## 2027-01-02 — Difetti vecchi trovati dalle prove: sistemati
+
+- Davide: "Sì, comincia dai difetti vecchi".
+- **Overclock nella raffica (era "il secondo colpo di Skybolt"):** la mossa che parte due volte si vedeva bene solo la prima; la telecamera se ne andava appena partiva la seconda. Ora resta a guardarla, sia in mezzo alla raffica sia alla fine (`SECOND_SEEN_SECONDS` di `squad.gd`, `on_technique_repeated` di `camera_rig.gd`).
+- **L'ultimo domatore, pugno dall'agguato:** il braccio accelerava e si fermava di colpo un attimo prima di colpire. Ora arriva in posizione con lo stesso passo e da lì parte (`_aim_in` di `boss_model.gd`). I tempi dei colpi non cambiano.
+- **Falsi allarmi delle prove, corretti lì:** la presa chiesta al Padrone, che non ce l'ha; la scena delle 20:00 (la terra che trema scambiata per un salto della telecamera); Grapple, che trascina e veniva contato un colpo per fotogramma; il gigante con lo Stratega (la prova contava tre mostri).
+- **Forno del canyon:** `--check` era rosso dal settimo gruppo di mostri (Hot Pursuit va dovunque, gittata 60). Il contorno approvato si prova coi colpi di allora (`CONTOUR_SHOT`, 25), quelli più lunghi con la prova della camera di oggi, che passa. Rilievo e pareti non cambiano.

@@ -367,7 +367,7 @@ func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
 		from = minf(config.loaded_at.get(id.trim_suffix("L").trim_suffix("R").trim_suffix(BOTH), 0.0), hits - tail - 0.01)
 		rate = (hits - tail - from) / (seconds - tail)
 		# Dall'agguato alla carica ci va con calma, per tutto il tempo che c'è: di fretta il braccio guizza.
-		blend = maxf(blend, (seconds - tail) * 0.9)
+		blend = maxf(blend, seconds - tail)
 		# Chi afferra ha la mano a posto prima di chiuderla.
 		if config.grip_at.has(id):
 			blend = minf(blend, maxf(config.grip_at[id] - tail - from, 0.05) / rate)

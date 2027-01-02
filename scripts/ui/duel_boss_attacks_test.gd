@@ -370,6 +370,10 @@ func _row_gap() -> float:
 # --- La presa ---
 
 func _check_grab() -> void:
+	# Presa e pugni sono attacchi di un corpo solo: gli altri non li hanno, e non sanno farli.
+	if not _attacks().has("presa"):
+		_check("questo corpo non ha la presa fra i suoi attacchi", DuelGate.asked_boss().attack_list().all(func(attack: BossAttackData) -> bool: return attack.gesture != BossAttackData.Gesture.GRAB))
+		return
 	for on: int in [-1, 0, 1, 2]:
 		for pick: int in [1, 2, 3]:
 			await _grab_one(on, pick, false)
