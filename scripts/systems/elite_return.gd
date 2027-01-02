@@ -7,8 +7,14 @@ extends Node3D
 ## Un mostro preso col patto non è ancora al suo posto: chi evolve aspetta.
 signal traveling_changed(active: bool)
 signal sound_wanted(sound: SoundData)
+## Al regista del patto: ecco la creatura (subito, dentro on_creature_wanted); e dov'è adesso il suo occhio più grande,
+## col suo bordo.
+signal creature_told(cast: CardCast)
+signal eye_told(eye: Vector3, rim: Vector3)
 
 @export var config: EliteReturnConfig
+## I gesti delle mosse, per la prova nel patto.
+@export var bones_config: FieldBonesConfig
 @export var shade_config: SpriteShadeConfig
 ## La stessa dell'orda: finché non c'è il patto resta corrotto.
 @export var corruption: CorruptionConfig
@@ -30,6 +36,9 @@ var _tamer: Vector2 = Vector2.ZERO
 var _sim_speed: float = 1.0
 var _tilt: float = 45.0
 var _turn: float = 0.0
+# Quella che si guarda nel patto: va a tempo vero, e si vede anche durante la scena.
+var _led: ReturnFigure
+var _staged: bool = false
 
 
 func _process(delta: float) -> void:
@@ -39,7 +48,7 @@ func _process(delta: float) -> void:
 			_to_look.pop_front()
 	var step: float = delta * _sim_speed
 	for figure: ReturnFigure in _figures.values():
-		figure.step(step, _tamer)
+		figure.step(delta if figure == _led else step, _tamer)
 	for k: int in range(_leaving.size() - 1, -1, -1):
 		_leaving[k].step(step, _tamer)
 		if _leaving[k].is_gone():
@@ -67,6 +76,7 @@ func on_elite_returning(id: int, kind: EnemyData, to_stage: int, feet: Vector2, 
 	figure.terrain = terrain
 	figure.map_shape = map_shape
 	figure.corruption = corruption
+	figure.bones_config = bones_config
 	while _looks.get_or_add(kind.monster, []).size() < kind.monster.stages.size():
 		_look_once(kind.monster)
 	figure.looks.assign(_looks[kind.monster])
@@ -143,7 +153,74 @@ func on_turn_changed(turn: float) -> void:
 
 ## Durante una scena il gioco è fermo e chi è nel mondo si nasconde.
 func on_staged_changed(active: bool) -> void:
-	visible = not active
+	_staged = active
+	_show_who()
+
+
+# --- Dal regista del patto (PactFilm) ---
+
+## Serve questa: la si guarda a gioco fermo, da sola (-1 = finito: se il patto non è stretto è di nuovo com'era).
+func on_creature_wanted(id: int) -> void:
+	if _led != null:
+		_led.lead(false)
+		_led = null
+	if _figures.has(id) and _figures[id].step_now() == ReturnFigure.Step.WAIT:
+		_led = _figures[id]
+		_led.lead(true)
+		creature_told.emit(_led.cast())
+	_show_who()
+
+
+func on_creature_led(look: Vector2, by_eye: bool) -> void:
+	if _led != null:
+		_led.look_from_now(look, by_eye)
+
+
+func on_creature_freed(free: bool, at_once: bool) -> void:
+	if _led == null:
+		return
+	if free:
+		_led.set_free(at_once)
+	else:
+		_led.corrupt()
+
+
+func on_creature_shown(active: bool) -> void:
+	if _led != null:
+		_led.visible = active
+
+
+func on_torn(points: PackedVector2Array, tip: float, _force: float, _tones: EnamelTones, _clock: float) -> void:
+	if _led != null:
+		_led.tear(points, tip)
+
+
+func on_eye_wanted() -> void:
+	if _led != null:
+		var eye: PackedVector3Array = _led.biggest_eye()
+		eye_told.emit(eye[0], eye[1])
+
+
+## Le mosse le prova lei.
+func on_trial_acted(move: TechniqueData, seconds: Vector3) -> void:
+	if _led != null:
+		_led.act(move, seconds)
+
+
+func on_trial_posed(at: Vector2, lift: float, looks_right: bool) -> void:
+	if _led != null and _led.is_free():
+		_led.pose(at, lift, looks_right)
+
+
+func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
+	if _led != null and not active:
+		_led.stop_acting()
+
+
+func _show_who() -> void:
+	visible = not _staged or _led != null
+	for figure: ReturnFigure in _figures.values() + _leaving:
+		figure.visible = _led == null or figure == _led
 
 
 # --- Per le prove ---

@@ -74,3 +74,31 @@ static func board_wrong(board: LearnBoard, facts: ChoiceFacts) -> PackedStringAr
 
 static func board_said(board: LearnBoard) -> String:
 	return _flat(" ".join(board.texts().map(func(text: Array) -> String: return text[0])))
+
+
+## Cosa non va nella pagina aperta del patto: scritte piccole, fuori dal loro posto, una sopra l'altra.
+static func pact_wrong(screen: PactScreen) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var board: PactBoard = screen.board()
+	var rooms: Array[Array] = []
+	for text: Array in board.texts():
+		if text[1] < Enamel.CONFIG.smallest:
+			out.append("\"%s\" a %d" % [text[0], text[1]])
+		rooms.append([text[0], EnamelBoard.text_rect(text)])
+	for key: ChoiceKey in screen.keys() as Array:
+		rooms.append([key.shown(), key.get_rect().grow_individual(-10.0, -12.0, -10.0, -14.0)])
+	rooms.append([board.title(), Rect2(FieldBoard.TITLE_AT - Vector2(0.0, board.title_size() * 0.7), Vector2(Enamel.wide(board.title(), board.title_size()), board.title_size() * 0.9))])
+	for k: int in rooms.size():
+		var room: Rect2 = rooms[k][1]
+		if room.position.x < 20.0 or room.end.x > 1910.0 or room.end.y > 1080.0:
+			out.append("\"%s\" esce" % rooms[k][0])
+		for n: int in range(k + 1, rooms.size()):
+			if room.intersects((rooms[n][1] as Rect2).grow(-3.0)):
+				out.append("\"%s\" copre \"%s\"" % [rooms[k][0], rooms[n][0]])
+	# I nomi dentro le loro lame.
+	for k: int in board.items().size():
+		var item: PactBoard.Item = board.items()[k]
+		for text: Array in board.texts():
+			if text[0] == item.name and text[4] != 0.0 and absf((text[2] as Vector2).x - board.rect_of(k).position.x) < 120.0 and EnamelBoard.text_rect(text).end.x > board.rect_of(k).end.x - 6.0:
+				out.append("\"%s\" esce dalla sua lama" % item.name)
+	return out

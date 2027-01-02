@@ -59,6 +59,36 @@ signal trial_framed(points: PackedVector2Array, pad: float)
 ## Alla Bardatura, se è il mostro cavalcato a provarla: si muove anche a gioco fermo.
 signal steed_paced(sim_speed: float)
 
+# --- Il patto (PactFilm) ---
+## Alla schermata: la scena si gira (o no); le scritte si possono leggere; il nome di chi è libera ("" = via).
+signal pact_filmed_changed(active: bool)
+signal pact_ready_changed(active: bool)
+signal pact_named(text: String, tones: EnamelTones)
+## A EliteReturn: serve questa creatura (risponde con creature_told; -1 = finito); cosa guarda e da che parte sta
+## meglio; è libera o di nuovo corrotta; si vede o no; dove sono i suoi occhi adesso (risponde con eye_told).
+signal creature_wanted(elite: int)
+signal creature_led(look: Vector2, by_eye: bool)
+signal creature_freed(free: bool, at_once: bool)
+signal creature_shown(active: bool)
+signal eye_wanted
+## Lo strappo, a chi ne ha bisogno: i sei punti (su uno schermo di 1920 x 1080), fin dove è sceso, quanto pesano le due
+## tinte, i colori di lei, da quanto dura. Senza punti = non c'è più.
+signal torn(points: PackedVector2Array, tip: float, force: float, tones: EnamelTones, clock: float)
+## Al fondale: dove sta.
+signal wall_placed(place: Transform3D)
+## Alla Squadra: questi mostri in fila (risponde con row_told; nessuno = via tutti); dove e verso chi guardano; quale è
+## in luce; chi se ne va (-1 = nessuno).
+signal row_wanted(monsters: PackedInt32Array, config: PactFilmConfig)
+signal row_placed(spots: PackedVector2Array, toward: Vector2, turn: float)
+signal row_lit(index: int)
+signal row_left(index: int)
+## Al domatore: tende la mano; la sua luce è di questo colore (quota 0 = la sua).
+signal hand_offered(active: bool)
+signal tamer_lit(color: Color, share: float)
+signal sound_wanted(sound: SoundData)
+## All'orda: quanto sta largo chi è davanti a chi si guarda, e da quanto dietro conta come davanti.
+signal front_cleared(clear: float, front_gap: float)
+
 const LONGEST_STEP: float = 0.05
 ## Quante luci riceve l'orda (VolumeEffects.LIGHTS).
 const LIGHTS: int = 8
@@ -78,6 +108,8 @@ class View:
 @export var config: CardSceneConfig
 ## La mossa da imparare; vuoto = la schermata coi raggi.
 @export var trial_config: MoveTrialConfig
+## Il patto; vuoto = la schermata coi raggi.
+@export var pact_config: PactFilmConfig
 @export var terrain: TerrainData
 ## La mappa con le rocce (canyon, bosco); vuoto = solo il terreno.
 @export var map_shape: MapShape
@@ -120,12 +152,17 @@ var _index: int = 0
 # Sotto c'è un'altra schermata che tiene fermo il gioco (evoluzione, patto).
 var _others: int = 0
 var _trial: MoveTrial
+var _film: PactFilm
+# Il patto aspetta che finisca la mossa da imparare che gli si è aperta sopra.
+var _pact_waits: PactLook
 var _tamer_height: float = 0.0
 
 
 func _ready() -> void:
 	if trial_config != null:
 		_trial = MoveTrial.new(self, trial_config)
+	if pact_config != null and _trial != null:
+		_film = PactFilm.new(self, pact_config)
 	# Dopo telecamera, squadra ed effetti: l'ultima parola è la sua.
 	process_priority = 100
 
@@ -144,7 +181,7 @@ func on_level_up_changed(active: bool) -> void:
 		if _roll():
 			filming_changed.emit(true)
 			_tell_framing()
-	elif _filming and _cheer_left < 0.0 and not _is_trying():
+	elif _filming and _cheer_left < 0.0 and not _is_trying() and not _is_dealing():
 		# Chiusa senza prendere niente.
 		_finish()
 		_let_go()
@@ -221,10 +258,13 @@ func on_cast_told(cast: CardCast) -> void:
 func on_learning_changed(active: bool) -> void:
 	_learning = active
 	_tell_framing()
-	if active or not _filming:
+	if active or (not _filming and _pact_waits == null):
 		return
 	var tried: bool = _is_trying()
 	_end_trial()
+	if _pact_waits != null:
+		_begin_pact()
+		return
 	if _cards_open and _card != null:
 		# Alle carte si va da qui, senza tornare su in mezzo.
 		on_card_watched(_index, _card, _tones)
@@ -254,6 +294,97 @@ func on_move_watched(monster: int, data: MonsterData, stage: int, move: Techniqu
 			_let_go()
 
 
+# --- Il patto ---
+
+## Da collegare al segnale pact_changed: finito, la telecamera torna e il gioco riparte.
+func on_pact_changed(active: bool) -> void:
+	on_other_changed(active)
+	if active:
+		return
+	_pact_waits = null
+	if not _is_dealing():
+		return
+	_end_trial()
+	_film.stop()
+	_finish()
+	pact_filmed_changed.emit(false)
+	if _others > 0:
+		_let_go()
+	else:
+		_back_left = config.back_seconds
+
+
+## Da collegare al segnale watched della schermata del patto: si guarda questo.
+func on_pact_watched(look: PactLook) -> void:
+	if _film == null:
+		return
+	if _is_dealing():
+		_film.watch(look)
+		return
+	_pact_waits = look
+	if _learning and _is_trying():
+		pact_filmed_changed.emit(true)
+		pact_ready_changed.emit(false)
+		return
+	_begin_pact()
+
+
+## Da collegare al segnale hurried: non si aspetta più.
+func on_pact_hurried() -> void:
+	if _is_dealing():
+		_film.hurry()
+
+
+func on_creature_told(cast: CardCast) -> void:
+	if _film != null:
+		_film.on_creature_told(cast)
+
+
+func on_eye_told(eye: Vector3, rim: Vector3) -> void:
+	if _film != null:
+		_film.on_eye_told(eye, rim)
+
+
+func on_row_told(can: bool, sides: PackedFloat32Array, tallest: float) -> void:
+	if _film != null:
+		_film.on_row_told(can, sides, tallest)
+
+
+func _is_dealing() -> bool:
+	return _film != null and _film.is_on()
+
+
+func _begin_pact() -> void:
+	var look: PactLook = _pact_waits
+	_pact_waits = null
+	var can: bool = _film.finds(look.elite)
+	if can:
+		_roll()
+		can = _filming
+		if not can:
+			creature_wanted.emit(-1)
+	if can:
+		_cheer_left = -1.0
+		_stage(true)
+		steed_paced.emit(1.0)
+		can = _film.start(look)
+		if not can:
+			steed_paced.emit(0.0)
+			_finish()
+			_let_go()
+	pact_filmed_changed.emit(can)
+
+
+## Per le prove.
+func film() -> PactFilm:
+	return _film
+
+
+## Chi si sta guardando: dal patto, che non lo chiede alla Squadra.
+func hold_cast(cast: CardCast) -> void:
+	_cast = cast
+
+
 func _is_trying() -> bool:
 	return _trial != null and _trial.is_on()
 
@@ -261,12 +392,17 @@ func _is_trying() -> bool:
 func _end_trial() -> void:
 	if not _is_trying():
 		return
-	_trial.stop()
-	trial_tamer_moved.emit(Vector3(_tamer.x, _tamer_height, _tamer.y))
+	end_trial_look()
 	steed_paced.emit(0.0)
 
 
-## Da collegare ai segnali evolution_changed e pact_changed.
+## La prova finisce, la scena no (il patto cambia pagina).
+func end_trial_look() -> void:
+	_trial.stop()
+	trial_tamer_moved.emit(Vector3(_tamer.x, _tamer_height, _tamer.y))
+
+
+## Da collegare al segnale evolution_changed.
 func on_other_changed(active: bool) -> void:
 	_others = maxi(_others + (1 if active else -1), 0)
 
@@ -275,6 +411,8 @@ func on_other_changed(active: bool) -> void:
 func on_crowd_told(places: PackedVector2Array, numbers: PackedInt32Array) -> void:
 	if _trial != null:
 		_trial.on_crowd_told(places, numbers)
+	if _film != null:
+		_film.on_crowd_told(places)
 
 
 func _tell_framing() -> void:
@@ -506,9 +644,13 @@ func advance(delta: float) -> void:
 	var tries: bool = _is_trying()
 	if tries:
 		_trial.advance(delta)
+	if _is_dealing():
+		_film.advance(delta)
 	_move(delta)
-	_dark = move_toward(_dark, trial_config.darkness if tries else config.darkness, delta / config.dark_seconds)
-	darkened.emit(_dark, 0.0)
+	_dark = move_toward(_dark, _film.darkness() if _is_dealing() else trial_config.darkness if tries else config.darkness, delta / config.dark_seconds)
+	darkened.emit(_dark, _film.dawn() if _is_dealing() else 0.0)
+	if _is_dealing():
+		_film.tear()
 	if _parted < 1.0:
 		_parted = move_toward(_parted, 1.0, delta / config.part_seconds)
 		grass_parted.emit(_parted_at, _parted_way, _parted_wide, _parted)
@@ -529,6 +671,9 @@ func _move(delta: float) -> void:
 	_pace.lens = _last_pace
 	var sway: Vector2 = trial_config.sway if _is_trying() else config.sway
 	var jolt: Vector3 = _trial.jolt(_clock) if _is_trying() else Vector3.ZERO
+	if _is_dealing():
+		sway = pact_config.sway
+		jolt += _film.jolt(_clock)
 	framed.emit(_now.look + jolt, _now.tilt + sin(_clock * 0.7) * sway.y, _now.turn + sin(_clock * 0.55) * sway.x, _now.distance, _now.lens)
 
 
@@ -550,6 +695,8 @@ func _shine() -> void:
 	glows.resize(LIGHTS)
 	if _is_trying():
 		_trial.shine(spots, glows)
+	elif _is_dealing():
+		_film.shine(spots, glows)
 	elif _tones != null:
 		var color: Color = _tones.tones[2]
 		spots[0] = Vector3(_cast.at.x, _cast.at.y, config.glow_reach)

@@ -8,3 +8,4 @@ display_name = "Patto della mente"
 cost_text = "Il Focus massimo scende di 20."
 effect = 3
 amount = 20.0
+light = Color(0.18, 0.5, 1, 1)

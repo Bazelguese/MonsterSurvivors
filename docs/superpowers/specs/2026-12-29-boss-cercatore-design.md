@@ -1,6 +1,6 @@
 # Il Cercatore, boss in 3D: progetto
 
-**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), R2, i movimenti ("Colpi ok, fai R3", 2027-01-02), e R3, il duello di prova (2027-01-02), che aspetta il suo giudizio; R4 non parte prima.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
+**Stato: approvato da Davide ("Sì procedi"). Fatti R1, il corpo ("Corpo ok, fai R2"), R2, i movimenti ("Colpi ok, fai R3", 2027-01-02), e R3, il duello di prova (2027-01-02), col collo rifatto lo stesso giorno ("Meglio meglio"); R4 parte solo con un suo sì.** Il corpo era già approvato ("Molto meglio, mi piace!", 2026-12-29, sulla tavola `docs/bozze/cercatore/corpo.jpg`). Il resto nasce da proposte di Claude, tranne dove è scritto che l'ha deciso lui.
 
 ![](../../bozze/cercatore/corpo.jpg)
 

@@ -32,6 +32,7 @@ var _charges: int = 0
 var _knocked: int = 0
 # Un mostro sta provando la mossa da imparare: il gioco è fermo e domatore e compagni sono spostati apposta.
 var _trying: bool = false
+var _dealing: bool = false
 var _was: int = -1
 # Le ultime cose successe alla sella: quando qualcosa resta sbagliato si scrive come ci si è arrivati.
 var _story: PackedStringArray = PackedStringArray()
@@ -52,6 +53,8 @@ func setup(main: Node) -> void:
 	_place.steed_changed.connect(func(here: bool) -> void: _note("bestia %s" % here))
 	_squad.steed_entered.connect(func(monster: int, blocked: bool) -> void: _note("dentro %d %s" % [monster, blocked]))
 	(main.get_node(^"CardScene") as CardScene).trial_changed.connect(_on_trial_changed)
+	# Anche la scena del patto: la squadra è via apposta, e la bestia si muove a gioco fermo.
+	(main.get_node(^"CardScene") as CardScene).pact_filmed_changed.connect(_on_pact_filmed)
 	_place.alighted.connect(func() -> void: _note("a terra"))
 	for signaler: Node in [main.get_node(^"ZonesEntrance"), main.get_node(^"EvolutionScene")]:
 		signaler.connect(&"staged_changed", func(active: bool) -> void: _note("scena %s" % active))
@@ -80,7 +83,7 @@ func _watch(delta: float) -> void:
 	if _place._staged:
 		_look("durante una scena resta qualcosa in giro", _place.piles_in(BardPieces.State.IDLE) < 3 or _place.sparks().alive() > 0, delta, 0.1)
 		return
-	if step <= 0.0 or _trying:
+	if step <= 0.0 or _trying or _dealing:
 		# A gioco fermo i conti aspettano.
 		for what: String in _since:
 			_asked[what] = true
@@ -122,6 +125,12 @@ func _hidden() -> Array[int]:
 		if not _squad._inborn._mates.values().has(i) and not _squad._views[i].visible and not _squad._is_out(i) and not _squad._is_down(i) and _squad._underground[i] == 0 and _squad._arriving[i] == 0 and i != _squad._actor:
 			out.append(i)
 	return out
+
+
+func _on_pact_filmed(active: bool) -> void:
+	if active != _dealing:
+		_note("patto %s" % active)
+	_dealing = active
 
 
 # Finita la prova si torna a guardare: quello che resta fuori posto conta come sempre.
