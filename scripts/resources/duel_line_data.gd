@@ -41,6 +41,8 @@ extends Resource
 @export var gain_mate_struck: int = 0
 ## A ogni mossa di un compagno che ferisce il boss (scorpione).
 @export var gain_mate_hits: int = 0
+## gain_mate_hits e gain_mate_bases valgono solo se il boss ha già questo stato (geco: carico).
+@export var mate_hits_state: TypeData.ElementState = TypeData.ElementState.NONE
 ## Lo stesso per il suo attacco base (formica).
 @export var gain_mate_bases: int = 0
 ## Ogni volta che interviene in difesa (pipistrello).
@@ -56,6 +58,8 @@ extends Resource
 @export var gain_mate_moves: int = 0
 ## A ogni attacco del boss che ferisce qualcuno, domatore compreso (pesce palla).
 @export var gain_anyone_struck: int = 0
+## A ogni attacco del boss che ferisce almeno un mostro, lei compresa (stella canestro).
+@export var gain_monster_struck: int = 0
 ## A ogni mossa di squad_element della squadra, sua compresa (upupa).
 @export var squad_element: TypeData
 @export var gain_element_moves: int = 0
@@ -80,6 +84,59 @@ extends Resource
 ## terra le perde tutte.
 @export var gain_attacked: int = 0
 @export var lost_down: bool = false
+@export_group("Quello che resta sul boss")
+## Le tacche sono cose addosso al boss, o attorno (i figli del cactus, le scie, le scaglie tolte): si comincia
+## sempre da zero, qualunque cosa arrivi dalla partita, e restano anche se chi le ha messe esce o va a terra.
+@export var starts_bare: bool = false
+## Quante se ne vanno a fine giro, dopo il turno del boss (cactus, calamaro).
+@export var leave_round: int = 0
+## Quanto ognuna toglie a tutti gli attacchi del boss (0.03 = −3%; cactus).
+@export var weigh_each: float = 0.0
+## Quando due compagni senza elementi in comune agiscono uno subito dopo l'altro (calamaro).
+@export var gain_two_elements: int = 0
+## A ogni compagno che agisce dopo di lei nello stesso giro: da lì è collegato (rana pescatrice).
+@export var gain_after_mates: int = 0
+## A ogni attacco del boss che ferisce un compagno collegato (rana pescatrice).
+@export var gain_linked_struck: int = 0
+## Ogni quante il boss smette per sempre di resistere a un elemento della squadra (0 = mai; chitone).
+@export var strips_every: int = 0
+## Il foro (vespa): da queste tacche in su la prossima mossa di un compagno che ferisce il boss ci entra: una
+## tacca di Squilibrio, e hole_cost in meno (0 = non c'è).
+@export var hole_from: int = 0
+@export var hole_cost: int = 0
+## La campana (ragno): piena, il boss perde un attacco nel suo turno e lei si svuota. Se non può perderlo resta.
+@export var full_loses_attack: bool = false
+## Quando un compagno lascia il segno di mark_element (ragno).
+@export var mark_element: TypeData
+@export var gain_mate_mark: int = 0
+## Uscendo dal campo si perdono tutte, se una passiva non le tiene (vespa, ragno).
+@export var lost_leaving: bool = false
+@export_group("Pezzi e stati")
+## Ogni volta che paga vita (planaria).
+@export var gain_paying: int = 0
+## Se sta per cadere con almeno queste le perde tutte, e resta in piedi con questa parte di vita (0 = no).
+@export var stands_from: int = 0
+@export var stands_share: float = 0.0
+## A ogni sua azione che non le spende, una per ogni stato del boss, al più tante (0 = no; fregata).
+@export var gain_states_most: int = 0
+## Ogni volta che uno stato del boss finisce (fregata).
+@export var gain_state_ended: int = 0
+@export_group("Marea, castello, rimbalzi, perla")
+## Con flips. Piena: il primo attacco normale di ogni turno del boss fa tanto in meno. Vuota: la prima mossa
+## pesante del giro che ferisce il boss gli toglie tante tacche di Squilibrio in più (megattera).
+@export var full_cut: float = 0.0
+@export var empty_topples: int = 0
+## Finché ne ha, ogni attacco normale sul domatore fa tanto in meno, e gliene costa una (granchio).
+@export var tamer_cut: float = 0.0
+## Quando agisce subito dopo un compagno, tranne se le ha spese (ratto canguro).
+@export var gain_after_mate: int = 0
+## Se il boss lo ferisce le perde tutte.
+@export var lost_struck: bool = false
+## Quando agisce un mostro diverso da quello prima, anche da un giro all'altro; lui compreso, tranne se le ha
+## spese (serpente).
+@export var gain_new_actor: int = 0
+## Se il boss ferisce chi ha agito per ultimo, o se quello esce.
+@export var lost_last: int = 0
 @export_group("Quando è piena parte da solo")
 ## Montone: se le tacche sono piene quando si passa al boss, il mostro usa da solo questa mossa,
 ## gratis e a outburst_share della forza, e in quel turno non interviene. Se quella sera è lui che
@@ -109,6 +166,13 @@ extends Resource
 @export var full_focus: float = 0.0
 ## A tacche piene il domatore prende questa parte di danno in più.
 @export var full_tamer_taken: float = 0.0
+## A fine giro, dopo il turno del boss, spende una tacca e lascia un regalo, a turno: vita e scudo a chi sta peggio
+## (parti della vita massima), Focus in mezzo. Se non ne ha, un compagno perde meal_bite di vita, mai l'ultimo punto
+## (stella canestro).
+@export var meal_heal: float = 0.0
+@export var meal_focus: float = 0.0
+@export var meal_shield: float = 0.0
+@export var meal_bite: float = 0.0
 
 @export_group("Con le mosse di un elemento")
 ## Come GaugeData: una mossa di feeding_element ne dà; una di spending_element che ferisce ne

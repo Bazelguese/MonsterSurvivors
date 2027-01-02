@@ -230,9 +230,18 @@ func _helping_moves() -> Array[TechniqueData]:
 	return _all_moves().filter(func(move: TechniqueData) -> bool: return not DuelHelpSamples.with_help(move).duel.attack_only)
 
 
+# Solo una parte dell'elenco, con --part=1/3 … 3/3: le prove lente si dividono così.
+func _part_of(moves: Array[TechniqueData]) -> Array[TechniqueData]:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			var part: PackedStringArray = arg.trim_prefix("--part=").split("/")
+			return moves.filter(func(move: TechniqueData) -> bool: return moves.find(move) % part[1].to_int() == part[0].to_int() - 1)
+	return moves
+
+
 func _check_data() -> void:
 	var moves: Array[TechniqueData] = _all_moves()
-	_same(moves.size(), 185, "mosse con la versione da duello")
+	_same(moves.size(), 213, "mosse con la versione da duello")
 	var bad: PackedStringArray = []
 	var words: Dictionary = {}
 	var attacking: PackedStringArray = []

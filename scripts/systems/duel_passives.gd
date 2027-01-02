@@ -294,7 +294,7 @@ func end_turn() -> void:
 	tell_tags()
 
 
-# In riserva: vita (Fuori tiro) e tacche (Valigia pronta), ogni giro.
+# In riserva: vita (Fuori tiro) e tacche (Valigia pronta, Dorme in volo), ogni giro.
 func _rest_outside() -> void:
 	if not duel.config.passives:
 		return
@@ -309,7 +309,7 @@ func _rest_outside() -> void:
 		if passive.effect == Effect.OUT_OF_SIGHT and seat.life < seat.max_life:
 			next = seat.copy()
 			next.life = minf(seat.life + seat.max_life * passive.duel_amount, seat.max_life)
-		elif passive.effect == Effect.PACKED_BAG and seat.line[0] != null:
+		elif passive.effect in [Effect.PACKED_BAG, Effect.SLEEPS_ON_WING] and seat.line[0] != null:
 			var line: DuelLineData = seat.line[0]
 			# Chi si svuota da solo a tacche piene si ferma un attimo prima.
 			var most: int = line.maximum - (1 if line.full_focus > 0.0 else 0)
@@ -410,6 +410,7 @@ func action_done(fighter: int, choice: int, element: TypeData) -> void:
 	duel._wiles.action_done(fighter, choice)
 	duel._quartet.action_done(fighter, choice)
 	duel._bouts.action_done(fighter, choice)
+	duel._kin.action_done(fighter, choice)
 	_dye_all()
 	if _next != null and _next.author != who:
 		_next = null
@@ -1033,6 +1034,7 @@ func shared_pain(fighter: int, damage: int, stands: bool) -> int:
 	var half: int = roundi(damage * of(sharer).bonus)
 	_of(sharer).shared = true
 	_tell(sharer, "metà la prende lui")
+	duel._troupe.wounded(minf(half, duel._life[sharer] - 1.0))
 	duel.pay_fighter_life(sharer, half)
 	return damage - half
 
@@ -1096,6 +1098,8 @@ func mimic(fighter: int, choice: int) -> PackedInt32Array:
 ## Contagioso: il mostro ha lasciato questo stato al boss.
 func left_by(fighter: int, state: int) -> void:
 	duel._quartet.left_by(fighter, state)
+	duel._troupe.left_by(fighter, state)
+	duel._duet.left_by(fighter, state)
 	if has(fighter, Effect.CONTAGIOUS) and duel._states.has(state):
 		_infected[state] = duel._setup.fighters[fighter]
 	else:
@@ -1859,6 +1863,18 @@ func boost_text(fighter: int, choice: int, data: DuelMoveData, cost: float) -> S
 	var eighth: String = duel._bouts.text(fighter, data if is_move else null)
 	if not eighth.is_empty():
 		out.append(eighth)
+	var ninth: String = duel._kin.text(fighter, choice, data if is_move else null)
+	if not ninth.is_empty():
+		out.append(ninth)
+	var tenth: String = duel._troupe.text(fighter, choice, data if is_move else null)
+	if not tenth.is_empty():
+		out.append(tenth)
+	var eleventh: String = duel._shore.text(fighter, choice, data if is_move else null)
+	if not eleventh.is_empty():
+		out.append(eleventh)
+	var twelfth: String = duel._duet.text(fighter, choice, data if is_move else null)
+	if not twelfth.is_empty():
+		out.append(twelfth)
 	if hits and burns(fighter) and not (data != null and data.delayed):
 		out.append("lascia la bruciatura")
 	if has(fighter, Effect.FORERUNNER) and is_close(who, choice):
@@ -1904,6 +1920,14 @@ func tell_tags() -> void:
 			out[i + 1] = "agisce due volte"
 		elif has(i, Effect.STUBBORN) and _of(i).hits > 0 and not _of(i).worn and duel._stats._player_turn:
 			out[i + 1] = "%d colpi su %d" % [_of(i).hits, of(i).duel_count]
+		elif duel._kin.tag(i) != "":
+			out[i + 1] = duel._kin.tag(i)
+		elif duel._troupe.tag(i) != "":
+			out[i + 1] = duel._troupe.tag(i)
+		elif duel._shore.tag(i) != "":
+			out[i + 1] = duel._shore.tag(i)
+		elif duel._duet.tag(i) != "":
+			out[i + 1] = duel._duet.tag(i)
 	duel.passive_tags_changed.emit(out)
 
 

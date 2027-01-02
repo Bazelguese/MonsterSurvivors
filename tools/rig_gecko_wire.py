@@ -6,7 +6,7 @@ import numpy as np
 
 from rig_core import ellipse, patches
 from rig_float import stride
-from rig_four import TAU
+from rig_four import TAU, gently
 from rig_gecko import between, even, flicker, lightning, pulse, zigzag
 from rig_moves import wave
 from rig_spines import spun, stood
@@ -130,6 +130,7 @@ def sides():
     return {
         "fermo": dict(near_open=wave(1.0, 0.3, 2), near_fore=wave(1.6, 0.4, 2), near_apart=press("n", 0.5, 0.09, 0.7, 0.3), far_open=wave(1.0, 0.6, 2), far_fore=wave(1.6, 0.7, 2), far_apart=press("f", 2.9, 0.09, 0.7, 0.3)),
         "cammina": dict(on("near", walk(0.55, 0.7, 40.0, 12.0, 26.0, -15.0)) | on("far", walk(0.05, 0.7, 40.0, 12.0, 0.0, -22.0)), near_fist=peel(0.55), far_fist=peel(0.05)),
+        "incede": dict(on("near", walk(0.56, 0.58, 56.0, 17.0, 26.0, -15.0)) | on("far", walk(0.06, 0.58, 56.0, 17.0, 2.0, -22.0)), near_fist=peel(0.56), far_fist=peel(0.06)),
         "corre": dict(on("near", walk(0.5, 0.32, 46.0, 14.0, 26.0, -15.0)) | on("far", walk(0.0, 0.32, 46.0, 14.0, 4.0, -22.0)), near_fist=0.0, far_fist=0.0),
         "galoppa": dict(on("near", walk(0.42, 0.16, 48.0, 18.0, 26.0, -15.0)) | on("far", walk(0.36, 0.16, 48.0, 18.0, 6.0, -22.0)), near_fist=0.1, far_fist=0.1),
         "morde": dict(far_open=".1:4 .3:-12 .37:-16 .46:42 .68:42 .94:0", far_fore=".1:16 .3:48 .37:54 .46:-2 .68:-2 .95:0", far_long=".38:0 .46:.12 .68:.1 .84:0", far_fist=".1:-.2 .3:.5 .37:.6 .45:-.4 .68:-.2 .76:.4 .92:0",
@@ -165,11 +166,13 @@ def clips(r, sizes, run):
        swing=wave(2.0, 0.1, 1), coil=wave(0.06, 0.3, 1, 1.0), tip=wave(5.0, 0.2, 2), pupil_x="0:0 1.44:0 1.5:2.4 2.6:2.4 2.66:-1 3.6:-1 3.66:0 4.2:0", lid_near="0:0 3.7:0 3.76:1 3.84:1 3.92:0 4.2:0", lid_far="0:0 3.7:0 3.76:1 3.84:1 3.92:0 4.2:0")
     # Cammina: a quattro zampe, basso, la schiena che serpeggia; ogni palmo si appiccica, e per staccarsi arrotola le dita.
     r.gait("cammina", 1.0, (0.3, 0.8), 0.7, 40.0, 12.0, curl=12.0, late=0.7, y=wave(2.0, 0.1, 2, -16.0), x=wave(2.0, 0.0, 2, -2.0), roll=wave(1.4, 0.0, 2, 22.0), chest=wave(4.0, 0.05, 1, 2.0), head=wave(-4.0, 0.1, 1, -22.0), swing=wave(9.0, 0.2, 1, 4.0), coil=wave(0.05, 0.1, 1, 1.0), tip=wave(10.0, 0.4, 1))
+    # Da élite: avanza rasoterra, lungo e deciso, la testa che passa da una parte all'altra; la coda sta alta e arcuata sopra la schiena, tesa come un filo carico, e non sferza mai.
+    r.gait("incede", 0.6, (0.06, 0.56), 0.58, 56.0, 18.0, curl=20.0, late=0.75, y=wave(2.6, 0.1, 2, -19.0), x=wave(2.0, 0.0, 2, -2.0), roll=wave(2.0, 0.0, 2, 24.0), chest=wave(6.0, 0.05, 1, 1.0), head=wave(-6.0, 0.1, 1, -24.0), squash=wave(0.02, 0.2, 2), root=-20.0, arch=wave(0.03, 0.2, 1, 0.72), swing=wave(6.0, 0.2, 1, -10.0), coil=wave(0.06, 0.1, 2, 0.86), tip=wave(12.0, 0.4, 1))
     # Corre: la corsa bassa dei gechi, tutta di fianchi: la coda sferza da una parte e dall'altra per tenerlo dritto.
     r.gait("corre", 0.38, (0.06, 0.56), 0.42, 61.0, 24.0, curl=34.0, late=0.8, y=wave(3.0, 0.1, 2, -20.0), roll=wave(3.0, 0.0, 2, 26.0), chest=wave(8.0, 0.05, 1, 0.0), head=wave(-7.0, 0.1, 1, -26.0), squash=wave(0.03, 0.2, 2), root=-30.0, arch=0.6, swing=wave(20.0, 0.2, 1, -14.0), coil=wave(0.08, 0.1, 1, 0.8), tip=wave(24.0, 0.4, 1))
     # Galoppa: a balzi: le due mani insieme afferrano la terra davanti e la tirano sotto, poi spingono le zampe; la coda batte come una frusta.
     r.gait("galoppa", 0.31, (0.0, 0.07), 0.29, 88.0, 26.0, curl=50.0, late=0.85, y=wave(8.0, 0.55, 1, -2.0), x=wave(6.0, 0.2, 1, 4.0), roll=wave(11.0, 0.32, 1, 24.0), chest=wave(9.0, 0.45, 1, 0.0), head=wave(-9.0, 0.35, 1, -26.0), squash=wave(0.06, 0.1, 1), root=-24.0, arch=0.55, swing=wave(16.0, 0.5, 1, -10.0), coil=wave(0.14, 0.3, 1, 0.7), tip=wave(22.0, 0.6, 1))
-    for title, much in (("cammina", 22.0), ("corre", 30.0), ("galoppa", 21.0)):      # il piede lontano appoggia piu' avanti: il ginocchio resta su
+    for title, much in (("cammina", 22.0), ("incede", 27.0), ("corre", 30.0), ("galoppa", 21.0)):      # il piede lontano appoggia piu' avanti: il ginocchio resta su
         r.made[title]["tracks"]["hf.x"] = r.made[title]["tracks"]["hf.x"] + much
     # Colpisce: la luce corre dal ricciolo alla mano; poi pianta il palmo davanti e la coda cala da sopra come quella di uno scorpione: il giro si chiude.
     do("morde", 1.15, (0.34, 0.46, 0.74, 1.04, 0.10, 0.22), x=".1:-8 .3:-16 .37:-17 .46:16 .66:16 .88:0", y=".1:-4 .3:-9 .37:-10 .46:-24 .66:-23 .88:0", rear=".1:4 .3:9 .37:10 .45:0", roll=".37:0 .46:24 .66:23 .88:0", chest=".3:-6 .37:-6 .46:8 .66:7 .88:0", hf_x=".38:0 .46:34 .7:34 .86:0", hf_y=".38:0 .42:8 .46:0 .7:0 .78:8 .86:0", head=".1:6 .3:10 .37:10 .46:-34 .66:-32 .9:0", jaw=".34:0 .45:24 .62:20 .8:0", squash=".37:.03 .46:-.04 .54:.02 .64:0",
@@ -218,7 +221,7 @@ def clips(r, sizes, run):
     stride(r.made, cammina=r.made["cammina"]["stride"])
     made = r.finish()
     after(made, r.bones, sizes, run)
-    return made
+    return gently(made, stanco=0.9)
 
 
 def after(made, bones, sizes, run):

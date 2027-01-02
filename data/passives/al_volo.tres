@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Al volo"
+description = "Se chi ha la perla esce o cade, la prende un altro con tutta la carica, e il vento spinge via tutti."
+duel_text = "se cambi un mostro prende una tacca, invece di perderla."
+effect = 155
+radius = 4.0
+bonus = 3.0
+duel_count = 1

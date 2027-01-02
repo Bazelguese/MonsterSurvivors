@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/duel_group_twelve_test.gd" id="1"]
+
+[node name="TestDuelGroupTwelve" type="Control"]
+script = ExtResource("1")

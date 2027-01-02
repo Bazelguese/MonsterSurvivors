@@ -73,7 +73,7 @@ const float OMEN_HALF = 0.19;
 const vec3 OMEN_IRIS = vec3(1.0, 0.16, 0.5);
 const vec3 OMEN_WHITE = vec3(1.0, 0.72, 0.86);
 const float SPRITE_TINT = 0.5;
-const float SPRITE_LAYERS_SCALE = 128.0;
+const float SPRITE_LAYERS_SCALE = 256.0;
 
 // Sprite lisci (non pixel art): filtro lineare con le mipmap, cosi' rimpiccioliti non tremolano.
 uniform sampler2DArray sprites : source_color, filter_linear_mipmap;

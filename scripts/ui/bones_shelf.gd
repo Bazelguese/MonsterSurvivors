@@ -1,6 +1,6 @@
 class_name BonesShelf
 extends Node
-## I mostri con le ossa da mostrare uno alla volta fra tanti (la prima schermata ne ha quaranta): gli scheletri si
+## I mostri con le ossa da mostrare uno alla volta fra tanti (la prima schermata ne ha una cinquantina): gli scheletri si
 ## leggono in sottofondo solo per chi si guarda, e si tengono gli ultimi. Finché uno non è pronto si vede il suo
 ## disegno intero, che è uguale.
 

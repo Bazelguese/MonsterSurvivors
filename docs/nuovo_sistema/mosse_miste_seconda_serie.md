@@ -59,7 +59,7 @@ Se una non ti torna, si cambia.
 
 Risucchia l’aria, e con lei i nemici attorno. Chi arriva prende fuoco, chi bruciava già accende gli altri per strada.
 
-In italiano: Ritorno di fiamma. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 6. È un Movimento e un Disturbo insieme, quindi è mista: sposta qualcuno e lascia uno stato che continua a lavorare.
+In italiano: Ritorno di fiamma. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 7. È un Movimento e un Disturbo insieme, quindi è mista: sposta qualcuno e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -98,7 +98,7 @@ Al Furetto mancava qualcosa per radunare i nemici e una difesa in più: oggi in 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -154,6 +154,12 @@ Sì, dopo 10 élite battuti come rivali nuovo
 
 Le ali battono all’indietro, e il fuoco tira tutti a sé.
 
+#### Fregata
+
+Sì, dopo 10 volte con 4 stati diversi in gola nuovo
+
+Per sputare così tanto, prima bisogna imparare a tirare il fiato.
+
 ### Effetto
 
 Nell’orda. Tira verso di sé chi gli sta attorno. Chi gli arriva addosso comincia a bruciare. Chi bruciava già accende tutti quelli che tocca mentre viene tirato. Per esempio: Hot Breath ne accende tre, questa li trascina in mezzo agli altri, e brucia tutto il gruppo.
@@ -203,7 +209,7 @@ Come può cambiare: Invece di tirarli a sé, li tira verso il punto che scegli.
 
 Un’onda che colpisce e lascia il terreno allagato. Chi ci sta sopra è sempre bagnato: ogni mossa di un altro elemento fa reazione.
 
-In italiano: Piena improvvisa. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
+In italiano: Piena improvvisa. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 7. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -242,7 +248,7 @@ Le reazioni sono la parte più ricca del gioco e nell’orda si vedono poco. Il 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -298,6 +304,18 @@ Sì, dallo stadio 2 nuovo
 
 Un pugno solo, e dove colpisce resta la pozza.
 
+#### Ragno palombaro
+
+Sì, dallo stadio 3 nuovo
+
+Da grande si porta dietro un pezzo di lago.
+
+#### Megattera
+
+No nuovo
+
+La sua acqua sale piano, e si vede arrivare.
+
 ### Effetto
 
 Nell’orda. Un’onda corta davanti a sé. Dove passa resta una pozza per 6 secondi. Chi è nella pozza ha sempre il segno dell’Acqua, anche subito dopo una reazione: torna fino a tre volte a testa. Per esempio: onda, poi il lemure con Forked Lightning ed è Corrente su tutti, poi il furetto con Lava Flow ed è Vapore sugli stessi nemici.
@@ -343,7 +361,7 @@ Come può cambiare: La pozza prende il segno dell’ultimo elemento che la tocca
 
 Fango fresco su un compagno. Lo cura un po’, poi si secca: il prossimo colpo si rompe sulla crosta, e chi l’ha dato perde l’equilibrio.
 
-In italiano: Impacco di fango. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 4. È una Cura e una Difesa insieme, quindi è mista: ridà la vita persa e ferma un colpo prima che faccia male.
+In italiano: Impacco di fango. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 5. È una Cura e una Difesa insieme, quindi è mista: ridà la vita persa e ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -382,7 +400,7 @@ La Terra non aveva nessuna mossa che cura. E la Talpa vive di nemici sbilanciati
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -438,6 +456,18 @@ No nuovo
 
 La terra la prende a calci. Spalmarla con cura è un’altra cosa.
 
+#### Granchio scultore
+
+Sì, dall’inizio nuovo
+
+Sabbia bagnata, messa bene addosso a un compagno. È il suo mestiere.
+
+#### Ratto canguro
+
+No nuovo
+
+Viene dal deserto: il fango non lo ha mai visto.
+
 ### Effetto
 
 Nell’orda. Scegli un compagno o il domatore. Recupera subito il 10% della vita. La crosta dura fino a 8 secondi: il primo colpo che prende fa la metà, e chi l’ha dato resta sbilanciato, insieme ai nemici che ha vicino. Il compagno dopo li stende.
@@ -487,7 +517,7 @@ Come può cambiare: La crosta regge due colpi, ma non cura.
 
 Una puntura che beve. La forza che manca ai nemici indeboliti finisce al compagno dopo.
 
-In italiano: Furto di nettare. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Furto di nettare. È una mossa di elemento: serve la Natura, e dei dieci mostri che ce l’hanno la imparano 7. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -526,7 +556,7 @@ Oggi nessuna mossa del gioco guarda se un nemico è indebolito. Lo metti, il dom
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -582,6 +612,12 @@ Sì, dallo stadio 3 nuovo
 
 Attira col suo fiore, e intanto prende dal loro.
 
+#### Cactus
+
+Sì, dallo stadio 3 nuovo
+
+Con quattro figli da crescere, la forza va presa da qualche parte.
+
 ### Effetto
 
 Nell’orda. Punge in un arco davanti a sé. Ogni nemico indebolito che prende dà forza alla prossima mossa del compagno dopo: +10% l’uno, al massimo +40%. Se la nuvola di spore ne ha presi quattro, il colpo dopo è quasi una volta e mezza.
@@ -627,7 +663,7 @@ Come può cambiare: La forza va al domatore: per qualche secondo il Focus torna 
 
 Un vento che gira attorno a un alleato. I colpi vanno di lato, e chi li ha dati non sa più chi sta colpendo.
 
-In italiano: Vento di traverso. È una mossa di elemento: serve l’Aria, e dei otto mostri che ce l’hanno la imparano 5. È una Difesa e un Disturbo insieme, quindi è mista: ferma un colpo prima che faccia male e lascia uno stato che continua a lavorare.
+In italiano: Vento di traverso. È una mossa di elemento: serve l’Aria, e dei dieci mostri che ce l’hanno la imparano 6. È una Difesa e un Disturbo insieme, quindi è mista: ferma un colpo prima che faccia male e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -666,7 +702,7 @@ L’Aria non ha nessuna mossa che ferma i colpi, da usare nel tuo turno. E chi �
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Aria. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Colibrì
 
@@ -715,6 +751,18 @@ Proteggere qualcuno? Lui?
 No solo dal disegno
 
 Si tuffa dritto: di girare in tondo non è capace.
+
+#### Calamaro volante
+
+Sì, dallo stadio 3 nuovo
+
+Sa mandare il vento di traverso: è quello che fanno le sue scie.
+
+#### Serpente delle correnti
+
+No nuovo
+
+Lui gira in tondo. Di traverso non ci va.
 
 ### Effetto
 
@@ -765,7 +813,7 @@ Come può cambiare: Protegge tutti i mostri invece di uno, ma ferma un colpo sol
 
 Una scossa che rimette in piedi l’umore. Cura un compagno, e se attorno c’è della carica la prende tutta per lui.
 
-In italiano: Avviamento. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È una Cura e un Potenziamento insieme, quindi è mista: ridà la vita persa e rende più forte un alleato per un po’.
+In italiano: Avviamento. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 7. È una Cura e un Potenziamento insieme, quindi è mista: ridà la vita persa e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -804,7 +852,7 @@ Il carico oggi serve solo a fare danno. Qui diventa una scelta: le stesse carich
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -853,6 +901,18 @@ La carica che trova se la mette nel pelo.
 No solo dal disegno
 
 Prova tu ad abbracciarlo.
+
+#### Rana pescatrice
+
+Sì, dallo stadio 2 nuovo
+
+Due capi, uno di qua e uno di là: è fatta apposta per rimettere in piedi qualcuno.
+
+#### Geco elettrostatico
+
+Sì, dallo stadio 2 nuovo
+
+Due palmi carichi sul petto di un compagno, e quello riparte.
 
 ### Effetto
 
@@ -903,7 +963,7 @@ Come può cambiare: Prende la carica anche dai compagni che ce l’hanno, come l
 
 Un colpo secco. Se l’armatura era già rotta, i pezzi saltano via e restano a terra come punte.
 
-In italiano: Schegge. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
+In italiano: Schegge. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 7. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -942,7 +1002,7 @@ Con l’armatura rotta oggi si fa solo più danno. Qui l’armatura diventa mate
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -992,6 +1052,18 @@ No nuovo
 
 Fonde il metallo, non lo rompe.
 
+#### Chitone
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Quello che gratta via da qualche parte deve pur finire. Qui finisce a terra, a punta in su.
+
+#### Vespa
+
+Sì, dallo stadio 3 nuovo
+
+L’addome è a lame. Un colpo secco, e le schegge restano in terra.
+
 ### Effetto
 
 Nell’orda. Colpisce un cerchio piccolo. Da ogni nemico con l’armatura rotta cadono schegge, al massimo cinque mucchi, per 6 secondi: feriscono chi ci passa sopra. Se rompi l’armatura a un gruppo, ti ritrovi il terreno pieno.
@@ -1037,7 +1109,7 @@ Come può cambiare: Le schegge volano subito sui vicini, invece di restare a ter
 
 Segna un nemico col suo odore. Per un po’ gli altri se la prendono con lui, invece che col domatore.
 
-In italiano: Capro espiatorio. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 5. È un Disturbo e una Difesa insieme, quindi è mista: peggiora i nemici senza ferirli e ferma un colpo prima che faccia male.
+In italiano: Capro espiatorio. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 6. È un Disturbo e una Difesa insieme, quindi è mista: peggiora i nemici senza ferirli e ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -1076,7 +1148,7 @@ Il prezzo del corrotto lo paga sempre il domatore. Qui il nemico corrotto divent
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -1125,6 +1197,18 @@ Troppo gentile. O almeno così sembra.
 No solo dal disegno
 
 Aspetta che sia finita: non comincia le liti.
+
+#### Planaria
+
+Sì, dopo 15 pezzi abbattuti dagli élite nuovo
+
+Ha visto tante volte qualcun altro cadere al posto suo. Adesso lo fa fare a un nemico.
+
+#### Stella canestro
+
+No nuovo
+
+Quando manca la cena, la colpa la dà a voi.
 
 ### Effetto
 

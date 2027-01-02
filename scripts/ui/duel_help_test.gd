@@ -4,7 +4,7 @@ extends Node3D
 ## interviene, con 1, 2, 3 e 4 mostri e con tutte e 90 le mosse; l'occhio "nel
 ## mirino", l'attacco speciale, i due anelli sul domatore; un duello intero coi tasti.
 ##   tools/godot.sh --headless --fixed-fps 60 --path . res://scenes/tests/test_duel_help.tscn -- --quit-at-end
-## --only=read|guard|defences|dark|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
+## --only=read|saved|guard|defences|dark|moves|scene|ring|whole ne fa un pezzo. Le scene mossa per mossa sono
 ## in test_duel_help_scenes.tscn.
 ## Con --moment=help1|help2|help3|help4|guard1-4|guardfull4|stats3|def2-4|deftwice3|defboth4|defopen4|defafter4|defhit3|tamer|many|eye|warn|special|stand|hit|sweep|swept|dark1-4|cover1-4 --shot=<file>
 ## fotografa quel momento (serve lo schermo: xvfb-run).
@@ -49,7 +49,7 @@ func _ready() -> void:
 			await _take_shot(moment, arg.trim_prefix("--shot="))
 			get_tree().quit()
 			return
-	for part: Array in [["read", _check_reading], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["defences", _check_defences], ["dark", _check_dark], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
+	for part: Array in [["read", _check_reading], ["saved", _check_saved], ["guard", _check_guard], ["stats", _check_stats], ["interlocks", _check_interlocks], ["defences", _check_defences], ["dark", _check_dark], ["moves", _check_all_moves], ["scene", _check_scene], ["ring", _check_rings], ["whole", _check_whole]]:
 		if only.is_empty() or only == part[0]:
 			await (part[1] as Callable).call()
 	print("Interventi in scena: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
@@ -58,6 +58,37 @@ func _ready() -> void:
 
 
 # --- Si legge tutto ---
+
+# La planaria: la carta dice che resta in piedi coi suoi pezzi, e che un compagno che cade si rialza (Innesto).
+func _check_saved() -> void:
+	for count: int in [1, 2, 3, 4]:
+		for stands: bool in [true, false]:
+			if count == 1 and not stands:
+				# Innesto vuole un compagno.
+				continue
+			var who: String = "planaria, %d mostri, %s" % [count, "sta per cadere" if stands else "cade un compagno"]
+			var setup: DuelSetup = _squad(count)
+			setup.fighters[0].monster = load("res://data/monsters/planaria.tres")
+			setup.fighters[0].stage = 3
+			setup.fighters[0].passive = load("res://data/passives/innesto.tres")
+			await _open(setup)
+			_duel._lines.gain(0, 5)
+			_duel._life[0 if stands else 1] = 1.0
+			# Il primo attacco va su chi sta per cadere.
+			_duel._moves.taunt_by = 0 if stands else 1
+			_duel._moves.taunt = DuelMoveEffect.new()
+			_duel._moves.taunt.amount = 1.0
+			_duel._end_player_turn()
+			if not await _to_help():
+				_check("%s: il boss attacca" % who, false)
+				continue
+			var end: DuelInterventions.Outcome = _rows[0].outcome
+			_check("%s: la previsione lo sa" % who, end.shed.has(1) if stands else end.regrows == 1, "%s %s %d" % [end.shed, end.falls, end.regrows])
+			while _hud.state.cursor != 0:
+				_press(&"move_down")
+			await _settle(12)
+			_reads("%s: si legge" % who, "%s %s" % [_hud.state.fighter_name(0 if stands else 1), "resta in piedi" if stands else "si rialza a fine turno"], "fan")
+			await _check_rows(who)
 
 func _check_reading() -> void:
 	for count: int in [1, 2, 3, 4]:
@@ -589,7 +620,7 @@ func _check_all_moves() -> void:
 	var files: PackedStringArray = PackedStringArray()
 	_moves_in("res://data/moves", files)
 	files = _spread(files)
-	_check("ci sono tutte le mosse", files.size() == 185, str(files.size()))
+	_check("ci sono tutte le mosse", files.size() == 213, str(files.size()))
 	for start: int in range(0, files.size(), 12):
 		var setup: DuelSetup = _squad(3)
 		for i: int in 3:

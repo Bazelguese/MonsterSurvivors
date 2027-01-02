@@ -304,9 +304,12 @@ func lowest_point() -> float:
 func reach() -> Rect2:
 	var low: Vector2 = Vector2(INF, INF)
 	var high: Vector2 = -low
-	for at: Vector2 in places():
-		low = low.min(at)
-		high = high.max(at)
+	var all: PackedVector2Array = places()
+	for n: int in all.size():
+		# Un pezzo nascosto è ridotto a un punto, e può stare dovunque.
+		if _size[data.point_bones[n * 4]].x > SHUT * 1.5:
+			low = low.min(all[n])
+			high = high.max(all[n])
 	return Rect2(low, high - low)
 
 

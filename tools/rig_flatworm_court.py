@@ -82,6 +82,11 @@ def clips(r, points, weights):
     # Cammina: i lobi di sotto fanno un passo a testa come tentacoli; i colli fanno da bilancieri, ognuno al suo tempo.
     clip = do("cammina", 1.24, loop=True, stretch=wave(0.024, 0.0, 2), y=wave(1.6, 0.3, 2, 1.2), x=wave(1.6, 0.1, 3), roll=wave(2.2, 0.42, 1), **sway(6.5, 1, gap=0.33), **lobes(wave(12.0, 0.3, 1), wave(12.0, 0.6, 1), wave(12.0, 0.9, 1)), **peer(9.0, wave(1.0, 0.0, 2), 0.02))
     fw.paws(r, clip, {"sole1": 0.0, "sole3": 0.36, "sole2": 0.62, "sole4": 0.12, "sole5": 0.74}, 0.62, 28.0, {"sole1": 9.0, "sole2": 8.0, "sole3": 10.0, "sole4": 10.0, "sole5": 9.0}, 12.0)
+    # Da élite: il corteo. I tre colli stanno alti e si inchinano uno per volta, a ogni passo; l'occhio in mezzo non si muove da chi ha davanti.
+    clip = do("incede", 0.96, loop=True, stretch=wave(0.03, 0.0, 2, 0.05), x=wave(2.4, 0.1, 2, 1.0), y=wave(2.4, 0.3, 2, 2.4), roll=wave(3.0, 0.42, 1, 1.0),
+              **layers(sway(5.0, 1, gap=0.33), {"head_a": wave(13.0, 0.0, 1, 6.0), "head_b": wave(13.0, 0.33, 1, 4.0), "head_c": wave(13.0, 0.66, 1, 4.0), "a3": wave(7.0, 0.05, 1, -5.0), "b3": wave(7.0, 0.38, 1, -4.0), "c3": wave(7.0, 0.71, 1, -5.0)}),
+              **lobes(wave(15.0, 0.3, 1, 6.0), wave(15.0, 0.6, 1), wave(15.0, 0.9, 1)), **peer(10.0, 0.0, 0.05))
+    fw.paws(r, clip, {"sole1": 0.0, "sole3": 0.36, "sole2": 0.62, "sole4": 0.12, "sole5": 0.74}, 0.5, 70.0, {"sole1": 15.0, "sole2": 13.0, "sole3": 16.0, "sole4": 16.0, "sole5": 14.0}, 16.0)
     # Corre: l'occhio basso e avanti, i colli piegati indietro dal vento, i lobi che frullano sotto.
     lean = {"a1": -6.0, "a2": -8.0, "a3": -16.0, "a4": -14.0, "head_a": 26.0, "b1": -14.0, "b2": -16.0, "b3": -12.0, "b4": 6.0, "head_b": 24.0, "c1": -8.0, "c2": -14.0, "c3": -8.0, "c4": 6.0, "head_c": 16.0}
     clip = do("corre", 0.56, loop=True, stretch=wave(0.05, 0.0, 2, -0.05), x=wave(3.0, 0.2, 1, 4.0), y=wave(3.0, 0.3, 2, 3.0), roll=wave(3.0, 0.3, 1, 7.0), **layers(sway(8.0, 1, gap=0.33), lean), **lobes(wave(18.0, 0.3, 1, 24.0), wave(18.0, 0.6, 1, -20.0), wave(18.0, 0.9, 1, -14.0)), **peer(11.0, -1.0, 0.03, 0.14))

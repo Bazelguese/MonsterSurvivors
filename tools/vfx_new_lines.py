@@ -410,3 +410,42 @@ NEW_EXTRA_LIBRARY += EIGHT_EXTRA_LIBRARY
 NEW_HITS |= EIGHT_HITS
 for _kind, _moves in EIGHT_MOMENTS.items():
     NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+
+# Cactus, calamaro volante, rana pescatrice e chitone.
+from vfx_group_nine import NINE_EXTRA_LIBRARY, NINE_HITS, NINE_LINKS, NINE_MOMENTS, NINE_SHEETS, NINE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= NINE_SHEETS
+NEW_VOLUMES |= NINE_VOLUMES
+NEW_LINKS |= NINE_LINKS
+NEW_EXTRA_LIBRARY += NINE_EXTRA_LIBRARY
+NEW_HITS |= NINE_HITS
+for _kind, _moves in NINE_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+# Vespa, planaria, fregata e ragno palombaro.
+from vfx_group_ten import TEN_EXTRA_LIBRARY, TEN_HITS, TEN_LINKS, TEN_MOMENTS, TEN_SHEETS, TEN_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= TEN_SHEETS
+NEW_VOLUMES |= TEN_VOLUMES
+NEW_LINKS |= TEN_LINKS
+NEW_EXTRA_LIBRARY += TEN_EXTRA_LIBRARY
+NEW_HITS |= TEN_HITS
+for _kind, _moves in TEN_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+# Megattera, granchio scultore, ratto canguro e serpente delle correnti.
+from vfx_group_eleven import ELEVEN_EXTRA_LIBRARY, ELEVEN_HITS, ELEVEN_LINKS, ELEVEN_MOMENTS, ELEVEN_SHEETS, ELEVEN_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= ELEVEN_SHEETS
+NEW_VOLUMES |= ELEVEN_VOLUMES
+NEW_LINKS |= ELEVEN_LINKS
+NEW_EXTRA_LIBRARY += ELEVEN_EXTRA_LIBRARY
+NEW_HITS |= ELEVEN_HITS
+for _kind, _moves in ELEVEN_MOMENTS.items():
+    NEW_MOMENTS.setdefault(_kind, {}).update(_moves)
+# Geco elettrostatico e stella canestro.
+from vfx_group_twelve import TWELVE_EXTRA_LIBRARY, TWELVE_HITS, TWELVE_LINKS, TWELVE_SHEETS, TWELVE_VOLUMES  # noqa: E402
+
+NEW_SHEETS |= TWELVE_SHEETS
+NEW_VOLUMES |= TWELVE_VOLUMES
+NEW_LINKS |= TWELVE_LINKS
+NEW_EXTRA_LIBRARY += TWELVE_EXTRA_LIBRARY
+NEW_HITS |= TWELVE_HITS

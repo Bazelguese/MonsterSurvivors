@@ -31,6 +31,8 @@ class Butt:
 	## Va a prendere una preda, non a colpire (pipistrello).
 	var grabs: bool = false
 	var short_of: float = SHORT_OF
+	## Quello che fa quando arriva, se non è una zuccata (la stoccata, la picchiata).
+	var strikes: Callable = Callable()
 
 var _squad: Squad
 var _butts: Dictionary[int, Butt] = {}
@@ -84,7 +86,9 @@ func shown(m: int, place: Vector2, sim_delta: float) -> Vector2:
 	var tip: Vector2 = _squad._run_end(m, place, place + reach.normalized() * maxf(reach.length() - butt.short_of, 0.0))
 	if butt.time >= OUT_SECONDS and not butt.landed:
 		butt.landed = true
-		if butt.grabs:
+		if butt.strikes.is_valid():
+			butt.strikes.call()
+		elif butt.grabs:
 			_squad._hunt.pounced(m, butt.target)
 		else:
 			_strike(m, butt.target if not butt.foe.is_finite() else butt.foe, tip)
@@ -107,6 +111,26 @@ func swoop(m: int, at: Vector2) -> void:
 	fresh.grabs = true
 	fresh.short_of = SWOOP_SHORT
 	_butts[m] = fresh
+
+
+## Resta dov'è: in coda, in sella, o a fare da muro.
+func stays_put(m: int) -> bool:
+	return _squad._held[m] == 1 or m == _squad._ridden or _walls.has(m)
+
+
+## Il mostro m va e torna da at, e quando arriva fa strikes; chi resta dov'è lo fa subito. Falso = adesso non può.
+func lunge(m: int, at: Vector2, strikes: Callable, short_of: float = SHORT_OF) -> bool:
+	if stays_put(m):
+		strikes.call()
+		return true
+	if _butts.has(m) or _squad._obstacle_leap[m] == 1:
+		return false
+	var fresh: Butt = Butt.new()
+	fresh.target = at
+	fresh.strikes = strikes
+	fresh.short_of = short_of
+	_butts[m] = fresh
+	return true
 
 
 ## L'attacco base BUTT o SWOOP del mostro m che sta in origin: verso dove va (INF = non c'è nessuno).

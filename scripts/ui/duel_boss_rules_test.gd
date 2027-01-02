@@ -1,7 +1,8 @@
 extends "res://scripts/ui/duel_interventions_test.gd"
 ## Prova delle regole dei boss (docs/PIANO_BOSS_SORTEGGIO.md, passo S3):
 ## scenes/tests/test_duel_boss_rules.tscn. Usa gli attrezzi della prova degli interventi.
-## Opzioni dopo "--": --quit-at-end, --only=<inizio del nome di un gruppo>.
+## Opzioni dopo "--": --quit-at-end, --only=<inizio del nome di un gruppo>,
+## --part=1/3 (con "Promesse" e "Al sicuro", solo una parte delle mosse).
 
 const E = DuelBossRule.Event
 
@@ -125,7 +126,7 @@ func _check_charge() -> void:
 func _check_promises() -> void:
 	var wrong: int = 0
 	var tried: int = 0
-	for move: TechniqueData in _helping_moves():
+	for move: TechniqueData in _part_of(_helping_moves()):
 		var path: String = move.resource_path.trim_prefix("res://data/moves/").trim_suffix(".tres")
 		for target: int in [0, 1, 2]:
 			_duel_with("lombrico", [_fighter(TALPA, [path], 3), _fighter(TARTARUGA, ["fire/flare"]), _fighter(LEMURE, ["fire/flare"])], 2)
@@ -462,7 +463,7 @@ func _every_help() -> Array[TechniqueData]:
 func _check_dark_promises() -> void:
 	var wrong: int = 0
 	var tried: int = 0
-	for move: TechniqueData in _every_help():
+	for move: TechniqueData in _part_of(_every_help()):
 		for case: Vector2i in [Vector2i(2, 2), Vector2i(0, 0), Vector2i(1, 1), Vector2i(2, 3), Vector2i(0, 2), Vector2i(3, 0), Vector2i(2, 1)]:
 			_dark_duel()
 			_duel._setup.fighters[0].moves = [move] as Array[TechniqueData]

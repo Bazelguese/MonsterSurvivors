@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/chip_off_the_old_block_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+opening = ExtResource("opening")
+act = 3
+text = "Si gonfia e spara tutte le spine. Preparata, lo fa anche ogni figlio attaccato. Poi tornano a casa."
+note = "un colpo per figlio, più il suo"
+damage = 9.0
+notch_spend = -1
+notch_hits = true
+notch_adds = true
+leaves_state = false
+attack_only = true
+hit_sheet = ExtResource("hit")
+reaction = 6
+hit_beats = PackedFloat32Array(0.2, 0.34, 0.48, 0.62, 0.76)

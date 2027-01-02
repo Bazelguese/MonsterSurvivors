@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/fly_by_night.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/opener.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/fly_by_night.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 34
+trains = 5
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Fly-by-Night"
+type = ExtResource("2")
+move_kind = 1
+shape = 0
+attack_range = 13.0
+width = 1.6
+damage = 5.0
+cooldown = 11.0
+dash_speed = 26.0
+dazzle_seconds = 2.0
+dark_wake_seconds = 8.0
+dark_wake_width = 1.7
+slow_fraction = 0.3
+slow_seconds = 2.0
+effect = 2
+duel = ExtResource("duel_version")
+character = ExtResource("character")

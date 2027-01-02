@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sparisce nel nero"
+description = "Uscendo, o colpito da un élite, lascia una nuvola nera: chi c'è dentro non vede."
+duel_text = "quando esce, il primo attacco del turno dopo fa un terzo in meno."
+effect = 125
+interval = 20.0
+seconds = 3.0
+radius = 3.0
+duel_amount = 0.33

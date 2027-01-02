@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Corto circuito"
+description = "Se un élite colpisce chi è al filo, la scossa gli torna indietro e parte da tutti i capi."
+duel_text = "se il boss colpisce un compagno che ha agito dopo di lei, prende una scossa."
+effect = 128
+radius = 2.0
+bonus = 1.5
+duel_amount = 9.0

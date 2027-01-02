@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mai dove pensi"
+description = "Mentre è in aria l'attacco di un élite contro di lui va a vuoto, e lui gli rimbalza in testa."
+duel_text = "con almeno 3 tacche il primo attacco su di lui va a vuoto. Gli costa 3 tacche. Una volta per giro."
+effect = 153
+duel_count = 3

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Solo un morsetto"
+description = "Il compagno morso si arrabbia: per 6 secondi fa più danno."
+duel_text = "il compagno morso ha la prossima mossa più forte."
+effect = 161
+bonus = 0.3
+seconds = 6.0
+duel_amount = 0.3
