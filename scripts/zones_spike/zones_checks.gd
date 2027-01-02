@@ -1072,7 +1072,7 @@ func _giant_checks() -> void:
 	_giant._slam()
 	_giant.set_process(true)
 	_check("chi resta dentro la prende, senza apertura", hurt.size() == 1 and is_equal_approx(hurt[0], harm * _config.boss_damage.x) and _giant.phase == ZonesGiant.Phase.LIFTING, "%s" % [hurt])
-	_check("feriti anche i mostri nell'area", struck == PackedInt32Array([0, 1, 2]), "%s" % [struck])
+	_check("feriti anche i mostri nell'area", struck == PackedInt32Array(range(_giant._monsters.size())), "%s" % [struck])
 	# L'ultima tacca.
 	_check("mentre lo si affronta l'orologio è fermo", is_equal_approx(_run_system._elapsed, clock))
 	_giant._begin(ZonesGiant.Phase.STUCK, 3.0)

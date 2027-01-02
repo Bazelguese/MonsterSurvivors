@@ -711,6 +711,7 @@ static func _happen(rig: CameraRig, what: int, at: Vector2, way: Vector2, share:
 		10, 11, 12:
 			rig.on_technique_queue_changed(PackedInt32Array())
 			rig.on_shot_landed(0, move, at, at, at + way)
+			rig.on_technique_repeated(0, move, at, at, at + way)
 		13:
 			rig.on_enemies_knocked_down(5)
 		14:
