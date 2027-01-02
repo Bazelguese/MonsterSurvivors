@@ -124,6 +124,7 @@ func _test_casa() -> void:
 	await _frames(20)
 	await _photo("casa")
 	await _frames(40)
+	var heap: Vector2 = from + from.direction_to(_horde._pos[chosen]) * 1.9
 	# Il cactus intanto si sposta: chi torna sta vicino a dov'era, o a dov'è adesso.
 	var left: Array = [carried, by_way, chosen].map(func(i: int) -> float: return minf(_horde._pos[i].distance_to(from), _horde._pos[i].distance_to(_at(SELF))))
 	_check(left.all(func(far: float) -> bool: return far < 3.6), "ognuno torna col suo nemico, e con chi trova per strada", left)
