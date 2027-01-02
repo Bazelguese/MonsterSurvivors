@@ -732,6 +732,14 @@ func only(who: int, seconds: float) -> void:
 	_show_only(who, seconds)
 
 
+## Il domatore non si vede per tanti secondi: la camera gli passa attraverso.
+func hide_tamer(seconds: float) -> void:
+	_show_only(EVERYONE, _numbers.hide_seconds, [TAMER] as Array[int])
+	later(seconds, func() -> void:
+		if _alone == EVERYONE and _aside == ([TAMER] as Array[int]):
+			_show_only(EVERYONE, _numbers.show_seconds))
+
+
 ## Vero se il mostro (-1 = il domatore) adesso si vede.
 func is_seen(who: int) -> bool:
 	if who == TAMER and _captive.is_on():
@@ -1751,7 +1759,7 @@ func on_boss_rule_worked(event: int, _text: String, element: TypeData) -> void:
 			_boss.charge(true)
 		DuelBossRule.Event.STUCK, DuelBossRule.Event.FREED:
 			_planted = event == DuelBossRule.Event.STUCK
-			_boss.plant(_planted)
+			occupy(_boss.plant(_planted))
 			if _planted:
 				kick_ground(_boss.home)
 		DuelBossRule.Event.FAILED:
@@ -1950,7 +1958,7 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	# Prima la camera: la mano va dalla parte da cui si guarderà. Nella presa parte quando lo ha in pugno.
 	if _leash.is_on():
 		_leash.pulls(impacts, _yank_share())
-	elif attack != null and attack.gesture != BossAttackData.Gesture.GRAB and not _captive.is_on():
+	elif attack != null and not _boss.will_seize(attack, _sweeping or takes_everyone()) and not _captive.is_on():
 		var passes: Vector2i = _sweep_ends()
 		_blow_scenes.begin(_target, impacts, takes_everyone() or _sweeping, passes.x, passes.y, _drawn_whos(), _boss.will_call(attack, _sweeping or takes_everyone()))
 		_emit_anchors()
@@ -2041,6 +2049,20 @@ func _drawn_whos() -> PackedInt32Array:
 ## Dov'è la mano che colpisce.
 func hand_point() -> Vector3:
 	return _boss.throws_from(0) if _boss.hits_by_hand() else hit_point()
+
+
+## Un'inquadratura contata dal posto di who, col boss davanti (look_at: di lato, in alto, verso il boss; turn: 0 = di
+## fianco, -90 = da dietro who).
+func framed(shot: DuelShot, who: int) -> DuelShot:
+	var at: Vector3 = own_place(who)
+	var way: Vector3 = (boss_place() - at) * Vector3(1.0, 0.0, 1.0)
+	way = way.normalized()
+	var across: Vector3 = way.cross(Vector3.UP)
+	var out: DuelShot = shot.duplicate() as DuelShot
+	out.source = shot
+	out.look_at = at + across * shot.look_at.x + Vector3.UP * shot.look_at.y + way * shot.look_at.z
+	out.turn = shot.turn + rad_to_deg(atan2(across.x, across.z))
+	return out
 
 
 ## Un'altra inquadratura anche se la camera è ferma per i colpi in arrivo, e poi di nuovo ferma: solo

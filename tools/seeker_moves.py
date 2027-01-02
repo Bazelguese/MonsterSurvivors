@@ -332,7 +332,7 @@ def walk(t):
 # --- i colpi -----------------------------------------------------------------------------------
 # Quando arriva ogni colpo: li legge anche il gioco, da data/config/seeker_model.tres (lo controlla la vetrina).
 TARGET = V(.45, 0, 2.55)        # dove sta chi lo prende, nelle prove
-BLOWS = dict(grope=(2.15,), spew=(1.55, 2.10), rummage=(1.45,), swallow=(4.15,), clasp=(2.10,))
+BLOWS = dict(grope=(2.15,), spew=(1.55, 2.10), rummage=(1.45,), swallow=(4.15,), clasp=(4.05,))
 LUNGE = [("L", .10, .50, V(1.22, .20, .95), .28)]
 
 
@@ -503,32 +503,43 @@ def over(high, lean, open_, forward=1.35, swell=0., squeeze=0., ref=REST, road=A
 
 
 def ready_clasp(t):
-    a = over(1.55 + .03 * wave(t), 74, 1.15 + .07 * wave(t, 0, 2))
+    """La pancia spalancata davanti a lui, tenuta aperta con una mano."""
+    a = spread(-1.2 + .4 * wave(t, 0, 2), 26 + 2 * wave(t), 1.15 + .08 * wave(t, 0, 2), .10 + .10 * wave(t, .3, 2), (0, -.05, .22))
     return glances(a, t, 18)
 
 
+SHUT_AT = 2.10      # qui gli si chiude sopra
+
+
 def clasp(t):
-    """Sei tu?: le costole si aprono tutte, gli si piega sopra e si chiude. Poi lo lascia cadere."""
-    shut = BLOWS["clasp"][0]
-    first = change(over(1.05, 30, .45, .75), L=floor(1.35, 2.35, 8, .9, pole=(1, .5, -.3)))
-    down = over(.98, 80, -.02, 1.33)
-    keys = [(0, change(REST, prey=Prey("world", UNDER)), ""), (.55, first, "soft"), (.85, over(1.30, 52, .8, 1.10), "fall"), (1.35, over(1.62, 76, 1.20, 1.30), "soft"), (1.85, over(1.66, 75, 1.28, 1.28), "soft"),
-            (shut, down, "fall"), (2.45, over(.94, 82, -.10, 1.33, squeeze=4), "stop"), (3.55, over(.94, 82, -.10, 1.33, squeeze=4), "even"), (3.95, over(1.50, 72, 1.0, 1.22), "soft"), (4.30, over(1.40, 60, .8, 1.05), "soft"),
-            (4.75, change(leaning(copy.copy(REST), 8, 10, 8, 4, move=(0, .05, .55)), prey=Prey("world", UNDER), L=outside()), "soft"), (5.4, change(REST, prey=Prey("world", UNDER)), "soft")]
-    a = through(t, keys, dict(neck=.06, gut=.03))
-    hold = key(t, 2.3, 0, 2.5, 1, 3.5, 1, 3.6, 0)
-    a.chest = V(*a.chest) + V(3 * hold * np.sin((t - 2.5) * 9), 0, 0)
+    """Sei tu?: le costole si aprono tutte, gli si piega sopra e si chiude. Si rialza con lui dentro. Non è lei: lo lascia cadere."""
+    land = BLOWS["clasp"][0]
+    under, kept = Prey("world", UNDER), Prey("waist", (0, 1.80, -.50), size=.75)
+    wide_ = change(spread(-1.2, 26, 1.15, .10, (0, -.05, .22)), prey=under)
+    inhales = change(spread(-2.0, -16, 1.30, .45, (0, .03, -.06)), prey=under)
+    first = change(over(1.05, 34, .95, .70), L=floor(1.35, 2.35, 8, .9, pole=(1, .5, -.3)))
+    down = change(over(.98, 80, -.02, 1.33), prey=kept)
+    held = lambda lean, open_, move, swell=.0, L=None: change(gaping(lean * .3, lean * .45, lean * .25, open_, move, swell, L=L or Hand((.62, 2.06, .20), (-1, -.05, -.08), (.10, .25, 1), (.9, .1, .4), [(6, 22)] * 4, 1.0, (.80, -.30, .45)).tied(1.)), prey=kept)
+    keys = [(0, change(REST, prey=under), ""), (.24, change(REST, prey=under, L=outside()), "soft"), (.50, wide_, "soft"), (.88, inhales, "soft"), (1.22, first, "soft"), (1.50, over(1.46, 62, 1.15, 1.16), "fall"), (1.74, over(1.62, 76, 1.25, 1.30), "stop"), (1.90, over(1.64, 76, 1.28, 1.30), "soft"),
+            (SHUT_AT, down, "fall"), (2.32, change(over(.94, 82, -.10, 1.33, squeeze=4), prey=kept), "stop"), (2.44, change(over(.94, 82, -.10, 1.33, squeeze=4), prey=kept), "even"), (2.62, change(over(1.06, 56, -.10, 1.04), prey=kept, L=floor(1.36, 2.25, 8, .65, pole=(1, .5, -.3)), R=floor(-1.30, 2.10, -8, .60, s=-1, pole=(-1, .5, -.3))), "soft"), (2.86, change(gaping(9, 14, 8, -.10, (0, -.06, .45), L=outside()), prey=kept), "soft"),
+            (3.10, held(14, -.10, (0, -.08, .10), .0, wide()), "soft"), (3.50, held(20, -.10, (0, -.12, .0), .0, wide()), "soft"), (3.72, held(-22, .05, (0, .02, -.14), .8, wide()), "stop"), (land - .16, change(held(30, 1.25, (0, -.12, .20), -.2, wide()), prey=Prey("world", (UNDER + V(0, 1.45, .1)) * .5 + V(0, .75, .20))), "fall"),
+            (land, change(held(24, 1.05, (0, -.10, .14), .0, wide()), prey=under), "fall"), (land + .45, change(gaping(2, 4, 3, .4, (0, -.04, .05), L=BEHIND()), prey=under), "soft"), (land + .68, change(REST, prey=under, L=outside()), "soft"), (4.95, change(REST, prey=under), "soft")]
+    a = through(t, keys, dict(neck=.06, gut=.02))
+    hold = key(t, 3.0, 0, 3.15, 1, 3.5, 1, 3.6, 0)      # dentro qualcosa si muove, e lui stringe
+    a.chest = V(*a.chest) + V(3 * hold * np.sin((t - 3.0) * 9), 0, 0)
     for k in range(1, 8):
         for q in SIDES:
             if hold > 0:
-                a.claws["claw%d%s" % (k, q)] = -.10 + .10 * np.sin((t - 2.5) * 9 + k) * hold
+                a.claws["claw%d%s" % (k, q)] = -.10 + .10 * np.sin((t - 3.0) * 9 + k) * hold
     glances(a, t, 18)
-    return steps(a, t, [("L", .10, .52, CAGE["L"], .35), ("R", .48, .85, CAGE["R"], .35), ("R", 4.35, 4.75, FEET["R"], .3), ("L", 4.75, 5.15, FEET["L"], .3)])
+    if SHUT_AT - .2 < t < land - .2:       # dentro lo guardano tutti
+        a.beasts = {k: (0, -22 * np.sign(x_)) for k, (x_, *_r) in enumerate(body.BEASTS, 1)}
+    return steps(a, t, [("L", .90, 1.24, CAGE["L"], .35), ("R", 1.20, 1.52, CAGE["R"], .35), ("R", 2.44, 2.78, FEET["R"], .3), ("L", 2.74, 3.06, FEET["L"], .3)])
 
 
 # Nome: (posa nel tempo, quanto dura, se gira in tondo).
 CLIPS = dict(calm=(calm, CALM_SECONDS, True), hit=(hit, HIT_SECONDS, False), fall=(fall, FALL_SECONDS, False), downed=(downed, BREATH, True), rise=(rise, RISE_SECONDS, False), walk=(walk, WALK_SECONDS, True),
-             grope=(grope, 3.45, False), spew=(spew, 3.1, False), rummage=(rummage, 3.3, False), swallow=(swallow, 4.9, False), clasp=(clasp, 5.4, False),
+             grope=(grope, 3.45, False), spew=(spew, 3.1, False), rummage=(rummage, 3.3, False), swallow=(swallow, 4.9, False), clasp=(clasp, 4.95, False),
              ready_grope=(ready_grope, BREATH, True), ready_spew=(ready_spew, BREATH, True), ready_rummage=(ready_rummage, BREATH, True), ready_swallow=(ready_swallow, BREATH, True), ready_clasp=(ready_clasp, BREATH, True))
 
 

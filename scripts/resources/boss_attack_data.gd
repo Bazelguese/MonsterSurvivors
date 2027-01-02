@@ -8,7 +8,8 @@ extends Resource
 ## ha preso, lo guarda e lo schianta a terra dov'era (il colpo è lo schianto). I pugni battono a terra uno
 ## dietro l'altro. La bocca: si spalanca davanti a chi teneva sotto la zampa, e morde. Il guinzaglio: prende qualcuno per la
 ## sciarpa, si allontana e lo tira a sé a strattoni (DuelLeash; chi non lo sa fare, BossModel.leashes, si chiude come una mascella).
-enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB, POUND, MAW, LEASH }
+## Addosso: gli si chiude sopra con tutto il corpo, se lo tiene dentro e lo lascia cadere (chi non lo sa fare, BossModel.engulfs, idem).
+enum Gesture { SLAM, SWEEP, SNAP, CAST, GRAB, POUND, MAW, LEASH, ENGULF }
 
 @export var display_name: String = ""
 ## Per colore e suono, e (vita dei mostri, V9) per debolezze e resistenze del

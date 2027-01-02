@@ -86,6 +86,9 @@ func _attacks() -> PackedStringArray:
 	if boss != null and boss.body.attacks.is_empty():
 		out.remove_at(out.find("presa"))
 		out.remove_at(out.find("pugni"))
+	if boss != null and boss.body.resource_path.get_file() == "cercatore.tres":
+		# I suoi: quando prende qualcuno lo guarda test_seeker_attacks.
+		out.append_array(["cercatore_tastoni", "cercatore_acqua", "cercatore_rovista", "cercatore_dentro"])
 	return out
 
 
@@ -194,7 +197,7 @@ func _time_one(file: String, count: int, on: int) -> void:
 	for k: int in many:
 		gaps.append(seen.hits[k] - seen.lands[k] - _flight(attack))
 	_check("%s: %s" % [called, "la mano arriva col colpo" if melee else ("la voce parte quanto basta per arrivare col colpo" if _calls(attack) else "il colpo scatta dalla gabbia a metà volo")], Array(gaps).all(func(gap: float) -> bool: return absf(gap) <= (LATE_GRAB if attack.gesture == Gesture.GRAB else LATE)), str(gaps))
-	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound", "", "snap"][attack.gesture]
+	var named: String = ["slam", "sweep", "snap", "cast", "grab", "pound", "", "snap", "engulf"][attack.gesture]
 	_check("%s: è il suo gesto" % called, range(many).all(func(k: int) -> bool: return String(seen.moves[k]).begins_with(named) if not _calls(attack) or k == 0 else seen.moves[k] == BossModel.AGAIN), str(seen.moves))
 	if melee:
 		var swaps: bool = true
@@ -373,6 +376,9 @@ func _row_gap() -> float:
 func _check_grab() -> void:
 	# Presa e pugni sono attacchi di un corpo solo: gli altri non li hanno, e non sanno farli.
 	if not _attacks().has("presa"):
+		if _model().engulfs():
+			_check("chi prende a modo suo ha una prova sua (test_seeker_attacks)", true)
+			return
 		_check("questo corpo non ha la presa fra i suoi attacchi", DuelGate.asked_boss().attack_list().all(func(attack: BossAttackData) -> bool: return attack.gesture != BossAttackData.Gesture.GRAB))
 		return
 	for on: int in [-1, 0, 1, 2]:

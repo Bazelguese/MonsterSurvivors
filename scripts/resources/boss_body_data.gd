@@ -28,6 +28,10 @@ extends Resource
 ## In quanto la sua mano passa dal primo all'ultimo, e quanta strada (unità) la fa già il gesto.
 @export var sweep_seconds: float = 0.17
 @export var sweep_carry: float = 3.0
+## Dopo metà vita: le inquadrature da cui si guarda la spazzata, contate dal domatore col boss davanti (DuelStage.framed),
+## e a che secondo è su ognuna rispetto a quando tocca il primo (vuoto = come le altre).
+@export var sweep_torn: Array[DuelShot] = []
+@export var sweep_torn_times: PackedFloat32Array = PackedFloat32Array()
 ## Come incassa chi viene colpito, per ogni gesto (vuoto = come sempre).
 @export var victims: Array[DuelReaction] = []
 ## Le schegge che saltano da terra: quante per un colpo, di che colore.
@@ -35,6 +39,8 @@ extends Resource
 @export var rubble_color: Color = Color(0.3, 0.22, 0.45)
 ## La presa: quanto si stringe chi è in mano.
 @export var squeeze: Vector2 = Vector2(0.8, 1.08)
+## Come si guarda chi viene preso, per ogni movimento che ha un viaggio suo (vuoto = grab_times di duel_stage.tres).
+@export var grab_views: Array[DuelGrabView] = []
 ## A che altezza arriva la mano, per ogni gesto (BossAttackData.Gesture).
 @export var blow_heights: PackedFloat32Array = PackedFloat32Array()
 ## Quanto resta giù una mano prima che parta l'altra, in una raffica.

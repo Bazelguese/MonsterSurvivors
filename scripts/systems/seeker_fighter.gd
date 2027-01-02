@@ -26,6 +26,10 @@ var _seeker: SeekerModel
 var _own: AnimationLibrary
 var _names: AnimationLibrary
 var _form: int = INSIDE
+## La testa è uscita almeno una volta; adesso deve tornare a cercare; questa è la sua fine.
+var _found: bool = false
+var _searches: bool = false
+var _ending: bool = false
 ## Per ogni nome di BossModel il movimento vero, con la testa dove sta adesso.
 var _real: Dictionary[StringName, StringName] = {}
 ## Dove arriva ogni colpo rispetto a lui (unità, a piedi fermi), e la strada che fa una spazzata da row_span.x a y.
@@ -60,6 +64,9 @@ var _back_time: float = 0.0
 ## Chi guarda quando non attacca, e per quanto ancora guarda chi ha appena scelto.
 var _watched: Vector3 = Vector3.INF
 var _pointing: float = 0.0
+## A che altezza del corpo si tiene chi ha preso (unità), e quanto deve rimpicciolire per stargli dentro.
+var _prey_up: float = 1.0
+var _prey_fit: float = 1.0
 ## La posa con cui minaccerà, se si sa già che attacco farà.
 var _threat: StringName = &""
 ## Sta andando addosso a qualcuno: il movimento sotto è quello da fermo, e i piedi lo seguono (BossSteps).
@@ -143,6 +150,8 @@ func _learn_blows() -> void:
 			continue
 		var at: float = own.water_at[_real[id]][0] if id == CAST else own.strike_at[_real[id]][0]
 		config.strike_at[id] = at
+		if own.grip_at.has(_real[id]) and (id.begins_with(GRAB) or id.begins_with(ENGULF)):
+			config.grip_at[id] = own.grip_at[_real[id]]
 		config.loaded_at[String(id).trim_suffix("L").trim_suffix("R").trim_suffix(BOTH) if id != CAST else String(id)] = fighter.loaded_at.get(_real[id], 0.0)
 		if id == CAST:
 			config.strike_hand[id] = GUT
@@ -151,7 +160,8 @@ func _learn_blows() -> void:
 		config.strike_hand[id] = "FR" if right else "FL"
 		_player.play(id, 0.0)
 		_player.seek(at, true)
-		_planned[id] = to_local(strike_point())
+		# Chi viene preso ricade dov'era: il corpo si mette dove lo riprenderebbe.
+		_planned[id] = to_local(_seeker.prey().origin if config.grip_at.has(id) else strike_point())
 		if String(id).begins_with(SWEEP):
 			var arc: PackedVector3Array = PackedVector3Array()
 			var time: float = _row_span().x
@@ -178,6 +188,8 @@ func worn_body() -> int:
 
 func wear_body(which: int) -> void:
 	_wear(which)
+	_found = which == OUTSIDE
+	_searches = false
 	_leap = Vector3.ZERO
 	_turn = 0.0
 	_start(IDLE, 0.0)
@@ -194,15 +206,50 @@ func advance(seconds: float) -> void:
 	_pointing = maxf(_pointing - seconds, 0.0)
 	if current_movement() == SPLIT and not _player.is_playing():
 		_come_out()
-	if current_movement() == SeekerModel.EMERGE and not _player.is_playing():
-		_wear(OUTSIDE)
-		_start(DIE, 0.0)
+	if _is_crossing() and not _player.is_playing():
+		_cross_over()
+		_start(DIE if _ending else resting(), 0.0)
+	elif _found and not _ending and _searches == (_form == OUTSIDE) and _is_free():
+		_start(SeekerModel.BACK if _searches else SeekerModel.EMERGE)
 	super(seconds)
+
+
+# Sta rimettendo la testa nella pancia, o la tira di nuovo fuori.
+func _is_crossing() -> bool:
+	return current_movement() in [SeekerModel.BACK, SeekerModel.EMERGE]
+
+
+# La testa è dall'altra parte.
+func _cross_over() -> void:
+	_wear(INSIDE if current_movement() == SeekerModel.BACK else OUTSIDE)
+	changed_body.emit()
+
+
+# Non sta facendo altro, ed è al suo posto.
+func _is_free() -> bool:
+	return current_movement() in [IDLE, STUCK, STUCK_LEFT] and not is_poised() and _leap.length() < 0.02 and not _hurries
+
+
+## "Torna a cercare": dopo metà vita rimette la testa nella pancia, appena ha finito quello che sta facendo, e ci resta
+## finché la regola non lo lascia. Prima è già lì: si vede solo che non guarda più nessuno.
+func pin(on: bool) -> void:
+	_pinned = on
+	_searches = on and _found
+	if not _down and not is_dying() and current_movement() in [IDLE, STUCK, STUCK_LEFT]:
+		play(resting())
+
+
+func pin_seconds() -> float:
+	if _searches != (_form == OUTSIDE):
+		return 0.0
+	var left: float = _player.current_animation_length - _at if is_striking() else 0.0
+	return left + length_of(SeekerModel.BACK) + fighter.search_wait
 
 
 # La testa è uscita, per sempre.
 func _come_out() -> void:
 	_wear(OUTSIDE)
+	_found = true
 	changed_body.emit()
 	_start(IDLE, 0.0)
 
@@ -223,6 +270,9 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 			_back_for = fighter.hit_again_seconds
 			_back_time = 0.0
 		return
+	if _is_crossing() and not _ending and _player.is_playing():
+		# Gli tocca fare altro: la testa è già dov'era diretta.
+		_cross_over()
 	_leap_from = _leap
 	_turn_from = _turn
 	_since = 0.0
@@ -238,6 +288,9 @@ func _start(id: StringName, blend: float = -1.0) -> void:
 	else:
 		_neck.forget()
 	super(id, blend)
+	if id in [STUCK, STUCK_LEFT]:
+		# Cerca più in fretta, e non smette.
+		_player.speed_scale = fighter.search_pace
 
 
 # --- Il corpo che va addosso al bersaglio ---
@@ -246,7 +299,10 @@ func _finish_pose() -> void:
 	var id: StringName = current_movement()
 	if not _neck.is_over():
 		_seeker.tie_leash(_neck.step(_step, _player.get_animation(id), _player.current_animation_position, fighter.neck_lag))
-	if _has_target and not _homing and is_striking():
+	if is_gripping():
+		# Ce l'ha: i piedi restano dove sono, qualunque cosa succeda al bersaglio.
+		pass
+	elif _has_target and not _homing and is_striking():
 		_leap_at(id)
 	else:
 		var share: float = _paced(_since / (fighter.home_seconds if _homing else fighter.settle_seconds))
@@ -314,7 +370,7 @@ func _paced(share: float) -> float:
 
 # Vero se in questo movimento i piedi li tiene fermi lui: il passo ha già i suoi, e a terra non cammina.
 func _keeps_feet(id: StringName) -> bool:
-	return not id in [WALK, FALL, DOWNED, RISE, DIE, SPLIT, SeekerModel.EMERGE]
+	return not id in [WALK, FALL, DOWNED, RISE, DIE, SPLIT, SeekerModel.BACK, SeekerModel.EMERGE]
 
 
 func _sweeps_all(id: StringName) -> bool:
@@ -347,6 +403,10 @@ func _aim_in(id: StringName, target: Vector3, seconds: float) -> float:
 		_rate = 1.0
 		return seconds
 	_lands_in = super(id, target, seconds)
+	if config.grip_at.has(id):
+		# Deve essere già lì quando lo prende, non quando lo lascia.
+		_lands_in = seconds_until(config.grip_at[id])
+		return seconds
 	return _lands_in
 
 
@@ -448,6 +508,49 @@ func throat() -> Vector3:
 	return _seeker.mouth()
 
 
+# --- Chi prende e si mette dentro ---
+
+func engulfs() -> bool:
+	return true
+
+
+func fit_prey(up: float, side: float) -> void:
+	_prey_up = up
+	_prey_fit = minf(fighter.gut_room / maxf(side, 0.01), 1.0)
+
+
+# Quanto è grande adesso chi ha preso (larghezza, altezza): entrando rimpicciolisce finché ci sta, dalla bocca passa strizzato.
+func grip_shape() -> Vector2:
+	var at: Transform3D = _seeker.prey()
+	var passes: float = clampf(at.basis.get_scale().x / global_basis.get_scale().x, 0.0, 1.0)
+	var far: float = at.origin.distance_to(joint(GUT)) / config.size
+	var inside: float = 1.0 - smoothstep(fighter.gut_near.x, fighter.gut_near.y, far)
+	# Nel collo non si vede.
+	var size: float = lerpf(1.0, _prey_fit, maxf(inside, 1.0 - passes)) * smoothstep(0.05, 0.4, passes)
+	return Vector2(lerpf(fighter.mouth_squeeze.x, 1.0, passes), lerpf(fighter.mouth_squeeze.y, 1.0, passes)) * maxf(size, 0.02)
+
+
+# Dove sta chi ha preso, per il punto da cui lo tiene. È una figura piatta: si gira solo come si vedrebbe da chi guarda.
+func grip() -> Transform3D:
+	var at: Transform3D = _seeker.prey()
+	var up: Vector3 = at.basis.y.normalized()
+	var flat: Vector2 = Vector2(up.dot(hold_view.x), up.dot(hold_view.y))
+	# A terra si conta dai piedi; in mano e nella pancia, dal mezzo di chi ci sta.
+	var far: float = at.origin.distance_to(joint(GUT)) / config.size
+	var inside: float = 1.0 - smoothstep(fighter.gut_near.x, fighter.gut_near.y, far)
+	var lifted: float = smoothstep(0.0, 0.5, to_local(at.origin).y)
+	var half: float = lerpf(lerpf(_prey_up, fighter.prey_half.x * config.size, lifted), fighter.prey_half.y * config.size, inside)
+	return Transform3D(Basis(hold_view.z.normalized(), atan2(-flat.x, flat.y) * minf(flat.length(), 1.0)), at.origin + up * half)
+
+
+func fit_grip(_width: float) -> float:
+	return 1.0
+
+
+func real_movement() -> StringName:
+	return _real.get(current_movement(), current_movement())
+
+
 # --- Chi guarda ---
 
 func watch(at_point: Vector3) -> void:
@@ -456,6 +559,9 @@ func watch(at_point: Vector3) -> void:
 
 ## Dove tiene gli occhi adesso: su chi attacca o ha appena scelto, se no su chi gli si è detto.
 func gaze_target() -> Vector3:
+	if _pinned and not is_poised() and not is_striking():
+		# È tornato a cercare: non guarda nessuno.
+		return Vector3.INF
 	return _target if _has_target and (_pointing > 0.0 or is_poised() or is_striking() or _watched == Vector3.INF) else _watched
 
 
@@ -494,6 +600,8 @@ func strike_point() -> Vector3:
 
 ## Il palmo della sinistra, o la faccia. L'Acqua nera esce dalla pancia o dalla bocca.
 func palm(_arm: String) -> Vector3:
+	if is_gripping():
+		return _seeker.mouth()
 	if _form == OUTSIDE:
 		return _seeker.face(fighter.face_ahead)
 	return joint(fighter.palm_bones[0]).lerp(joint(fighter.palm_bones[1]), 0.5)
@@ -506,7 +614,7 @@ func bites() -> bool:
 
 # In agguato alza la testa o la porta di lato: contano tutte quelle pose.
 func looming() -> Array[StringName]:
-	return [LOOM, &"ready_slamL", &"ready_sweepL", &"ready_cast"]
+	return [LOOM, &"ready_slamL", &"ready_sweepL", &"ready_cast", &"ready_grabL", &"ready_engulfL"]
 
 
 func announce(attack: BossAttackData) -> void:
@@ -517,6 +625,10 @@ func announce(attack: BossAttackData) -> void:
 				_threat = &"ready_sweepL"
 			BossAttackData.Gesture.CAST:
 				_threat = &"ready_cast"
+			BossAttackData.Gesture.GRAB:
+				_threat = &"ready_grabL"
+			BossAttackData.Gesture.ENGULF:
+				_threat = &"ready_engulfL"
 			_:
 				_threat = &"ready_slamL"
 
@@ -564,7 +676,7 @@ func walk(speed: float) -> void:
 
 ## La testa esce. Se è già fuori si tende soltanto.
 func split() -> void:
-	if _form == OUTSIDE:
+	if _found:
 		_poised = &""
 		play(LOOM)
 		return
@@ -572,11 +684,17 @@ func split() -> void:
 
 
 func split_seconds() -> float:
-	return config.strike_at[SPLIT] if _form == INSIDE else 0.5
+	return config.strike_at[SPLIT] if not _found else 0.5
 
 
 func die() -> void:
 	ember = 0.0
+	_ending = true
+	if current_movement() == SeekerModel.EMERGE:
+		# La sta già tirando fuori: finisce, e poi.
+		_pinned = false
+		_has_target = false
+		return
 	if _form == INSIDE and current_movement() != SPLIT:
 		# La testa prima deve uscire.
 		_poised = &""
@@ -597,15 +715,19 @@ func death_start() -> float:
 
 
 func is_dying() -> bool:
-	return current_movement() in [DIE, SeekerModel.EMERGE]
+	return current_movement() == DIE or (_ending and current_movement() == SeekerModel.EMERGE)
 
 
 func fall() -> void:
 	ember = 0.0
+	_searches = false
 	super()
 
 
 func reset() -> void:
+	_found = false
+	_searches = false
+	_ending = false
 	_wear(INSIDE)
 	_leap = Vector3.ZERO
 	_turn = 0.0
@@ -639,11 +761,6 @@ func eyes_out() -> float:
 
 func glow() -> float:
 	return 0.0
-
-
-## Non afferra ancora nessuno.
-func fit_grip(_width: float) -> float:
-	return 1.0
 
 
 func paint(what: StringName, value: Variant) -> void:

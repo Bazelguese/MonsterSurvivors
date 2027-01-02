@@ -19,6 +19,10 @@ var _next_kick: float = 0.0
 var _shot: DuelShot
 ## Una presa nuova rende vecchie le cose rimandate da quella prima.
 var _turn: int = 0
+## Il viaggio della camera, per chi ne ha uno suo in questo colpo.
+var _view: DuelGrabView
+## Il viaggio si chiede una volta, quando il corpo ha cominciato a muoversi.
+var _asked: bool = true
 
 
 func _init(director: DuelStage) -> void:
@@ -34,6 +38,8 @@ func begin(who: int, shot: DuelShot) -> void:
 	_shot = shot
 	# Prima si muove lui, poi chi ha in mano: se no resterebbe un fotogramma indietro.
 	stage.boss_figure().moves_first(true)
+	_view = null
+	_asked = stage.numbers().flow == null
 	var times: Vector4 = stage.numbers().grab_times
 	stage.later(times.x, _look_close.bind(_turn))
 	stage.later(times.z, _look_back.bind(_turn))
@@ -47,6 +53,11 @@ func is_holding() -> bool:
 func advance(delta: float) -> void:
 	if _victim == null:
 		return
+	if not _asked and stage.boss_figure().model().is_striking():
+		_asked = true
+		_view = stage.boss_figure().grab_view()
+		if _view != null:
+			_follow(0)
 	if not stage.boss_figure().is_holding():
 		if _held:
 			_release()
@@ -57,7 +68,9 @@ func advance(delta: float) -> void:
 	# È un pezzo solo con la mano: ci va in un attimo, poi la segue e si gira con lei.
 	_victim.held = stage.boss_figure().holding()
 	_victim.held_share = move_toward(_victim.held_share, 1.0, delta / HOLD_SECONDS)
-	_victim.squeezed = _victim.squeezed.move_toward(stage.boss_figure().grip_shape(), delta * 3.0)
+	# Chi sparisce dentro al boss è grande quanto dice lui, in quell'istante.
+	var shape: Vector2 = stage.boss_figure().grip_shape()
+	_victim.squeezed = shape if _view != null else _victim.squeezed.move_toward(shape, delta * 3.0)
 	_next_kick -= delta
 	if _next_kick <= 0.0 and not _landed:
 		_next_kick = stage.numbers().grab_struggle_seconds
@@ -101,8 +114,31 @@ func _let_go() -> void:
 		stage.boss_figure().moves_first(false)
 
 
+# Il viaggio dall'inquadratura from al prossimo stacco, che fa ripartire il resto.
+func _follow(from: int) -> void:
+	var model: BossModel = stage.boss_figure().model()
+	var shots: Array[DuelShot] = []
+	var times: PackedFloat32Array = PackedFloat32Array()
+	for k: int in range(from, _view.shots.size()):
+		var wait: float = model.seconds_until(_view.moments[k])
+		if _view.cuts.has(k) and k > from:
+			stage.later(maxf(wait - stage.numbers().blink_shut * 0.5, 0.0), _cut.bind(k, _turn))
+			break
+		shots.append(stage.framed(_view.shots[k], _who))
+		times.append(0.0 if _view.cuts.has(k) else wait)
+	stage.travel(shots, times, _who, DuelStage.EVERYONE, true)
+
+
+func _cut(k: int, turn: int) -> void:
+	# Se nel frattempo è finito tutto, o qualcuno gliel'ha fatto sputare, si resta dove si è.
+	if turn != _turn or _victim == null or _landed:
+		return
+	stage.screen_blinked.emit(stage.numbers().blink_shut, stage.numbers().blink_opens, false)
+	_follow(k)
+
+
 func _look_close(turn: int) -> void:
-	if turn != _turn or not _held:
+	if turn != _turn or not _held or _view != null:
 		return
 	var config: DuelStageConfig = stage.numbers()
 	var shot: DuelShot = _shot.duplicate() as DuelShot
@@ -125,5 +161,5 @@ func _look_close(turn: int) -> void:
 
 
 func _look_back(turn: int) -> void:
-	if turn == _turn and _held and stage.numbers().flow == null:
+	if turn == _turn and _held and _view == null and stage.numbers().flow == null:
 		stage.look_through_hold(_shot, stage.numbers().grab_times.w, _who)

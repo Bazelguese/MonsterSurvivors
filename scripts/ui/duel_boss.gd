@@ -18,7 +18,7 @@ const EYES_ROOM: float = 0.02
 const DOWNED_SHAPE: Vector2 = Vector2(1.15, 0.45)
 const LOOM_LOOKS: int = 6
 ## Il colpo che fa ogni gesto (CAST non ha la mano).
-const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND, BossAttackData.Gesture.MAW: BossModel.MAW, BossAttackData.Gesture.LEASH: BossModel.LEASH}
+const STRIKES: Dictionary[BossAttackData.Gesture, String] = {BossAttackData.Gesture.SLAM: BossModel.SLAM, BossAttackData.Gesture.SWEEP: BossModel.SWEEP, BossAttackData.Gesture.SNAP: BossModel.SNAP, BossAttackData.Gesture.GRAB: BossModel.GRAB, BossAttackData.Gesture.POUND: BossModel.POUND, BossAttackData.Gesture.MAW: BossModel.MAW, BossAttackData.Gesture.LEASH: BossModel.LEASH, BossAttackData.Gesture.ENGULF: BossModel.ENGULF}
 
 var _body: BossBodyData
 var _corruption: CorruptionConfig
@@ -401,7 +401,9 @@ func _gesture_of(attack: BossAttackData, all: bool) -> BossAttackData.Gesture:
 		return BossAttackData.Gesture.SNAP
 	if attack.gesture == BossAttackData.Gesture.LEASH and not _leashing:
 		return BossAttackData.Gesture.SWEEP if all else BossAttackData.Gesture.SNAP
-	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND] else attack.gesture
+	if attack.gesture == BossAttackData.Gesture.ENGULF and not _model.engulfs():
+		return BossAttackData.Gesture.SNAP
+	return BossAttackData.Gesture.SWEEP if all and not attack.gesture in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.POUND, BossAttackData.Gesture.ENGULF] else attack.gesture
 
 
 # In agguato: il braccio è già carico per il colpo che sta per fare.
@@ -581,7 +583,7 @@ func _strike(blow: Blow) -> void:
 func _landing() -> Vector3:
 	if _kind == BossAttackData.Gesture.LEASH:
 		return _leash_at
-	if _kind == BossAttackData.Gesture.GRAB and _prey != null and not _model.is_gripping():
+	if seizes() and _prey != null and not _model.is_gripping():
 		return _prey.grip_point()
 	if _passing != null:
 		return _path_at(_passing) if not _in_row else _path[_path.size() / 2]
@@ -718,15 +720,30 @@ func strikes_again() -> bool:
 	return not _blows.is_empty()
 
 
-## Vero se l'attacco in corso è la presa.
+## Vero se l'attacco in corso prende qualcuno e se lo tiene.
 func seizes() -> bool:
-	return _kind == BossAttackData.Gesture.GRAB
+	return _kind in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.ENGULF]
+
+
+## Vero se quell'attacco prenderà qualcuno.
+func will_seize(attack: BossAttackData, all: bool) -> bool:
+	return attack != null and _gesture_of(attack, all) in [BossAttackData.Gesture.GRAB, BossAttackData.Gesture.ENGULF]
+
+
+## Come si guarda il colpo in corso, se ha un viaggio suo (null = come gli altri).
+func grab_view() -> DuelGrabView:
+	var movement: StringName = _model.real_movement()
+	for view: DuelGrabView in _body.grab_views:
+		if view.movement == movement:
+			return view
+	return null
 
 
 ## Chi afferrerà la presa: si dice prima di attack.
 func set_prey(figure: DuelFigure) -> void:
 	_prey = figure
 	_tight = _model.fit_grip(figure.grip_width() * _body.squeeze.x)
+	_model.fit_prey(figure.grip_point().y - figure.feet.y, figure.side)
 
 
 ## Vero mentre tiene qualcuno in mano; dove lo tiene e quanto lo ha girato (nel mondo), e quanto lo stringe.
@@ -739,6 +756,9 @@ func holding() -> Transform3D:
 
 
 func grip_shape() -> Vector2:
+	var own: Vector2 = _model.grip_shape()
+	if own != Vector2.ZERO:
+		return own
 	return Vector2(_body.squeeze.x * _tight, _body.squeeze.y)
 
 
@@ -768,7 +788,7 @@ func _hand_lands(figure: DuelFigure, alive: bool) -> void:
 		figure.react(_body.victims[_kind], way, 1.0, -signf(way.dot(_view.x)) if way.dot(_view.x) != 0.0 else 1.0)
 	if _kind == BossAttackData.Gesture.LEASH:
 		return
-	var many: int = _body.rubble_count * (2 if _kind == BossAttackData.Gesture.GRAB or _sides.has(BossModel.BOTH) else 1)
+	var many: int = _body.rubble_count * (2 if seizes() or _sides.has(BossModel.BOTH) else 1)
 	_rubble.burst(figure.home, many, way * Vector3(1.0, 0.0, 1.0), _body.rubble_color, _chip_tint)
 
 
@@ -868,8 +888,10 @@ func let_captive_go() -> void:
 # --- La sua regola ---
 
 ## Resta piantato a terra dopo l'attacco speciale, o si libera.
-func plant(on: bool) -> void:
+## Torna quanto gli ci vuole per mettersi così.
+func plant(on: bool) -> float:
 	_model.pin(on)
+	return _model.pin_seconds() if on else 0.0
 
 
 ## Si sta caricando (attacco speciale in arrivo, "Si carica" piena), o non più.

@@ -389,7 +389,10 @@ class Rig:
             return prey.at, prey.turned, prey.size
         if prey.on in ("L", "R"):
             T = self.palm(prey.on, turns)
-            return places["hand" + prey.on] + T @ prey.at, T @ prey.turned, prey.size
+            M = T @ prey.turned
+            if np.linalg.det(M) < 0:      # il palmo della sinistra è specchiato: chi è in mano no
+                M = M * np.array([-1, 1, 1])
+            return places["hand" + prey.on] + T @ prey.at, M, prey.size
         if prey.on == "head":       # contato dalla bocca
             at, M, size = self.c.head
             return places["head"] + turns["head"] @ (at + M @ (V(0, -.15, .16) * size + prey.at) + self.rest["neck1"] - body.NECK_FROM - self.rest["head"]), np.eye(3), prey.size

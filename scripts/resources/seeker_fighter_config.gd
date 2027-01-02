@@ -34,11 +34,23 @@ extends Resource
 @export var row_span_inside: Vector2 = Vector2(1.1, 1.85)
 @export var row_span_outside: Vector2 = Vector2(1.36, 1.86)
 @export var steps: StepsConfig
+## Chi prende e si mette dentro: quanto posto c'è nella pancia (unità: chi è più grande rimpicciolisce entrando), e a che
+## distanza dalla pancia, in unità del modello, comincia e finisce di rimpicciolire.
+@export var gut_room: float = 1.15
+@export var gut_near: Vector2 = Vector2(0.45, 1.15)
+## Dall'osso di chi è preso al suo mezzo, in unità del modello: in mano, nella pancia.
+@export var prey_half: Vector2 = Vector2(0.4, 0.22)
+## Per passare dalla bocca si strizza: larghezza e altezza quando è più piccolo.
+@export var mouth_squeeze: Vector2 = Vector2(0.4, 0.7)
 ## Per quanto tiene gli occhi su chi ha appena scelto.
 @export var point_seconds: float = 1.2
 ## Gli occhi nella pancia che contano per l'inquadratura: sinistro e destro.
 @export var belly_eyes: PackedStringArray = PackedStringArray(["beast2", "beast1"])
 ## Quanto si accende la pancia mentre si carica.
 @export var ember_glow: float = 0.7
+## Tornato a cercare: tante volte più in fretta di quando aspetta.
+@export var search_pace: float = 1.5
+## Quanto si aspetta ancora, rimessa dentro la testa (secondi).
+@export var search_wait: float = 0.4
 ## Vinto con la testa ancora dentro: prima la tira fuori, tante volte più in fretta.
 @export var hasty: float = 1.7

@@ -39,6 +39,8 @@ extends Resource
 @export var fall_at: Vector2 = Vector2.ONE
 ## Quando arriva ogni colpo (BLOWS del forno), e quando la pancia rigetta.
 @export var strike_at: Dictionary[StringName, PackedFloat32Array] = {}
+## E quando chi viene preso non è più al suo posto: la mano, la pancia o la bocca gli si chiude addosso.
+@export var grip_at: Dictionary[StringName, float] = {}
 @export var water_at: Dictionary[StringName, PackedFloat32Array] = {}
 
 @export_group("Chi guarda")
