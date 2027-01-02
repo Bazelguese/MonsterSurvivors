@@ -7828,6 +7828,14 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Trovati dalla prova generale: un raggio a spirale (Susinferno e Trottoliva) di furetto e colibrì non prendeva mai chi era solo e vicino; il calamaro col raggio perdeva quasi tutto il suo danno. Corretti. Tutte le combinazioni provate (240 pezzi, dodici squadre). Quanto rende ogni strada, mostro per mostro, è nella tabella del documento delle scelte.
 - Aperto: il giudizio di Davide; gli alberi (F5) e il bilanciamento (F6), dove va guardato anche che le imprese contate a colpi si compiono più in fretta.
 
+## 2027-01-02 — Eventi della brughiera, passo V4: fuochi fatui, la stella, la sfida (da giudicare giocando)
+
+- Davide: "Comincia il V4". Tre eventi nuovi, tutti nel primo atto. **Fuochi fatui:** una scia di fiammelle da seguire in sella; tre volte si divide, e una strada è falsa (luci a coppie: da vicino sono occhi, e arrivano in venti). In fondo dormono tre creature sane: con E una viene via, senza prezzo. **Cade una stella:** un'ombra a terra, ci si portano sotto i corrotti e si esce; cadono tutti insieme, con esperienza doppia, e da 80 in su il Focus si riempie. Il cratere resta per tutta la partita. **La sfida:** i corrotti fanno cerchio e un élite vuole un mostro solo, quello di livello più basso; gli altri guardano. Chi vince prende tre livelli, se si perde attaccano tutti.
+- Scelte di Claude, da confermare: le luci false da lontano sono azzurre anche loro (nel progetto erano rosse: si sarebbero viste subito); la stella cade dopo 20 secondi, con 150 corrotti che si rimpiazzano, perché coi 60 del progetto la squadra li batteva prima lei; la vita dello sfidante conta anche quanto picchia chi combatte; battuto, ci si può fare il patto; mentre la stella cade la telecamera si allontana un po'.
+- Visto provando e nelle foto: lo sfidante camminava piano come ogni élite e usciva dal cerchio; le creature che dormono non si vedevano nel buio (ora hanno la luce sotto); gli occhi falsi sembravano tetti; la stella arrivava da fuori dallo schermo.
+- Nel Bosco non ci sono. L'orda senza questi eventi fa gli stessi conti di prima (8 impronte su 8 uguali al ramo principale).
+- Da fare: il giudizio di Davide ("Ci vai volentieri?"), poi V5.
+
 ## 2027-01-02 — Il domatore sta fermo mentre si guardano le mosse
 
 - Davide, sul patto: "Bello ma il domatore mica si deve spostare durante la dimostrazione di una mossa o l'altra". Era rimesso accanto al mostro a ogni mossa, secondo il lato della telecamera. Ora il suo posto si decide una volta sola e non cambia, sia nel patto sia nella mossa da imparare (`MoveTrial`, `_post`).

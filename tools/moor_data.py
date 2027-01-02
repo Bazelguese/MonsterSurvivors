@@ -347,6 +347,9 @@ EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà
     ("muster", 12, 2, "L'ultimo schieramento", "0.96, 0.5, 0.5", "Entra in una roccaforte vuota", "Il guardiano è da solo, senza esercito", "Dopo due minuti tornano dentro", 20, 120, 0, 0, 0.0, 0.0, 1),
     ("war", 13, 2, "Guerra fra corrotti", "1, 0.52, 0.72", "Aiuta una parte, o aspetta e colpisci chi resta", "Un esercito a pezzi, o due a metà", "Chi vince prende i superstiti dell'altro", 25, 60, 0, 0, 0.0, 0.0, 80),
     ("charge", 2, 2, "La grande carica", "1, 0.8, 0.25", "Travolgi i corrotti", "Gli eserciti rimasti si dimezzano", "Un esercito cresce di 150", 75, 60, 500, 230, 34.0, 0.3, 300),
+    ("wisps", 15, 0, "Fuochi fatui", "0.5, 0.86, 1", "Seguili al galoppo. A coppie sono occhi: non andarci", "Una creatura sana viene con te, senza prezzo", "Si spengono", 30, 50, 0, 0, 0.0, 0.0, 1),
+    ("star", 16, 0, "Cade una stella", "1, 0.93, 0.62", "Porta i corrotti nell'ombra, poi esci", "Esperienza doppia, e con 80 il Focus pieno", "Cade lo stesso, e non dà niente", 8, 20, 500, 150, 12.0, 0.2, 80),
+    ("dare", 17, 0, "La sfida", "1, 0.66, 0.4", "Entra nel cerchio: combatte uno solo dei tuoi", "Tre livelli a chi combatte", "Se ne vanno", 60, 45, 60, 60, 9.0, 0.2, 1),
     # In più rispetto ai tre; nome, frasi e durata li prende dal boss uscito (tools/boss_visits.py).
     ("visit", 14, 3, "Il boss si fa vivo", "0.93, 0.9, 0.82", "", "Sai chi c'è nella tana, e il duello comincia con lui già scosso", "", 6, 60, 0, 0, 0.0, 0.0, 3),
 ]

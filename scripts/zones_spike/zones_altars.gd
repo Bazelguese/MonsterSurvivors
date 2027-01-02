@@ -62,6 +62,8 @@ var _host_fell: Vector2 = Vector2.INF
 # Le costruzioni: dove (x, z) e quanto posto vogliono attorno.
 var _solids: PackedVector3Array = PackedVector3Array()
 var _trader: Vector2 = Vector2.INF
+# Chi dorme in fondo ai fuochi fatui: si sceglie con E.
+var _sleepers: PackedVector2Array = PackedVector2Array()
 var _owned: Array[RelicData] = []
 var _lost: Array[RelicData] = []
 var _look_again: bool = false
@@ -207,6 +209,8 @@ func _keys() -> PackedVector3Array:
 			found.append(Vector3(errand.at.x, errand.at.y, ERRAND_ROOM))
 	if _trader != Vector2.INF:
 		add.call(_trader, config.trader_reach)
+	for at: Vector2 in _sleepers:
+		add.call(at, config.wisp_reach)
 	add.call(config.lair, config.lair_radius + config.lair_reach)
 	return found
 
@@ -256,6 +260,14 @@ func _call(at: Vector2, from: String) -> void:
 ## Dagli eventi: il viandante, finché c'è.
 func on_event_shown(show: ZonesEvents.Show) -> void:
 	_trader = show.at if show != null and show.event.kind == ZonesEventData.Kind.TRADER else Vector2.INF
+
+
+## Da ZonesWisps: le creature che dormono.
+func on_guests_told(guests: Array[ZonesWisps.Guest]) -> void:
+	_sleepers = PackedVector2Array()
+	for guest: ZonesWisps.Guest in guests:
+		if not guest.is_taken and not guest.flees:
+			_sleepers.append(guest.at)
 
 
 ## Da ZonesRelics: il cimelio scelto a questo altare.

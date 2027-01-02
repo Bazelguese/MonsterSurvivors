@@ -48,6 +48,8 @@ class Show:
 	var picked: int = -1
 	## Il temporale: la roccaforte è abbastanza vicina da fermare le nuvole. La guerra: lo si vede.
 	var close: bool = false
+	## La sfida: chi combatte. I fuochi fatui: si è arrivati in fondo.
+	var who: String = ""
 	## Il raduno dorme ancora.
 	var resting: bool = false
 	## I ladri: quante volte il cimelio è caduto di bocca. Il viandante: il cimelio rubato che riporta.
@@ -132,6 +134,17 @@ signal visit_began(visit: BossVisitData)
 signal visit_over(at_once: bool)
 signal visit_won
 ## La camera si allontana di tante volte, per guardarla.
+## I fuochi fatui (ZonesWisps), la stella (ZonesStar) e la sfida (ZonesChallenge): cominciano, finiscono.
+signal wisps_called(seconds: float)
+signal wisps_over(at_once: bool)
+signal star_called(at: Vector2, seconds: float, goal: int)
+signal star_over
+signal challenge_called(at: Vector2)
+signal challenge_began
+signal challenge_over
+signal challenge_time_over
+## La sfida è persa: il cerchio si rompe, per ZonesWar.
+signal ring_broken
 signal camera_widened(multiplier: float)
 ## La creatura rara e il Colosso: sono vicini, l'orda li metta in campo; se ne sono andati. La
 ## scorta del Colosso gli sta attorno; è arrivato, e si riprende questa roccaforte.
@@ -234,6 +247,9 @@ var _steps: PackedVector2Array = PackedVector2Array()
 # Quando è finito l'ultimo evento, e quanti mostri ci sono in campo.
 var _ended_at: float = -INF
 var _team_size: int = 0
+# I posti liberi in squadra, e se qualcuno in campo può portare il domatore.
+var _room: int = 0
+var _has_steed: bool = true
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -328,6 +344,69 @@ func on_visit_progressed(count: int, goal: int, at: Vector2, left: float, seen: 
 
 func on_visit_ended(won: bool) -> void:
 	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.VISIT:
+		_finish(won)
+
+
+## Dalla riserva: quanti posti liberi ci sono. Dalla sella: se qualcuno può portare il domatore.
+func on_room_changed(free: int, _next_monster: int) -> void:
+	_room = free
+
+
+func on_steeds_changed(any: bool) -> void:
+	_has_steed = any
+
+
+func _plays(kind: ZonesEventData.Kind, phase_wanted: Phase = Phase.RUNNING) -> bool:
+	return _phase == phase_wanted and _show.event.kind == kind
+
+
+## Da ZonesWisps: il domatore è alla prima fiammella; a che punto è, e se si è perso; com'è finita.
+func on_trail_entered() -> void:
+	if _plays(ZonesEventData.Kind.WISPS, Phase.CALLING):
+		_begin()
+
+
+func on_wisps_progressed(at: Vector2, left: float, strayed: bool, found: bool) -> void:
+	if _phase == Phase.IDLE or _show.event.kind != ZonesEventData.Kind.WISPS:
+		return
+	_show.at = at
+	if _phase != Phase.RUNNING:
+		return
+	if found and not _show.resting:
+		_show.total = left
+	_show.resting = found
+	_show.close = strayed
+	_show.left = maxf(left, 0.5)  # quando finisce lo dice lui
+
+
+func on_trail_ended(won: bool) -> void:
+	if _phase != Phase.IDLE and _show.event.kind == ZonesEventData.Kind.WISPS:
+		_finish(won)
+
+
+## Da ZonesStar: quanti ce ne sono nell'ombra; è caduta.
+func on_star_progressed(count: int, left: float) -> void:
+	if _plays(ZonesEventData.Kind.STAR):
+		_show.count = count
+		_show.left = maxf(left, 0.05)
+
+
+func on_star_landed(count: int) -> void:
+	if _plays(ZonesEventData.Kind.STAR):
+		_show.count = count
+		_finish(count >= _show.goal)
+
+
+## Da ZonesChallenge: chi combatte e quanta vita resta allo sfidante; com'è finita.
+func on_challenge_progressed(champion_life: float, who: String) -> void:
+	if _plays(ZonesEventData.Kind.CHALLENGE):
+		_show.life = champion_life
+		_show.who = who
+
+
+func on_challenge_ended(won: bool, why: String) -> void:
+	if _plays(ZonesEventData.Kind.CHALLENGE):
+		_show.who = why
 		_finish(won)
 
 
@@ -656,6 +735,12 @@ func why_not(event: ZonesEventData) -> String:
 			return "" if not _freed.is_empty() else "Non hai ancora roccaforti libere"
 		ZonesEventData.Kind.VISIT:
 			return "" if _team_size >= 2 else "Serve almeno un compagno in campo"
+		ZonesEventData.Kind.CHALLENGE:
+			return "" if _team_size >= 2 else "Serve qualcuno che resti a guardare"
+		ZonesEventData.Kind.WISPS:
+			if _room <= 0:
+				return "Non hai un posto libero in squadra"
+			return "" if _has_steed else "Nessuno in campo può portarti"
 	return ""
 
 
@@ -757,6 +842,18 @@ func _call(event: ZonesEventData) -> void:
 		ZonesEventData.Kind.VISIT:
 			_show.at = _tamer
 			told.emit(event.display_name, event.visit.call_line, event.color)
+		ZonesEventData.Kind.WISPS:
+			wisps_called.emit(event.seconds)
+			told.emit("Fuochi fatui", "Sali in sella e seguili: ti portano da qualcuno", event.color)
+		ZonesEventData.Kind.STAR:
+			_show.at = _open_spot(config.star_near)
+			told.emit("Cade una stella %s" % ZonesErrands.side_of(_tamer, _show.at), "Portaci sotto più corrotti che puoi, poi esci", event.color)
+			host_called.emit(event, _show.at, _show.size)
+		ZonesEventData.Kind.CHALLENGE:
+			_show.at = _rally_spot()
+			told.emit("Una sfida %s" % ZonesErrands.side_of(_tamer, _show.at), "Fanno cerchio, e non attaccano: ne vogliono uno solo", event.color)
+			host_called.emit(event, _show.at, _show.size)
+			challenge_called.emit(_show.at)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -868,6 +965,22 @@ func _run_call() -> void:
 				visit_began.emit(_show.event.visit)
 				_show.total = maxf(_show.left, 0.01)
 				told.emit(_show.event.display_name, _show.event.visit.start_line, _show.event.color)
+		ZonesEventData.Kind.WISPS:
+			# Si parte quando si arriva alla prima fiammella (on_trail_entered).
+			if _show.left <= 0.0:
+				_finish(false)
+		ZonesEventData.Kind.STAR:
+			if _show.left <= 0.0:
+				_begin()
+				star_called.emit(_show.at, _show.left, _show.goal)
+		ZonesEventData.Kind.CHALLENGE:
+			if _tamer.distance_to(_show.at) < config.dare_enter:
+				_begin()
+				challenge_began.emit()
+				told.emit("Vuole %s!" % _show.who, "Combatte uno solo, e nel Focus ci sono solo le sue mosse", _show.event.color)
+				sound_wanted.emit(charge_sound)
+			elif _show.left <= 0.0:
+				_finish(false)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -888,6 +1001,13 @@ func _run(sim_delta: float) -> void:
 		_run_walker(sim_delta)
 		return
 	_show.left -= sim_delta
+	if _show.event.kind in [ZonesEventData.Kind.WISPS, ZonesEventData.Kind.STAR]:
+		_show.left = maxf(_show.left, 0.05)  # finiscono da sé
+		return
+	if _show.event.kind == ZonesEventData.Kind.CHALLENGE:
+		if _show.left <= 0.0:
+			challenge_time_over.emit()
+		return
 	if _show.event.kind == ZonesEventData.Kind.WAR:
 		_run_war()
 		return
@@ -1197,6 +1317,34 @@ func _finish(won: bool, tells: bool = true) -> void:
 			told.emit(event.visit.won_line if won else event.visit.lost_line, event.reward if won else event.visit.lost_more, WON_COLOR if won else LOST_COLOR)
 			if won:
 				visit_won.emit()
+		ZonesEventData.Kind.WISPS:
+			wisps_over.emit(false)
+			if won:
+				told.emit("Viene con te", "Le altre due si sono svegliate, e sono scappate", WON_COLOR)
+			else:
+				told.emit("Le luci si sono spente", "Dove portavano non lo sai", LOST_COLOR)
+		ZonesEventData.Kind.STAR:
+			star_over.emit()
+			host_left.emit(false)
+			if not ran:
+				pass
+			elif won:
+				told.emit("%d in un colpo solo!" % _show.count, "Esperienza doppia, e il Focus è pieno", WON_COLOR)
+			elif _show.count > 0:
+				told.emit("%d in un colpo solo" % _show.count, "Esperienza doppia. Con %d si riempiva anche il Focus" % _show.goal, WON_COLOR)
+			else:
+				told.emit("È caduta", "Sotto non c'era nessuno", LOST_COLOR)
+		ZonesEventData.Kind.CHALLENGE:
+			challenge_over.emit()
+			if won:
+				host_left.emit(false)
+				told.emit("%s ha vinto la sfida!" % _show.who, "Sale di %d livelli, e gli altri se ne vanno" % config.dare_levels, WON_COLOR)
+			elif ran:
+				ring_broken.emit()
+				told.emit("La sfida è persa", "%s: il cerchio si rompe, attaccano tutti" % _show.who, LOST_COLOR)
+			else:
+				host_left.emit(false)
+				told.emit("Il cerchio si scioglie", "Nessuno ha accettato la sfida", LOST_COLOR)
 		ZonesEventData.Kind.RARE:
 			if won:
 				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
@@ -1305,6 +1453,12 @@ func _halt() -> void:
 			_dismiss_walker()
 		if _show.event.kind == ZonesEventData.Kind.VISIT:
 			visit_over.emit(true)
+		if _show.event.kind == ZonesEventData.Kind.WISPS:
+			wisps_over.emit(true)
+		if _show.event.kind == ZonesEventData.Kind.STAR:
+			star_over.emit()
+		if _show.event.kind == ZonesEventData.Kind.CHALLENGE:
+			challenge_over.emit()
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		if _show.event.kind == ZonesEventData.Kind.THIEVES:
@@ -1555,6 +1709,15 @@ func _rally_spot() -> Vector2:
 			best_far = far
 			best = spot
 	return best if good.is_empty() else good[_rng.randi() % good.size()]
+
+
+# In campo aperto, a questa distanza dal domatore: fuori dai luoghi e lontano da attività e altari.
+func _open_spot(near: Vector2) -> Vector2:
+	for n: int in ROAD_TRIES:
+		var spot: Vector2 = _tamer + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(near.x, near.y)
+		if config.roam_area().grow(-config.star_radius).has_point(spot) and not _in_a_place(spot) and _is_clear(spot) and (map_shape == null or map_shape.is_free(spot, false)):
+			return spot
+	return _rally_spot()
 
 
 # Il viandante e un altare si usano tutti e due con E.

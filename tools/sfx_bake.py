@@ -1139,6 +1139,44 @@ def altar_rise():
     return finish(room(total + place(2.5, thud, 1.76) * 1.1, size=1.4, mix=0.25, tail=0.6), fade=0.3)
 
 
+def star_fall():
+    """Brughiera, cade una stella: un fischio che scende e un ruggito d'aria che cresce. Dura quanto la
+    caduta (star_falls di ZonesConfig, 1,7 secondi)."""
+    t = seconds(1.75)
+    rise = np.clip(t / 1.7, 0.0, 1.0)
+    whistle = (sine(glide(t, 1650.0, 410.0)) * 0.5 + triangle(glide(t, 826.0, 204.0)) * 0.5) * (0.12 + 0.55 * rise ** 1.5)
+    air = bandpass(noise(t.size, 971), 180.0, 1900.0) * rise ** 2.4 * 1.3
+    low = lowpass(noise(t.size, 972), 110.0) * rise ** 3.0 * 2.2
+    total = (whistle + air + low) * np.clip((1.75 - t) / 0.06, 0.0, 1.0)
+    return finish(room(total, size=1.5, mix=0.2, tail=0.5), fade=0.05)
+
+
+def star_land():
+    """Brughiera, la stella tocca terra: un colpo profondo, la terra che salta, sassi che ricadono."""
+    t = seconds(3.0)
+    boom = sine(glide(t, 92.0, 27.0)) * envelope(t, 0.003, 0.62) * 1.5
+    crack = lowpass(noise(t.size, 973), 2600.0) * envelope(t, 0.001, 0.10) * 1.2
+    earth = lowpass(noise(t.size, 974), 320.0) * envelope(t, 0.01, 0.55) * 1.6
+    hiss = bandpass(noise(t.size, 975), 2400.0, 6500.0) * swell(t, 0.5, 1.4) * np.exp(-t / 0.9) * 0.16
+    return finish(room(boom + crack + earth + hiss + rocks(t, 44, 976, start_at=0.35) * 0.7, size=1.9, mix=0.3, tail=0.9), fade=0.4)
+
+
+def wisp_light():
+    """Brughiera, un fuoco fatuo che si accende davanti: una nota di vetro con un soffio sotto."""
+    t = seconds(0.9)
+    glass = bell(1174.0, t, 0.34, ((1.0, 1.0), (2.01, 0.35), (3.02, 0.12))) * 0.6
+    breath = bandpass(noise(t.size, 981), 700.0, 2600.0) * swell(t, 0.12, 1.5) * np.exp(-t / 0.2) * 0.35
+    return finish(room(glass * np.clip(t / 0.02, 0.0, 1.0) + breath, size=1.3, mix=0.4, tail=0.7), fade=0.15)
+
+
+def wisp_eyes():
+    """Brughiera, le luci false: due note storte che scivolano in basso, e un ringhio vicino."""
+    t = seconds(1.3)
+    wrong = (bell(1174.0, t, 0.25) * 0.3 + sine(glide(t, 622.0, 205.0)) * envelope(t, 0.01, 0.35) * 0.45 + sine(glide(t, 659.0, 211.0)) * envelope(t, 0.01, 0.35) * 0.45)
+    growl = lowpass(saw(glide(t, 74.0, 52.0)) * (0.6 + 0.4 * np.sin(2 * np.pi * 23.0 * t)), 620.0) * swell(t, 0.45, 1.6) * 0.9
+    return finish(room(wrong + growl, size=1.1, mix=0.25, tail=0.5), fade=0.2)
+
+
 def clang(length, freqs, decay, seed, bright=5200.0):
     """Un pezzo di ferro che batte: poche note stonate e un colpo secco davanti."""
     t = seconds(length)
@@ -1569,6 +1607,10 @@ SOUNDS = {
     "lair_hand": lair_hand,
     "lair_plant": lair_plant,
     "altar_rise": altar_rise,
+    "star_fall": star_fall,
+    "star_land": star_land,
+    "wisp_light": wisp_light,
+    "wisp_eyes": wisp_eyes,
     "relic_shown": relic_shown,
     "bard_melt": bard_melt,
     "bard_close": bard_close,

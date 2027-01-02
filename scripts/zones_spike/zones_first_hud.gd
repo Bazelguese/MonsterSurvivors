@@ -200,8 +200,7 @@ func _place_tags() -> void:
 func _place(camera: Camera3D, k: int) -> void:
 	var tag: Tag = Tag.new()
 	tag.track = _tracks[k]
-	var wide: float = maxf(Enamel.wide(_called(tag.track), NAME_SIZE), Enamel.wide(tag.track.kind.types[0].display_name, ELEMENT_SIZE))
-	tag.rect.size = Vector2(TAG_PICTURE + wide + TAG_PAD * 2.5, TAG_HIGH)
+	tag.rect.size = tag_size(tag.track.kind, _called(tag.track))
 	var free: Rect2 = Rect2(Vector2(EDGES.x, EDGES.y), _sheet.size - Vector2(EDGES.x + EDGES.z, EDGES.y + EDGES.w))
 	var places: Array[Vector3] = []
 	if tag.track.state == ZonesFirst.State.OUT:
@@ -233,16 +232,25 @@ func _draw_on(canvas: Control) -> void:
 
 # In smalto: una striscia nera storta, il rombo del suo elemento con chi è, nome ed elemento.
 func _draw_tag(canvas: Control, tag: Tag) -> void:
+	draw_tag(canvas, tag.rect, tag.track.kind, _called(tag.track), tag.track.is_known)
+
+
+## Quanto è grande il cartellino di questa creatura.
+static func tag_size(kind: EnemyData, called: String) -> Vector2:
+	return Vector2(TAG_PICTURE + maxf(Enamel.wide(called, NAME_SIZE), Enamel.wide(kind.types[0].display_name, ELEMENT_SIZE)) + TAG_PAD * 2.5, TAG_HIGH)
+
+
+static func draw_tag(canvas: Control, rect: Rect2, kind: EnemyData, called: String, is_known: bool) -> void:
 	var colors: EnamelConfig = Enamel.CONFIG
-	var tones: EnamelTones = Enamel.element(tag.track.kind.types[0])
-	var at: Vector2 = tag.rect.position
+	var tones: EnamelTones = Enamel.element(kind.types[0])
+	var at: Vector2 = rect.position
 	var half: float = TAG_HIGH * 0.5
-	canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(half, 10.0), Vector2(tag.rect.end.x, at.y + 4.0), Vector2(tag.rect.end.x - 12.0, tag.rect.end.y - 6.0), at + Vector2(half, TAG_HIGH - 8.0)]), Color(colors.ink, 0.92))
+	canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(half, 10.0), Vector2(rect.end.x, at.y + 4.0), Vector2(rect.end.x - 12.0, rect.end.y - 6.0), at + Vector2(half, TAG_HIGH - 8.0)]), Color(colors.ink, 0.92))
 	var middle: Vector2 = at + Vector2(half, half)
 	for rim: Array in [[half, colors.paper], [half - 5.0, tones.tones[2]]]:
 		canvas.draw_colored_polygon(PackedVector2Array([middle + Vector2(0.0, -rim[0]), middle + Vector2(rim[0], 0.0), middle + Vector2(0.0, rim[0]), middle + Vector2(-rim[0], 0.0)]), rim[1])
 	# Chi non si conosce è una sagoma nera.
-	Enamel.face(canvas, tag.track.kind.monster.sprite_at(0), Rect2(), middle, TAG_PICTURE * 0.68, PackedVector2Array(), 0.0, Color.WHITE if tag.track.is_known else colors.ink)
+	Enamel.face(canvas, kind.monster.sprite_at(0), Rect2(), middle, TAG_PICTURE * 0.68, PackedVector2Array(), 0.0, Color.WHITE if is_known else colors.ink)
 	var left: Vector2 = at + Vector2(TAG_PICTURE + TAG_PAD * 0.5, 0.0)
-	Enamel.write(canvas, left + Vector2(0.0, 36.0), _called(tag.track), NAME_SIZE, colors.paper)
-	Enamel.write(canvas, left + Vector2(0.0, 63.0), tag.track.kind.types[0].display_name, ELEMENT_SIZE, tones.tones[3])
+	Enamel.write(canvas, left + Vector2(0.0, 36.0), called, NAME_SIZE, colors.paper)
+	Enamel.write(canvas, left + Vector2(0.0, 63.0), kind.types[0].display_name, ELEMENT_SIZE, tones.tones[3])
