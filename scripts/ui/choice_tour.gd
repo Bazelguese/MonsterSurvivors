@@ -290,6 +290,7 @@ func _see_prizes() -> void:
 			if prizes._prompt == k:
 				break
 		await _key(KEY_E)
+		await _until(screen.is_ready_to_pick)
 		await _wait(_calm * 1.4)
 		_check("premio %s: E apre la scelta e il gioco è fermo" % kinds[k], screen.choice_count() > 1 and ($Main/TimeSystem as TimeSystem).sim_speed == 0.0, _who_waits())
 		for page: int in 2:
@@ -303,6 +304,7 @@ func _see_prizes() -> void:
 			await _key(KEY_1)
 			await _wait(_calm)
 		await _key(KEY_2 if k == 2 and screen.can_pick(1) else KEY_1)
+		await _until(func() -> bool: return not screen.is_giving())
 		await _wait(0.6)
 		await _through_due()
 		_check("preso, si torna a giocare", screen.choice_count() == 0 and ($Main/TimeSystem as TimeSystem).sim_speed > 0.0, _who_waits())

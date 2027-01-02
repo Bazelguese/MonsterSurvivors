@@ -270,6 +270,9 @@ func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector
 		for more: float in [0.9, 1.8] as Array[float]:
 			seen.append(far + beyond.normalized() * more + Vector3.UP * 0.4)
 	cost += SightLine.boxed(eye, seen, boxes) * _config.boxed_weight
+	if cost > most:
+		return cost
+	cost += maxf(_filled(view, boxes) - _config.filled_free, 0.0) * _config.filled_weight
 	# Chi scatta su per un pendio non deve uscire dall'inquadratura.
 	if _cast.can_act:
 		var land: Vector2 = LaunchForecast.home_after(_move, _home, points[0], points[1])
@@ -280,6 +283,19 @@ func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector
 	if far_end.distance_squared_to(_home) > 0.01:
 		cost += SightLine.boxed(middle, PackedVector3Array([far, far - Vector3.UP * 0.2]), boxes) * _config.lane_weight
 	return cost
+
+
+# Quanta parte dello schermo riempie una cosa solida più vicina del mostro: un tronco a un passo dalla telecamera può
+# lasciar vedere lui e la strada del colpo, e coprire tutto il resto.
+func _filled(view: CardScene.View, boxes: Array[Transform3D]) -> float:
+	var eye: Vector3 = CardScene.eye_of(view)
+	var way: Basis = Basis.looking_at(view.look - eye)
+	var half: float = tan(deg_to_rad(view.lens * 0.5))
+	var ends: PackedVector3Array = PackedVector3Array()
+	for x: float in [0.0, -0.9, -0.6, -0.3, 0.3, 0.6, 0.9] as Array[float]:
+		for y: float in [0.1, 0.6] as Array[float]:
+			ends.append(eye + way * Vector3(x * half * _scene.aspect(), y * half, -1.0) * view.distance * 0.8)
+	return SightLine.boxed(eye, ends, boxes)
 
 
 # Il domatore non si sposta: quanto dà fastidio, visto da lì. Davanti al mostro o al colpo, sulla sua strada, o così

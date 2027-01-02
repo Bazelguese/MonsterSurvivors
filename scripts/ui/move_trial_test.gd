@@ -427,6 +427,8 @@ func _spot_checks() -> void:
 		var hidden: float = _covered(_scene.shown_cast(), CardScene.eye_of(goal))
 		if hidden > 0.35:
 			covered.append("%s %.1f" % [at.round(), hidden])
+		if _walled() > 0.35:
+			covered.append("%s muro %.1f" % [at.round(), _walled()])
 		await _frames(10)
 		await _key(KEY_3)
 		await _through()

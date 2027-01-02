@@ -102,6 +102,8 @@ var _errors: ScriptErrors = ScriptErrors.new()
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	# I premi girati accanto alla loro luce hanno la loro prova (test_prize_film.tscn).
+	($Main/CardScene as CardScene).prize_config = null
 	# La notte scorsa di chi gioca non si tocca: un file di prova, e dentro qualcuno solo per chi ne parla.
 	LastNightSandbox.enter()
 	if OS.get_cmdline_user_args().has("--only=events_night") or OS.get_cmdline_user_args().has("--part=135"):

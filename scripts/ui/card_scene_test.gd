@@ -285,6 +285,12 @@ func _covered(cast: CardCast, eye: Vector3) -> float:
 	return shut + SightLine.boxed(eye, points, boxes) + float(buried) / points.size()
 
 
+# Mentre si prova una mossa: quanto schermo riempie una cosa solida davanti al mostro (0-1).
+func _walled() -> float:
+	var view: CardScene.View = _scene.goal()
+	return _scene.trial()._filled(view, _scene.boxes_near(view.look, view.distance + 2.0))
+
+
 func _is_inside(at: Vector3, solids: PackedVector3Array) -> bool:
 	var flat: Vector2 = Vector2(at.x, at.z)
 	var high: float = TerrainData.height(_scene.terrain, flat)

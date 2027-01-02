@@ -22,6 +22,8 @@ signal moves_offered(prize: ZonesPrizeData, squad: Array[MonsterData], stages: P
 signal places_offered(prize: ZonesPrizeData, entering: MonsterData, stage: int, field_places: int, reserve_places: int, more_field: bool, more_reserve: bool)
 signal place_gifted(in_field: bool)
 signal moves_wanted
+## Prima di ogni offerta, alla schermata: dov'è la luce (Vector2.INF = chiusa).
+signal spot_told(at: Vector2)
 signal prize_taken(index: int, prize: ZonesPrizeData)
 signal prize_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
 signal tamer_healed(fraction: float)
@@ -274,12 +276,14 @@ func _offer_stages(prize: ZonesPrizeData) -> void:
 func _begin(index: int) -> void:
 	_open = index
 	choice_changed.emit(true)
+	spot_told.emit(spot(index))
 
 
 func _close() -> int:
 	var index: int = _open
 	_open = -1
 	choice_changed.emit(false)
+	spot_told.emit(Vector2.INF)
 	return index
 
 

@@ -1,5 +1,5 @@
 class_name PactFilm
-extends RefCounted
+extends FieldFilm
 ## Il patto girato dove si gioca: un pezzo del regista delle carte (CardScene), che gli presta telecamera e segnali.
 ## Il prezzo: lei e il domatore, e uno strappo che le passa dentro. Scelto il prezzo è libera; poi la passiva (se è
 ## rara), chi lasci, e le mosse, che prova lei (MoveTrial). È solo da vedere: le regole sono di PactSystem, e finché il
@@ -11,9 +11,7 @@ enum Beat { ARRIVE, PRICE, FREE, PAGE, LEAVE }
 
 const SCREEN: Vector2 = Vector2(1920.0, 1080.0)
 
-var _scene: CardScene
 var _config: PactFilmConfig
-var _on: bool = false
 var _beat: Beat = Beat.ARRIVE
 var _clock: float = 0.0
 var _look: PactLook
@@ -51,10 +49,6 @@ var _crowd: PackedVector2Array = PackedVector2Array()
 func _init(scene: CardScene, config: PactFilmConfig) -> void:
 	_scene = scene
 	_config = config
-
-
-func is_on() -> bool:
-	return _on
 
 
 ## C'è la creatura? Si chiede prima di mettere in posa chiunque.
@@ -269,7 +263,7 @@ func _leave_page() -> void:
 		_find_price()
 	_scene.creature_led.emit(_man, false)
 	_scene.watch_wanted.emit(TerrainData.ground(_scene.terrain, _home, 0.5), _man - _scene.tamer_spot())
-	_frame(PackedVector2Array([_home, _home]), 0.6, 1.4, -1.0)
+	_frame(PackedVector2Array([_home, _home]), 0.6, 1.4, -1.0, _config.part_radius)
 
 
 func _say_ready(ready: bool) -> void:
@@ -294,7 +288,7 @@ func advance(delta: float) -> void:
 			if _clock - delta < _config.gone_seconds * 0.4 and _clock >= _config.gone_seconds * 0.4:
 				_scene.creature_led.emit(_man, false)
 				_scene.go_to(_close_view(_turn, _config.free_x, 0.0), _config.speed)
-				_frame(PackedVector2Array([_home, _home]), 0.6, 1.4, -1.0)
+				_frame(PackedVector2Array([_home, _home]), 0.6, 1.4, -1.0, _config.part_radius)
 			if _clock >= _config.free_seconds:
 				_end_free()
 		Beat.LEAVE:
@@ -323,7 +317,11 @@ func dawn() -> float:
 
 
 func jolt(seconds: float) -> Vector3:
-	return Vector3(sin(seconds * 71.0), sin(seconds * 83.0 + 1.0), 0.0) * _config.shake * _shake * _shake
+	return shaken(seconds, _config.shake * _shake * _shake)
+
+
+func sway() -> Vector2:
+	return _config.sway
 
 
 func shine(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
@@ -394,7 +392,7 @@ func _find_price() -> void:
 			continue
 		var turn: float = from + off
 		var at: Vector2 = _man_at(turn)
-		cost += _stuck(at, boxes) + absf(_rise(at)) * _config.steep_weight
+		cost += _stuck(at, boxes) * _config.blocked_weight + absf(_rise(at)) * _config.steep_weight
 		var eye: Vector3 = CardScene.eye_of(_price_view(turn, at, 0.0))
 		var middle: Vector3 = TerrainData.ground(_scene.terrain, _home, maxf(_cast.size.y * 0.5, 0.5))
 		var points: PackedVector3Array = PackedVector3Array([middle, TerrainData.ground(_scene.terrain, _home, 0.2)])
@@ -434,19 +432,10 @@ func _rise(at: Vector2) -> float:
 	return TerrainData.ground(_scene.terrain, at).y - TerrainData.ground(_scene.terrain, _home).y
 
 
-# Lì non ci può stare nessuno: dentro una pietra, o dove non si cammina.
-func _stuck(at: Vector2, boxes: Array[Transform3D]) -> float:
-	var feet: Vector3 = TerrainData.ground(_scene.terrain, at, 0.15)
-	var cost: float = SightLine.boxed(feet + Vector3.UP * 1.7, PackedVector3Array([feet]), boxes) * _config.blocked_weight
-	if _scene.map_shape != null and not _scene.map_shape.is_free(at, false):
-		cost += _config.blocked_weight
-	return cost
-
-
 func _show_price() -> void:
 	var k: int = _look.index
 	_scene.go_to(_price_view(_turn + _pick(_config.price_turns, k), _man, _pick(_config.price_closer, k)), _config.speed if _beat == Beat.ARRIVE else _config.near_speed)
-	_frame(PackedVector2Array([_home + (_home - _man) * 0.7, _man]), 1.2, 2.3, -2.6)
+	_frame(PackedVector2Array([_home + (_home - _man) * 0.7, _man]), 1.2, 2.3, -2.6, _config.part_radius)
 
 
 func _pick(list: PackedFloat32Array, k: int) -> float:
@@ -460,7 +449,7 @@ func _price_view(turn: float, at: Vector2, closer: float) -> CardScene.View:
 	var distance: float = (_config.price_distance - closer) * room
 	# Su un pendio si guarda un po' più in alto, o in basso: la testa di lui non deve uscire.
 	var high: float = _config.price_look.y * lerpf(1.0, room, 0.5) + _rise(at) * (_config.price_rise + _config.price_look.x - 1.0)
-	return _make_view(TerrainData.ground(_scene.terrain, at.lerp(_home, _config.price_look.x), high), _config.price_tilt, turn, distance, _config.look_up)
+	return _make_view(TerrainData.ground(_scene.terrain, at.lerp(_home, _config.price_look.x), high), _config.price_tilt, turn, distance, _config.lens, _config.look_up)
 
 
 # Lei da vicino, in quel punto dello schermo.
@@ -470,26 +459,7 @@ func _close_view(turn: float, x: float, up: float) -> CardScene.View:
 		distance *= 1.25
 	var half: float = tan(deg_to_rad(_config.lens * 0.5))
 	var way: Basis = Basis(Vector3.UP, deg_to_rad(turn))
-	return _make_view(TerrainData.ground(_scene.terrain, _home, _cast.size.y * 0.5) + way.x * 2.0 * distance * half * _scene.aspect() * (0.5 - x), _config.free_tilt, turn, distance, up)
-
-
-func _make_view(look: Vector3, tilt: float, turn: float, distance: float, up: float) -> CardScene.View:
-	var view: CardScene.View = CardScene.View.new()
-	view.look = look - Vector3.UP * distance * tan(deg_to_rad(_config.lens * 0.5)) * 2.0 * up
-	view.tilt = tilt
-	view.turn = turn
-	view.distance = distance
-	view.lens = _config.lens
-	return view
-
-
-# Cosa si guarda: gli altri si fanno trasparenti davanti, erba e bandiere si aprono.
-func _frame(points: PackedVector2Array, pad: float, clear: float, front_gap: float) -> void:
-	_scene.trial_framed.emit(points, pad)
-	_scene.front_cleared.emit(clear, front_gap)
-	var goal: CardScene.View = _scene.goal()
-	var way: Basis = Basis(Vector3.UP, deg_to_rad(goal.turn))
-	_scene.part_grass(points[0].lerp(points[-1], 0.5), Vector2(way.z.x, way.z.z) * goal.distance * 1.1, _config.part_radius + points[0].distance_to(points[-1]) * 0.5)
+	return _make_view(TerrainData.ground(_scene.terrain, _home, _cast.size.y * 0.5) + way.x * 2.0 * distance * half * _scene.aspect() * (0.5 - x), _config.free_tilt, turn, distance, _config.lens, up)
 
 
 # --- Chi lasci --------------------------------------------------------------------------------------
@@ -511,7 +481,7 @@ func _line_up() -> void:
 		var eye: Vector3 = CardScene.eye_of(_row_view(from + off, 0.0))
 		var heads: PackedVector3Array = PackedVector3Array()
 		for at: Vector2 in _spots(from + off):
-			cost += _stuck(at, boxes)
+			cost += _stuck(at, boxes) * _config.blocked_weight
 			heads.append(TerrainData.ground(_scene.terrain, at, 0.2))
 			heads.append(TerrainData.ground(_scene.terrain, at, 0.8))
 		cost += SightLine.boxed(eye, heads, boxes) * _config.solid_weight
@@ -524,7 +494,7 @@ func _line_up() -> void:
 	# Il domatore sta accanto a lei: da qui non si vede.
 	_scene.watch_wanted.emit(TerrainData.ground(_scene.terrain, _row_middle(_turn), 0.6), _home - _away(_turn) * (_config.row_distance + 3.0) - _scene.tamer_spot())
 	_scene.go_to(_row_view(_turn, _sides[_look.index]), _config.speed)
-	_frame(PackedVector2Array([spots[0], spots[-1]]), 1.0, 1.7, -1.1)
+	_frame(PackedVector2Array([spots[0], spots[-1]]), 1.0, 1.7, -1.1, _config.part_radius)
 
 
 func _away(turn: float) -> Vector2:
@@ -546,4 +516,4 @@ func _row_view(turn: float, side: float) -> CardScene.View:
 	var distance: float = _config.row_distance * maxf(1.0, _tallest / _config.row_fits)
 	var seen: float = side - clampf(side * 0.55, -_config.row_off, _config.row_off)
 	var look: Vector2 = _row_middle(turn) + CameraConfig.turn_ground(Vector2(seen, 0.5), turn)
-	return _make_view(TerrainData.ground(_scene.terrain, look, 0.75 * maxf(1.0, _tallest / _config.row_fits)), _config.row_tilt, turn - clampf(side * _config.row_turn, -9.0, 9.0), distance, _config.look_up)
+	return _make_view(TerrainData.ground(_scene.terrain, look, 0.75 * maxf(1.0, _tallest / _config.row_fits)), _config.row_tilt, turn - clampf(side * _config.row_turn, -9.0, 9.0), distance, _config.lens, _config.look_up)

@@ -7844,6 +7844,20 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
 - Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.
 
+## 2027-01-02 — I premi accanto alla loro luce: bozza filmata (da giudicare)
+
+- Davide: "Unisci e fai i premi". Unita la PR 264. Prima di costruire, una bozza girata nella brughiera vera: il domatore tende la mano verso la luce, e dentro la luce si vede cosa darebbe il premio (il mostro già evoluto, le mosse che non ha, il posto vuoto).
+- Progetto in `docs/superpowers/specs/2027-01-02-premi-dove-si-gioca-design.md`, foto 33-38 in `docs/bozze/interfaccia/25_luoghi/`. Nel gioco non è cambiato niente.
+- Resta aperto: il giudizio di Davide, e se Cura, Due livelli e Focus +40 (niente da scegliere) restano immediati.
+
+## 2027-01-02 — I premi accanto alla loro luce: nel gioco
+
+- Davide: "Sì, costruiscili". Evoluzione, Mosse scordate e Un posto in più si girano accanto alla colonna di luce, in brughiera e Bosco (`PrizeFilm`, `SquadCircle`, `PrizeLight`; prova `test_prize_film`). Il premio cambia solo quando la luce arriva al mostro; l'evoluzione comincia da lì senza stacchi.
+- Tolta la schermata a figurine (`ZonesPrizeBoard`): le scritte sono quelle del patto. Cura, Due livelli e Focus +40 restano immediati.
+- Corretti guardando le foto, anche per il patto: l'ombra della cavalcatura restava a terra quando lei spariva, e perle, fili e segni di certi mostri restavano a mezz'aria. Un nome lungo con sei mostri usciva dal bordo.
+- Corretto nella prova delle mosse (anche patto e mossa da imparare): accanto alla Quercia il tronco riempiva lo schermo, perché si controllava solo che non coprisse il mostro e la strada del colpo. Ora conta anche quanto schermo riempie.
+- Giudizio di Davide, 2027-01-02: "Unisci e fai il cimelio". Restano gli fps sul suo PC.
+
 ## 2027-01-02 — Eventi della brughiera, passo V5: la notte scorsa, la brughiera si sveglia (da giudicare giocando)
 
 - Davide: "Unisci la PR 265 e fai il V5". **La notte scorsa:** se l'ultima partita nella brughiera l'hai persa (anche nel duello), nel secondo atto qualcuno ti aspetta. È il domatore di quella partita, corrotto, con gli stessi vestiti e la stessa sciarpa, e accanto ha i mostri che avevi in campo. Lui non combatte: ti guarda e dà gli ordini. Messi a terra tutti i suoi entro un minuto e mezzo, tende la mano e si disfa, e con uno di loro puoi fare il patto. **La brughiera si sveglia:** nel terzo atto la campana suona da sola, e per un minuto e mezzo tutti i luoghi colpiscono solo i corrotti. Se ne battono 150 i luoghi restano dalla tua parte fino alla fine, e gli eserciti calano da soli.
