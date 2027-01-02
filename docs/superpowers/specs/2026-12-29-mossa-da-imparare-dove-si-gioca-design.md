@@ -10,8 +10,8 @@ Davide, 2026-12-29: visto il filmato della bozza, "Sì, costruiscila". Foto dell
    si sceglie. È solo da vedere: i nemici lampeggiano, nessuno perde vita.
 2. In basso uno strappo nero largo quanto lo schermo: la lama col nome e i numeri, cosa fa, le mosse che ha adesso, tre
    scelte (Impara, Sostituisci, Rifiuta).
-3. "Quale mossa lascia il posto a …?": le mosse che ha in fila; quella guardata la prova, ogni volta dal lato opposto a
-   prima. Accanto danno e ricarica prima ▶ dopo, e cosa si perde.
+3. "Quale mossa lascia il posto a …?": le mosse che ha in fila; quella guardata la prova (all'inizio ogni
+   volta dal lato opposto; cambiato, vedi in fondo). Accanto danno e ricarica prima ▶ dopo, e cosa si perde.
 4. Scelta la mossa: un lampo del suo colore. Se c'è un'altra mossa da decidere la telecamera va da quel mostro; se ci
    sono le carte va da chi riceve la carta. Non torna su in mezzo. Se no, il gioco riparte.
 
@@ -47,3 +47,10 @@ scena di luce), patto, premi.
 - Il giudizio di Davide giocando, e gli fps sul suo PC.
 - Il suono della mossa si sente solo la prima volta che la prova.
 - Dopo, uno alla volta: patto, premi, cimelio, evoluzione.
+
+## Il domatore sta fermo (2027-01-02)
+
+Davide, visto il patto: "il domatore mica si deve spostare durante la dimostrazione di una mossa o l'altra". Il suo posto
+si decide una volta sola (nella mossa da imparare con la prima, nel patto è quello del prezzo) e resta quello: da una
+mossa all'altra girano la telecamera e la direzione del colpo. Anche la telecamera non passa più ogni volta dal lato
+opposto: resta dov'è finché non serve girare, perché così si capisce che nessuno si è mosso.

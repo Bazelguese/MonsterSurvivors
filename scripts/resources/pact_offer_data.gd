@@ -29,3 +29,5 @@ enum Effect {
 @export var effect: Effect = Effect.MAX_HP_SHARE
 ## Il numero del costo (vedi Effect).
 @export var amount: float = 0.0
+## Il colore di quello che si cede: la lama, e la luce ai piedi del domatore.
+@export var light: Color = Color(0.5, 0.62, 0.78)

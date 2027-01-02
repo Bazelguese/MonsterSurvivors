@@ -2,8 +2,9 @@ class_name MoveTrial
 extends RefCounted
 ## La mossa da imparare, provata dove si sta giocando: un pezzo del regista delle carte (CardScene), che gli presta
 ## telecamera e segnali. Il mostro la mossa la fa, col suo gesto e il suo disegno, sui nemici che ha attorno, e la
-## rifà finché non si sceglie; guardandone un'altra prova quella, dal lato opposto. È solo da vedere: nessuno perde
-## vita e finita la scena ognuno è dov'era.
+## rifà finché non si sceglie; guardandone un'altra prova quella. Il domatore sta in un posto solo per tutta la prova:
+## da una mossa all'altra girano la telecamera e la direzione del colpo, mai lui. È solo da vedere: nessuno perde vita
+## e finita la scena ognuno è dov'era.
 ## Progetto: docs/superpowers/specs/2026-12-29-mossa-da-imparare-dove-si-gioca-design.md.
 
 const PERSON: float = 0.7
@@ -13,6 +14,10 @@ const AROUND: float = 14.0
 const ENEMY: float = 0.35
 ## Un nemico gli sta davanti se è più vicino alla telecamera, entro questa striscia.
 const BEFORE: Vector2 = Vector2(2.5, 0.9)
+## In quanti punti si guarda la strada del colpo.
+const LANE_LOOKS: int = 9
+## Un nemico sta dalla parte del domatore entro quest'angolo, in radianti.
+const BESIDE_HIM: float = 0.9
 const FASTEST_FIRE: float = 0.02
 const LONGEST_DASH: float = 11.5
 const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.BONES]
@@ -33,6 +38,10 @@ var _a: Vector2 = Vector2.ZERO
 var _b: Vector2 = Vector2.ZERO
 var _land: Vector2 = Vector2.ZERO
 var _tamer_at: Vector2 = Vector2.ZERO
+# Dove batte un colpo a testa se attorno non c'è nessuno.
+var _nobody: Vector2 = Vector2.ZERO
+# Il posto del domatore, lo stesso per tutte le mosse che si guardano (INF = da scegliere con la prima).
+var _post: Vector2 = Vector2.INF
 # Da quando è cominciata questa prova (sotto zero: la telecamera ci sta andando) e cosa è già successo.
 var _clock: float = 0.0
 var _acted: bool = false
@@ -87,6 +96,21 @@ func watch(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> 
 	_scene.trial_wanted.emit(monster, _scene.config)
 	if _cast == null or _cast.kind != CardCast.Kind.MONSTER:
 		return false
+	if not _on or monster != _monster:
+		_post = Vector2.INF
+	_take(monster, data, stage, move)
+	return true
+
+
+## Nel patto: la mossa la prova la creatura, che non è ancora della squadra, e il domatore resta dov'è (man).
+func watch_creature(cast: CardCast, data: MonsterData, stage: int, move: TechniqueData, man: Vector2) -> void:
+	_clear()
+	_cast = cast
+	_post = man
+	_take(-1, data, stage, move)
+
+
+func _take(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> void:
 	var is_new: bool = not _on or monster != _monster
 	_monster = monster
 	_data = data
@@ -100,7 +124,6 @@ func watch(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> 
 		_move = shorter
 	var element: TypeData = move.element_in(data, stage)
 	_tones = Enamel.element(element) if element != null else Enamel.CONFIG.off
-	_side = 1.0 if is_new else -_side
 	_home = _cast.at
 	if not _on:
 		_on = true
@@ -109,8 +132,7 @@ func watch(monster: int, data: MonsterData, stage: int, move: TechniqueData) -> 
 	# A gioco fermo la bestia da cui è uscito deve potersi fare da parte.
 	_scene.steed_paced.emit(1.0)
 	_clock = -(_config.first_wait if is_new else _config.next_wait)
-	_aim()
-	return true
+	_aim(1.0 if is_new else _side)
 
 
 func on_cast_told(cast: CardCast) -> void:
@@ -155,17 +177,19 @@ func _is_round() -> bool:
 	return _stays() or _move.shape == TechniqueData.Shape.CIRCLE
 
 
-# La mossa è per il domatore, o parte da lui: allora sta davanti al mostro.
+# La mossa è per il domatore, o parte da lui: allora si guardano tutti e due, col domatore davanti al mostro.
 func _is_for_tamer() -> bool:
 	return not _cast.tamer_rides and (_move.helps_ally() or _move.from_tamer or _move.follows_tamer or _move.effect in TAMER_EFFECTS)
 
 
 # Dove ci sono più nemici da prendere, e niente in mezzo: né fra la telecamera e lui, né fra lui e il bersaglio.
-func _aim() -> void:
+# wanted = il lato di quella di prima: girare poco aiuta a capire che mostro e domatore non si sono mossi. Si passa
+# dall'altro solo se così si vede meglio.
+func _aim(wanted: float) -> void:
 	_scene.crowd_wanted.emit()
 	var reaches: PackedFloat32Array = PackedFloat32Array([minf(_move.attack_range, _config.longest)])
 	if _is_for_tamer():
-		reaches = PackedFloat32Array([_config.tamer_ahead.x])
+		reaches = PackedFloat32Array([_home.distance_to(_post) if _post.is_finite() else _config.tamer_ahead.x])
 	elif _stays():
 		reaches = PackedFloat32Array([0.0])
 	elif _is_round():
@@ -177,32 +201,60 @@ func _aim() -> void:
 	var solids: PackedVector3Array = SightLine.around(_home, 10.0, PackedVector3Array(), _scene.terrain, _scene.map_shape)
 	var boxes: Array[Transform3D] = _scene.boxes_near(middle, 10.0)
 	var from: float = _scene.shown_turn()
-	var best: Vector2 = Vector2(from, reaches[0])
+	var best: Vector3 = Vector3(from, reaches[0], wanted)
 	var most: float = -INF
-	for n: int in _config.ways:
-		var off: float = _config.way_step * ceili(n * 0.5) * (1.0 if n % 2 == 0 else -1.0)
-		for reach: float in reaches:
-			var points: PackedVector2Array = _points(from + off, reach)
-			var count: int = _count_inside(points)
-			var score: float = mini(count, _config.most_caught) * _config.caught_weight + (_config.first_caught if count > 0 else 0.0) - absf(off) * _config.turn_weight
-			# Gli altri conti tolgono e basta.
-			if score > most:
-				score -= _cost(from + off, reach, points, middle, solids, boxes)
+	for side_of: float in ([wanted, -wanted] if _post.is_finite() else [wanted]) as Array[float]:
+		_side = side_of
+		for off: float in _turns(from):
+			for reach: float in reaches:
+				var points: PackedVector2Array = _points(from + off, reach)
+				var count: int = _count_inside(points)
+				var score: float = mini(count, _config.most_caught) * _config.caught_weight + (_config.first_caught if count > 0 else 0.0) - absf(off) * _config.turn_weight
+				if side_of != wanted:
+					score -= _config.side_weight
+				# Gli altri conti tolgono e basta.
 				if score > most:
-					most = score
-					best = Vector2(from + off, reach)
+					score -= _cost(from + off, reach, points, middle, solids, boxes, score - most)
+					if score > most:
+						most = score
+						best = Vector3(from + off, reach, side_of)
+	_side = best.z
 	_settle(best.x, best.y)
 
 
-func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector3, solids: PackedVector3Array, boxes: Array[Transform3D]) -> float:
-	var eye: Vector3 = CardScene.eye_of(_view(turn, reach))
+# Di quanto si può girare, cominciando dal poco. Se la mossa è per il domatore, che non si sposta, solo da dove si
+# vede lui davanti al mostro.
+func _turns(from: float) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	var middle: float = 0.0
+	var step: float = _config.way_step
+	var count: int = _config.ways
+	if _is_for_tamer() and _post.is_finite():
+		var ahead: Vector2 = Vector2(_config.tamer_ahead.x * _side, _config.tamer_ahead.y)
+		middle = rad_to_deg(wrapf(ahead.angle() - (_post - _home).angle() - deg_to_rad(from), -PI, PI))
+		step = _config.tamer_step
+		count = _config.tamer_ways
+	for n: int in count:
+		out.append(middle + step * ceili(n * 0.5) * (1.0 if n % 2 == 0 else -1.0))
+	return out
+
+
+# Oltre most non serve più sapere quanto: le cose solide, che costano tempo, si guardano per ultime.
+func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector3, solids: PackedVector3Array, boxes: Array[Transform3D], most: float) -> float:
+	var view: CardScene.View = _view(turn, reach)
+	var eye: Vector3 = CardScene.eye_of(view)
 	var toward: Vector2 = (Vector2(eye.x, eye.z) - _home).normalized()
-	var cost: float = SightLine.hidden(eye, middle, _scene.terrain, _scene.map_shape, solids) * _config.hidden_weight
+	var cost: float = 0.0
 	for at: Vector2 in _near:
 		var off: Vector2 = at - _home
 		if off.length_squared() < BEFORE.x * BEFORE.x and off.dot(toward) > 0.1 and absf(off.cross(toward)) < BEFORE.y:
 			cost += _config.crowd_weight
 	var far_end: Vector2 = _home + _home.direction_to(points[1]) * minf(_home.distance_to(points[1]), _config.longest)
+	if _post.is_finite() and not _cast.tamer_rides and not _is_for_tamer():
+		cost += _in_the_way(view, points, far_end)
+	if cost > most:
+		return cost
+	cost += SightLine.hidden(eye, middle, _scene.terrain, _scene.map_shape, solids) * _config.hidden_weight
 	var far: Vector3 = TerrainData.ground(_scene.terrain, far_end, 0.4)
 	var seen: PackedVector3Array = PackedVector3Array([middle, middle + Vector3.UP * 0.6, middle - Vector3.UP * 0.4])
 	for k: int in range(1, 5):
@@ -218,26 +270,99 @@ func _cost(turn: float, reach: float, points: PackedVector2Array, middle: Vector
 		for more: float in [0.9, 1.8] as Array[float]:
 			seen.append(far + beyond.normalized() * more + Vector3.UP * 0.4)
 	cost += SightLine.boxed(eye, seen, boxes) * _config.boxed_weight
+	# Chi scatta su per un pendio non deve uscire dall'inquadratura.
+	if _cast.can_act:
+		var land: Vector2 = LaunchForecast.home_after(_move, _home, points[0], points[1])
+		if land.distance_squared_to(_home) > 0.25:
+			cost += _out_of_sight(view, land) * _config.away_weight
 	if _is_for_tamer():
-		cost += _hides_tamer(points[0] if _move.helps_ally() else _ahead(turn), eye, boxes) * _config.tamer_weight
+		cost += _hides_tamer(_ahead(turn), eye, boxes) * _config.tamer_weight
 	if far_end.distance_squared_to(_home) > 0.01:
 		cost += SightLine.boxed(middle, PackedVector3Array([far, far - Vector3.UP * 0.2]), boxes) * _config.lane_weight
 	return cost
+
+
+# Il domatore non si sposta: quanto dà fastidio, visto da lì. Davanti al mostro o al colpo, sulla sua strada, o così
+# vicino alla telecamera da riempire lo schermo.
+func _in_the_way(view: CardScene.View, points: PackedVector2Array, far_end: Vector2) -> float:
+	var eye: Vector3 = CardScene.eye_of(view)
+	var way: Basis = Basis.looking_at(view.look - eye)
+	var half: float = tan(deg_to_rad(view.lens * 0.5))
+	var him: Vector3 = (TerrainData.ground(_scene.terrain, _post, 0.9) - eye) * way
+	var cost: float = 0.0
+	if -him.z < 0.3 or absf(him.x / -him.z) - 0.5 / maxf(-him.z, 0.5) > half * _scene.aspect():
+		return _config.lane_man_weight * float(_on_lane(points, far_end))
+	cost += clampf(1.0 - (-him.z - _config.near_man.x) / _config.near_man.y, 0.0, 1.0) * _config.near_man_weight
+	# Di lato, contato in angoli: lui e quello che non deve coprire.
+	var at: float = him.x / -him.z
+	var wide: float = PERSON * 0.5 / -him.z
+	# Sulla strada del colpo, o tagliato a metà dal bordo dello schermo: meglio comunque che lanciarla a vuoto.
+	var aside: float = _config.lane_man_weight * float(_on_lane(points, far_end)) + (_config.cut_man_weight if absf(at) + wide > half * _scene.aspect() else 0.0)
+	for k: int in LANE_LOOKS:
+		# Un colpo a cerchio batte solo là: la strada in mezzo è libera.
+		if _is_round() and k > 0 and k < LANE_LOOKS - 1:
+			continue
+		var spot: Vector3 = (TerrainData.ground(_scene.terrain, _home.lerp(far_end, float(k) / (LANE_LOOKS - 1)), 0.6) - eye) * way
+		if spot.z < him.z - 0.05 and absf(spot.x / -spot.z - at) < wide + (_cast.size.x * 0.4 if k == 0 else 0.3) / -spot.z:
+			if k == 0:
+				cost += _config.before_man_weight * 1.5
+			else:
+				aside += _config.before_man_weight
+			break
+		if far_end == _home:
+			break
+	return cost + aside
+
+
+# Il domatore sta dove passa il colpo, o dove batte. Chi colpisce tutto attorno a sé lo prende comunque dentro.
+func _on_lane(points: PackedVector2Array, far_end: Vector2) -> bool:
+	if far_end == _home or _stays():
+		return false
+	if _is_round():
+		return _is_inside(_post, points)
+	return Geometry2D.get_closest_point_to_segment(_post, _home, far_end).distance_to(_post) < minf(_move.width * 0.5, 1.2) + PERSON * 0.7
+
+
+# Di quanto chi si ferma lì esce dal posto libero dello schermo (sopra lo strappo), contando quant'è alto.
+func _out_of_sight(view: CardScene.View, at: Vector2) -> float:
+	var eye: Vector3 = CardScene.eye_of(view)
+	var way: Basis = Basis.looking_at(view.look - eye)
+	var half: float = tan(deg_to_rad(view.lens * 0.5))
+	var out: float = 0.0
+	for high: float in [0.0, _cast.size.y] as Array[float]:
+		var seen: Vector3 = (TerrainData.ground(_scene.terrain, at, high) - eye) * way
+		var deep: float = maxf(-seen.z, 0.1) * half
+		var high_on: float = seen.y / deep
+		out += maxf(high_on - _config.sight.x, 0.0) + maxf(_config.sight.y - high_on, 0.0) + maxf(absf(seen.x / deep / _scene.aspect()) - _config.sight.z, 0.0)
+	return minf(out, 1.0)
+
+
+# Il dislivello fino a dove arriva il colpo: lo sguardo ne segue una parte.
+func _slope(turn: float, reach: float) -> float:
+	if _is_for_tamer() or _stays():
+		return 0.0
+	var end: Vector2 = _points(turn, reach)[1]
+	end = _home + (end - _home).limit_length(_config.longest)
+	return TerrainData.ground(_scene.terrain, end).y - TerrainData.ground(_scene.terrain, _home).y
 
 
 func _settle(turn: float, reach: float) -> void:
 	var points: PackedVector2Array = _points(turn, reach)
 	_a = points[0]
 	_b = points[1]
-	_tamer_at = _tamer_spot(turn, CardScene.eye_of(_view(turn, reach)))
+	if not _post.is_finite():
+		_post = _tamer_spot(turn, CardScene.eye_of(_view(turn, reach)))
+	_tamer_at = _home if _cast.tamer_rides else _post
 	_land = LaunchForecast.home_after(_move, _home, _a, _b) if _cast.can_act else _home
+	_nobody = _home + _way(turn) * _config.reaches[0]
 	_caught = PackedInt32Array()
 	_delays = PackedFloat32Array()
 	if _move.effect == TechniqueData.Effect.SCATTER:
 		# Un colpo a testa, tutti insieme.
 		for at: Vector2 in _picks():
-			_caught.append(_numbers[_near.find(at)])
-			_delays.append(0.0)
+			if _near.has(at):
+				_caught.append(_numbers[_near.find(at)])
+				_delays.append(0.0)
 	elif _move.hurts():
 		for k: int in _near.size():
 			if _is_inside(_near[k], points):
@@ -257,10 +382,15 @@ func _settle(turn: float, reach: float) -> void:
 	_pose(0.0)
 
 
+# Da che parte la lancia: di lato e verso il fondo.
+func _way(turn: float) -> Vector2:
+	var angle: float = deg_to_rad(_config.aim_degrees)
+	return CameraConfig.turn_ground(Vector2(_side * cos(angle), -sin(angle)), turn)
+
+
 func _points(turn: float, reach: float) -> PackedVector2Array:
 	var tamer: Vector2 = _ahead(turn) if _is_for_tamer() else _home
-	var angle: float = deg_to_rad(_config.aim_degrees)
-	var way: Vector2 = CameraConfig.turn_ground(Vector2(_side * cos(angle), -sin(angle)), turn)
+	var way: Vector2 = _way(turn)
 	var a: Vector2 = _home
 	var b: Vector2 = _home + way * _move.attack_range
 	if _move.helps_ally():
@@ -273,10 +403,9 @@ func _points(turn: float, reach: float) -> PackedVector2Array:
 	return LaunchForecast.kept(_move, _home, points[0], points[1], _scene.map_shape, _cast.floats)
 
 
-# Dove si vede il domatore. In sella non si sposta: quello che è per lui si vede sul mostro.
+# Dove mettere il domatore per tutta la prova: accanto al mostro, o davanti se la prima mossa è per lui. In sella non
+# si sposta: quello che è per lui si vede sul mostro.
 func _tamer_spot(turn: float, eye: Vector3) -> Vector2:
-	if _cast.tamer_rides:
-		return _home
 	if _is_for_tamer():
 		return _ahead(turn)
 	var boxes: Array[Transform3D] = _scene.boxes_near(TerrainData.ground(_scene.terrain, _home, 0.6), 10.0)
@@ -284,13 +413,25 @@ func _tamer_spot(turn: float, eye: Vector3) -> Vector2:
 	var least: float = INF
 	for place: Vector2 in _config.tamer_behind:
 		var at: Vector2 = _beside(place, turn)
-		var cost: float = _hides_tamer(at, eye, boxes)
+		var cost: float = _hides_tamer(at, eye, boxes) + toward(_home, at, _near, AROUND) * _config.crowd_side_weight
 		if cost < least:
 			least = cost
 			best = at
 		if cost <= 0.0:
 			break
 	return best
+
+
+## Quanta parte dei nemici entro reach da home sta dalla parte di at, dove si mette il domatore: da lì in poi i colpi
+## non possono andarci senza passargli addosso.
+static func toward(home: Vector2, at: Vector2, foes: PackedVector2Array, reach: float) -> float:
+	var count: int = 0
+	var all: int = 0
+	for foe: Vector2 in foes:
+		if foe.distance_squared_to(home) < reach * reach:
+			all += 1
+			count += int(absf((at - home).angle_to(foe - home)) < BESIDE_HIM)
+	return float(count) / maxi(all, 1)
 
 
 func _hides_tamer(at: Vector2, eye: Vector3, boxes: Array[Transform3D]) -> float:
@@ -302,8 +443,9 @@ func _hides_tamer(at: Vector2, eye: Vector3, boxes: Array[Transform3D]) -> float
 	return SightLine.boxed(eye, points, boxes)
 
 
+# Dov'è il domatore per una mossa che è per lui.
 func _ahead(turn: float) -> Vector2:
-	return _beside(_config.tamer_ahead, turn)
+	return _post if _post.is_finite() else _beside(_config.tamer_ahead, turn)
 
 
 func _beside(place: Vector2, turn: float) -> Vector2:
@@ -328,7 +470,7 @@ func _view(turn: float, reach: float) -> CardScene.View:
 	var half: float = tan(deg_to_rad(_config.lens * 0.5))
 	# Chi è alto si guarda da più lontano, e più su: deve stare intero sopra lo strappo.
 	numbers.x = maxf(numbers.x, _cast.size.y / (2.0 * half * _config.tallest))
-	var high: float = maxf(_config.look_height, _cast.size.y * _config.look_share)
+	var high: float = maxf(_config.look_height, _cast.size.y * _config.look_share) + clampf(_slope(turn, reach) * _config.slope_share, 0.0, _config.slope_most)
 	var across: float = 2.0 * numbers.x * half * _scene.aspect()
 	var way: Basis = Basis(Vector3.UP, deg_to_rad(turn))
 	var view: CardScene.View = CardScene.View.new()
@@ -411,6 +553,8 @@ func _picks() -> PackedVector2Array:
 	if _move.effect != TechniqueData.Effect.SCATTER:
 		return out
 	var places: Array = Array(_near).filter(func(at: Vector2) -> bool: return at.distance_to(_home) < _config.longest)
+	if places.is_empty():
+		places.append(_nobody)
 	places.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.distance_squared_to(_a) < q.distance_squared_to(_a))
 	return PackedVector2Array(places.slice(0, maxi(_move.pick_count, 1)))
 

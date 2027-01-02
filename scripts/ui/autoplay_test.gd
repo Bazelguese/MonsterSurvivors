@@ -1325,16 +1325,19 @@ func _make_pact() -> void:
 	# Con la pausa del patto possono arrivare prima le proposte delle mosse.
 	if _learning_open:
 		await _handle_learning()
+	await _until_deal()
 	await _wait(PACT_SHOW_SECONDS)
 	var offer_index: int = _pact_offer - 1 if _pact_offer > 0 else randi() % _pact_offer_names.size()
 	offer_index = clampi(offer_index, 0, _pact_offer_names.size() - 1)
 	var offer_name: String = _pact_offer_names[offer_index]
 	var shown: String = ", ".join(_pact_offer_names)
 	await _key(KEY_1 + offer_index)
+	await _until_deal()
 	await _wait(PACT_SHOW_SECONDS)
 	# Una creatura rara (brughiera): una passiva a caso fra tutte.
 	if _pact_screen.shown_page() == "passive":
 		await _key(KEY_1 + randi() % _pact_screen.choice_count())
+		await _until_deal()
 		await _wait(PACT_SHOW_SECONDS)
 	# Con un posto in riserva si passa subito alle mosse: nessuno se ne va.
 	var room: bool = _pact_screen.shown_page() == "mosse"
@@ -1371,11 +1374,20 @@ func _make_pact() -> void:
 	_busy = false
 
 
+# La scena del patto: finché le scritte non ci sono un tasto la farebbe solo finire.
+func _until_deal() -> void:
+	for n: int in 600:
+		if _pact_screen.is_ready_to_pick() or _pact_screen.shown_page() == "":
+			return
+		await get_tree().process_frame
+
+
 # La pagina delle mosse del patto (M30): le 2 mosse d'inizio della creatura
 # che arriva al posto del mostro dello slot. Le prime 2 (già scelte), o a caso
 # coi tasti Q E R F se --start-moves dice "random" per quel posto; poi Invio.
 # Restituisce i nomi delle mosse scelte.
 func _choose_recruit_moves(slot: int) -> String:
+	await _until_deal()
 	await _wait(PACT_SHOW_SECONDS)
 	var spec: String = _start_moves[mini(slot, _start_moves.size() - 1)].strip_edges() if not _start_moves.is_empty() else "-"
 	if spec == "random":

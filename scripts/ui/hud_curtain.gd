@@ -16,6 +16,7 @@ const FADE_SECONDS: float = 0.2
 var _focus: bool = false
 var _camera_busy: bool = false
 var _menu: bool = false
+var _pact: bool = false
 var _tints: Dictionary[CanvasLayer, CanvasModulate] = {}
 
 
@@ -66,9 +67,15 @@ func on_trial_changed(active: bool, _lasting: float, _pace: float) -> void:
 	on_menu_shown_changed(active)
 
 
+## Da collegare al segnale pact_changed del sistema Patto: la sua schermata copre tutto.
+func on_pact_changed(active: bool) -> void:
+	_pact = active
+	_start()
+
+
 ## Adesso questo pezzo deve stare via?
 func is_hidden(layer: CanvasLayer) -> bool:
-	if _menu:
+	if _menu or _pact:
 		return true
 	if _focus:
 		return layer.is_in_group(IN_FOCUS)

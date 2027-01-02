@@ -21,6 +21,8 @@ var tamer_rides: bool = false
 ## Per la mossa da imparare (MoveTrial): può fare il gesto (non è a terra), e passa sopra l'acqua.
 var can_act: bool = true
 var floats: bool = false
+## Per il patto (PactFilm): a che stadio è la creatura.
+var stage: int = 0
 
 
 func is_group() -> bool:

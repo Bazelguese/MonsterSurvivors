@@ -1,5 +1,5 @@
 extends Node
-## Prova della schermata del patto nella veste smalto (passo S5). Solo la schermata: la prova le dà gli stessi
+## Prova della schermata del patto: le scritte sotto lo strappo, senza la scena (che prova test_pact_film). Solo la schermata: la prova le dà gli stessi
 ## messaggi che le arrivano in partita (squadre di due, tre, cinque e sei mostri, con e senza posto) e
 ## controlla quello che si legge, i numeri dei prezzi (che siano quelli che i sistemi applicano), i tasti, il
 ## mouse e i clic; poi, per ogni creatura, prezzo, passiva e mossa del gioco, che le scritte ci stiano, siano
@@ -12,10 +12,6 @@ const LINKS: LinksConfig = preload("res://data/config/links.tres")
 static var LINES: PackedStringArray = RosterLines.files()
 const LEVELS: Array[int] = [6, 4, 5, 3, 4, 2]
 const PRICES: Array[String] = ["patto_del_sangue", "patto_della_mente", "patto_della_furia", "patto_del_compagno", "patto_puro", "patto_della_rinuncia"]
-const VIEW: Vector2 = Vector2(1920.0, 1080.0)
-## Sotto a sinistra c'è la squadra, rimpicciolita.
-const SQUAD_TOP: float = 962.0
-const SQUAD_END: float = 620.0
 
 @onready var _screen: PactScreen = $PactScreen
 
@@ -150,69 +146,16 @@ func _send_squad(count: int, in_field: int, free: int) -> void:
 
 
 func _row(k: int) -> String:
-	var row: PackedStringArray = _screen.slabs()[k].facts.rows[0]
+	var row: PackedStringArray = _screen.items()[k].numbers[0]
 	return "%s %s%s" % [row[0], row[1] + " › " if row[1] != "" else "", row[2]]
 
 
-# Cosa non va nella pagina aperta: scritte piccole, fuori posto, una sopra l'altra.
-func _page_wrong() -> PackedStringArray:
+# Le righe di una scelta, unite: quelle a sinistra e quelle a destra.
+func _said(k: int) -> String:
 	var out: PackedStringArray = PackedStringArray()
-	var free: Array = []
-	if _screen.shown_page() == "mostri":
-		var row: PactRow = _screen.row()
-		free = row.texts()
-		free.append([row.shown_title(), row.title_size(), PactRow.TITLE_AT, Color.WHITE])
-		for k: int in row.entries().size():
-			free.append_array(row.labels(k))
-			for text: Array in row.labels(k):
-				if (text[2] as Vector2).x + Enamel.wide(text[0], text[1]) > row.rect_of(k, true).end.x + 4.0:
-					out.append("\"%s\" esce dal riquadro" % text[0])
-	else:
-		var board: PactBoard = _screen.board()
-		free = board.texts()
-		if _screen.shown_page() != "offerte":
-			free.append([board.shown_title(), board.title_size(), PactBoard.TITLE_AT, Color.WHITE])
-		for text: Array in board.texts():
-			if (text[2] as Vector2).y > board.text_end() and (text[2] as Vector2).y < PactBoard.FOOT_AT.y:
-				out.append("\"%s\" esce dalla fascia (%d)" % [text[0], (text[2] as Vector2).y])
-		for k: int in _screen.slabs().size():
-			var slab: ChoiceSlab = _screen.slabs()[k]
-			out.append_array(SlabChecks.wrong(slab))
-			var area: Rect2 = Rect2(_screen._list.place_of(k), slab.size)
-			if area.end.x > VIEW.x - 20.0 or area.end.y > SQUAD_TOP and area.position.x < SQUAD_END:
-				out.append("la lastra %d esce (%s)" % [k + 1, area])
-			for text: Array in free:
-				if _rect(text).intersects(area):
-					out.append("\"%s\" sotto la lastra %d" % [text[0], k + 1])
-	var keys: Array[ChoiceKey] = [_screen._leave_key]
-	if _screen.shown_page() == "mosse":
-		keys.append(_screen._confirm_key)
-		if _screen._element_key.visible:
-			keys.append(_screen._element_key)
-	for k: int in free.size():
-		var rect: Rect2 = _rect(free[k])
-		if free[k][1] < Enamel.CONFIG.smallest:
-			out.append("\"%s\" piccola (%d)" % [free[k][0], free[k][1]])
-		if not Rect2(0.0, 0.0, VIEW.x, SQUAD_TOP if rect.position.x < SQUAD_END else VIEW.y - 20.0).encloses(rect):
-			out.append("\"%s\" fuori (%s)" % [free[k][0], rect])
-		for n: int in k:
-			if _rect(free[n]).grow(-3.0).intersects(rect.grow(-3.0)):
-				out.append("\"%s\" sopra \"%s\"" % [free[k][0], free[n][0]])
-		for key: ChoiceKey in keys:
-			if key.get_global_rect().intersects(rect):
-				out.append("\"%s\" sotto il comando \"%s\"" % [free[k][0], key.shown()])
-	for key: ChoiceKey in keys:
-		var area: Rect2 = key.get_global_rect()
-		if area.position.x < SQUAD_END and area.end.y > SQUAD_TOP or area.end.x > VIEW.x or area.end.y > VIEW.y - 20.0:
-			out.append("il comando \"%s\" esce (%s)" % [key.shown(), area])
-		for k: int in _screen.slabs().size():
-			if Rect2(_screen._list.place_of(k), _screen.slabs()[k].size).intersects(area):
-				out.append("il comando \"%s\" sulla lastra %d" % [key.shown(), k + 1])
-	return out
-
-
-func _rect(text: Array) -> Rect2:
-	return Rect2((text[2] as Vector2).x, (text[2] as Vector2).y - text[1] * 0.72, Enamel.wide(text[0], text[1]), text[1] * 0.9)
+	for row: Array in _screen.items()[k].lines + _screen.items()[k].aside:
+		out.append(row[0])
+	return "\n".join(out)
 
 
 # Niente di sbagliato, guardando ogni scelta della pagina.
@@ -220,7 +163,8 @@ func _all_wrong() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for k: int in _screen.choice_count():
 		_screen.look_at_choice(k)
-		out.append_array(_page_wrong())
+		_screen.board().settle()
+		out.append_array(SlabChecks.pact_wrong(_screen))
 	_screen.look_at_choice(0)
 	return out
 
@@ -237,20 +181,21 @@ func _check_offers() -> void:
 	_screen.on_offers_shown(7, _kind, _offers.slice(0, 3))
 	await _frames(2)
 	var line: MonsterData = _kind.monster
-	var board: PactBoard = _screen.board()
-	_check(_screen.shown_page() == "offerte" and board.shown_title() == "Il patto" and board.shown_hint().contains(line.name_at(0)), "in alto \"%s\", sotto \"%s\"" % [board.shown_title(), board.shown_hint()])
-	_check(board.shown_name() == line.name_at(0) and board.shown_picture() == line.sprite_at(0) and board.shown_info().contains("va in riserva, al livello 4") and board.shown_info().contains("Firma: ") and board.shown_info().contains(PactScreen.ROOM_TEXT) and board.shown_info().contains("Indole: "),
-			"la creatura: %s, \"%s\"; entra al livello più basso di chi è in campo, e c'è posto" % [board.shown_name(), board.shown_info()])
-	var slabs: Array[ChoiceSlab] = _screen.slabs()
-	_check(slabs.size() == 3 and slabs[0].facts.title == _offers[0].display_name and slabs[0].facts.sentence == _offers[0].cost_text and slabs[0].lit and not slabs[1].lit, "tre lastre, una per offerta, col nome e la frase del costo; accesa la prima")
+	var name_now: String = line.name_at(0)
+	_check(_screen.shown_page() == "offerte" and _screen.title() == "Strappa %s alla corruzione" % name_now and _screen.shown_texts().contains(PactScreen.DECLINE_TEXT), "in alto \"%s\"" % _screen.title())
+	_check(_said(0).contains("va in riserva, al livello 4") and _said(0).contains("Firma: ") and _said(0).contains(PactScreen.ROOM_TEXT) and _said(0).contains("Indole: "), "la creatura: \"%s\"; entra al livello più basso di chi è in campo, e c'è posto" % _said(0).replace("\n", " / "))
+	var items: Array[PactBoard.Item] = _screen.items()
+	_check(items.size() == 3 and range(3).all(func(k: int) -> bool: return items[k].name == _offers[k].display_name and _said(k).contains(_offers[k].cost_text)) and _screen.look() == 0, "tre prezzi, col nome e la frase del costo; si guarda il primo")
+	var back: PactBackdrop = _screen.board().backdrop()
+	_check(back.visible and back.is_torn(), "senza la scena dietro c'è la creatura, strappata, sui raggi")
 	_clean("offerte")
 	# I numeri dei prezzi: quelli che i sistemi applicano (vita 100 → 80, Focus 100 → 80, carica 45 → 0).
-	_check(_row(0) == "Vita massima 100 › %d" % maxi(roundi(100 * (1.0 - _offers[0].amount)), 1) and _row(1) == "Focus massimo 100 › %s" % ChoiceFacts.number(maxf(100.0 - _offers[1].amount, 0.0)) and _row(2) == "Carica dell'All-Out 45 › 0",
+	_check(_row(0) == "vita massima 100 › %d" % maxi(roundi(100 * (1.0 - _offers[0].amount)), 1) and _row(1) == "focus massimo 100 › %s" % ChoiceFacts.number(maxf(100.0 - _offers[1].amount, 0.0)) and _row(2) == "carica dell'All-Out 45 › 0",
 			"i prezzi coi numeri: %s / %s / %s" % [_row(0), _row(1), _row(2)])
 	_screen.on_offers_shown(7, _kind, _offers.slice(3, 6))
 	await _frames(2)
-	_check(_row(0) == "Livello di %s 6 › %d" % [line.name_at(0), maxi(6 - roundi(_offers[3].amount), 1)], "Patto del compagno: paga il mostro in campo col livello più alto (%s)" % _row(0))
-	_check(_row(1) == "Livello a cui entra 4 › 1" and _row(2) == "Scelte di level-up saltate 1", "Patto puro e della rinuncia: %s / %s" % [_row(1), _row(2)])
+	_check(_row(0) == "livello di %s 6 › %d" % [line.name_at(0), maxi(6 - roundi(_offers[3].amount), 1)], "Patto del compagno: paga il mostro in campo col livello più alto (%s)" % _row(0))
+	_check(_row(1) == "livello a cui entra 4 › 1" and _row(2) == "scelte di level-up saltate 1", "Patto puro e della rinuncia: %s / %s" % [_row(1), _row(2)])
 	_clean("le altre tre offerte")
 	# Il ritardo conta da quando il patto si apre: lo si riapre qui, per non
 	# dipendere da quanto ci hanno messo i controlli di prima.
@@ -260,7 +205,7 @@ func _check_offers() -> void:
 	await _settle()
 	await _press_key(KEY_2)
 	await _click(_screen.click_point(0))
-	_check(_picked_offers == [1, 0], "tasto 2 e clic sulla prima lastra: scelte la seconda e la prima offerta")
+	_check(_picked_offers == [1, 0], "tasto 2 e clic sulla prima lama: scelte la seconda e la prima offerta")
 	await _press_key(KEY_D)
 	await _press_key(KEY_D)
 	await _press_key(KEY_ENTER)
@@ -275,23 +220,20 @@ func _check_monsters() -> void:
 	_send_squad(5, 3, 0)
 	_screen.on_offers_shown(7, _kind, _offers.slice(0, 3))
 	await _frames(2)
-	_check(_screen.board().shown_info().contains(PactScreen.FULL_TEXT) and _screen.board().shown_info().contains("prende posto e livello di chi lasci"), "a riserva piena le offerte dicono che dovrai lasciare un mostro")
+	_check(_said(0).contains(PactScreen.FULL_TEXT) and _said(0).contains("prende posto e livello di chi lasci"), "a riserva piena le offerte dicono che dovrai lasciare un mostro")
 	_clean("offerte a riserva piena")
 	_screen.on_replacement_asked(7, _kind, _offers[0])
 	await _frames(2)
-	var row: PactRow = _screen.row()
 	var line: MonsterData = _kind.monster
-	_check(_screen.shown_page() == "mostri" and row.visible and not _screen.board().visible and row.shown_title() == "Chi lasci per %s?" % line.name_at(0) and row.shown_hint().begins_with(_offers[0].display_name), "in alto \"%s\", sotto \"%s\"" % [row.shown_title(), row.shown_hint()])
+	_check(_screen.shown_page() == "mostri" and _screen.title() == "Chi lasci per %s?" % line.name_at(0) and _said(0).contains(_offers[0].display_name), "in alto \"%s\", e si legge il prezzo scelto" % _screen.title())
 	var texts: PackedStringArray = _screen.shown_card_texts()
-	_check(row.entries().size() == 5 and texts[0].contains("Stessa linea") and not texts[1].contains("Stessa linea") and texts[2].contains("In campo") and texts[3].contains("In riserva") and texts[2].contains("Stadio 2 · Liv. 5"), "cinque mostri: campo e riserva, stadio e livello, la stessa linea segnata")
+	_check(_screen.items().size() == 5 and texts[0].contains("Stessa linea") and not texts[1].contains("Stessa linea") and texts[2].contains("In campo") and texts[3].contains("In riserva") and texts[2].contains("Stadio 2 · Liv. 5"), "cinque mostri: campo e riserva, stadio e livello, la stessa linea segnata")
 	_screen.look_at_choice(2)
-	var said: String = _screen.shown_texts()
 	var passive: PassiveData = (load("res://data/monsters/talpa_geode.tres") as MonsterData).passives[0]
-	_check(said.contains("livello 5") and said.contains("2 carte sulle mosse") and said.contains("stadio 2") and said.contains(passive.full_text()) and _screen.shown_warning() == PactScreen.WARNING_TEXT and row.entries()[2].place == "Livello 5", "di quello guardato si legge tutto: livello, stadio, carte, passiva intera e l'avviso")
-	_check(row.shown_comes() == line.sprite_at(0), "e, piccola, c'è la creatura che entra")
+	_check(_said(2).contains("livello 5") and _said(2).contains("2 carte sulle mosse") and _said(2).contains("stadio 2") and _said(2).contains(passive.full_text()) and _screen.shown_warning() == PactScreen.WARNING_TEXT and _row(2) == "livello 5", "di quello guardato si legge tutto: livello, stadio, carte, passiva intera e l'avviso")
 	await _settle()
 	await _hover(_screen.click_point(3))
-	_check(row.cursor() == 3 and _screen.shown_texts().contains("in riserva · stadio 1 · livello 3"), "mouse sul quarto: si legge lui")
+	_check(_screen.look() == 3 and _said(3).contains("in riserva · stadio 1 · livello 3"), "mouse sul quarto: si legge lui")
 	_check(_screen.back_key() == "Esc", "con più di tre mostri \"Indietro\" è solo Esc")
 	_clean("chi lasci, cinque mostri")
 	await _settle()
@@ -315,28 +257,26 @@ func _check_moves() -> void:
 	_screen.on_moves_asked(7, _kind, _offers[0], 3)
 	await _frames(2)
 	var line: MonsterData = _kind.monster
-	var board: PactBoard = _screen.board()
 	var texts: PackedStringArray = _screen.shown_moves_texts()
-	var all: String = " ".join(board.texts().map(func(text: Array) -> String: return text[0]))
-	_check(_screen.shown_page() == "mosse" and board.shown_title() == "Le mosse di %s" % line.name_at(0) and texts[1].ends_with("va in riserva") and board.shown_hint().contains("va in riserva") and board.shown_hint().contains("scegli 2 mosse") and all.contains("Firme: %s" % line.signature_moves_at(0)[0].display_name) and all.contains(PactScreen.MOVES_TEXT), "in alto \"%s\", sotto \"%s\", in fondo le firme" % [board.shown_title(), board.shown_hint()])
-	var slabs: Array[ChoiceSlab] = _screen.slabs()
+	_check(_screen.shown_page() == "mosse" and _screen.title() == "%s ti segue. Con quali due mosse?" % line.name_at(0) and texts[1].ends_with("va in riserva") and _said(0).contains("va in riserva") and _said(0).contains("Firme: %s" % line.signature_moves_at(0)[0].display_name) and _screen.items()[0].spare == PactScreen.MOVES_TEXT, "in alto \"%s\", e si leggono le firme e dove va" % _screen.title())
+	var items: Array[PactBoard.Item] = _screen.items()
 	var choices: Array[TechniqueData] = _screen.move_choices()
-	_check(slabs.size() == choices.size() and slabs[0].key_text == "Q" and slabs[3].key_text == "F" and slabs[5].key_text == "Y" and slabs[0].picked == 1 and slabs[1].picked == 1 and slabs[2].picked == 0 and slabs[0].brief.begins_with("Presa") and not slabs[2].brief.begins_with("Presa"), "una lastra per mossa coi tasti Q, E, R, F, T, Y; le prime due accese e \"Presa\"")
+	_check(items.size() == choices.size() and items[0].key == "Q" and items[3].key == "F" and items[5].key == "Y" and items[0].picked == 1 and items[1].picked == 1 and items[2].picked == 0, "una lama per mossa coi tasti Q, E, R, F, T, Y; le prime due prese")
 	await _hover(_screen.click_point(4))
-	_check(_screen.look() == 4 and board.shown_info().contains(choices[4].display_name) and board.shown_info().contains(TechniqueInfo.duel_line(choices[4])), "sotto il mouse, in alto cosa fa %s, anche nel duello" % choices[4].display_name)
+	_check(_screen.look() == 4 and items[4].name == choices[4].display_name and _said(4).contains(TechniqueInfo.duel_line(choices[4])), "sotto il mouse si legge cosa fa %s, anche nel duello" % choices[4].display_name)
 	_clean("mosse d'inizio")
 	await _settle()
 	await _press_key(KEY_Q)
-	_check(_screen.picked_moves() == [choices[1]] and slabs[0].picked == 0 and texts != _screen.shown_moves_texts() and _screen.shown_moves_texts()[4].contains("manca") and _screen._confirm_key.shown().contains("manca"), "Q lascia la prima: ne manca una (\"%s\")" % _screen.shown_moves_texts()[4])
+	_check(_screen.picked_moves() == [choices[1]] and items[0].picked == 0 and texts != _screen.shown_moves_texts() and _screen.shown_moves_texts()[4].contains("manca") and _screen._confirm_key.shown().contains("manca"), "Q lascia la prima: ne manca una (\"%s\")" % _screen.shown_moves_texts()[4])
 	_clean("mosse, una in meno")
 	await _click(_screen.click_point(-2))
 	_check(_picked_moves.is_empty() and _screen.move_refusals() == 1, "con una mossa sola \"Stringi il patto\" è rifiutato")
-	await _press_key(KEY_S)
-	_check(_screen.look() == 2 and _screen.picked_moves() == [choices[1]], "S guarda quella sotto, senza prenderla")
+	await _press_key(KEY_D)
+	_check(_screen.look() == 1 and _screen.picked_moves() == [choices[1]], "D guarda quella accanto, senza prenderla")
 	await _click(_screen.click_point(2))
 	await _press_key(KEY_ENTER)
 	var want: Array[TechniqueData] = [choices[1], choices[2]]
-	_check(_picked_moves.size() == 1 and _picked_moves[0] == want and slabs[2].picked == 1, "clic sulla terza, poi Invio: patto stretto con %s e %s" % [choices[1].display_name, choices[2].display_name])
+	_check(_picked_moves.size() == 1 and _picked_moves[0] == want and items[2].picked == 1, "clic sulla terza, poi Invio: patto stretto con %s e %s" % [choices[1].display_name, choices[2].display_name])
 	await _click(_screen.click_point(-1))
 	_check(_backs == 2, "clic su \"Indietro\": torna a chi lasciare")
 	_screen.on_pact_changed(false)
@@ -352,11 +292,11 @@ func _check_links() -> void:
 	_screen.on_moves_asked(7, _kind, _offers[0], 3)
 	await _frames(2)
 	var choices: Array[TechniqueData] = _screen.move_choices()
-	var ok: bool = _screen.slabs().size() == choices.size()
+	var ok: bool = _screen.items().size() == choices.size()
 	for k: int in choices.size():
 		_screen.look_at_choice(k)
-		ok = ok and _screen.slabs()[k].brief.contains("%s  ·  %s" % [choices[k].character.display_name, TechniqueInfo.trains_short(choices[k])]) and _screen.board().shown_info().contains(TechniqueInfo.character_line(choices[k])) and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
-	_check(ok, "mosse d'inizio: ognuna col suo carattere e la statistica, e in alto cosa fa il carattere")
+		ok = ok and _said(k).contains(TechniqueInfo.trains_line(choices[k])) and _said(k).contains(TechniqueInfo.character_line(choices[k])) and _screen.shown_card_texts()[k].contains(choices[k].character.display_name)
+	_check(ok, "mosse d'inizio: ognuna col suo carattere e la statistica, e cosa fa il carattere")
 	_clean("mosse d'inizio col carattere")
 	_send_squad(3, 3, 0)
 	var owners: PackedInt32Array = _screen.get("_owner_slots")
@@ -364,9 +304,7 @@ func _check_links() -> void:
 	_screen.on_replacement_asked(7, _kind, _offers[0])
 	await _frames(2)
 	_screen.look_at_choice(1)
-	var said: String = _screen.shown_texts()
-	_screen.look_at_choice(0)
-	_check(said.contains("Gemme che perdi: %s su " % LINKS.gems[1].display_name) and _screen.shown_card_texts()[1].contains(LINKS.gems[1].display_name) and not _screen.shown_texts().contains("Gemme che perdi"), "chi lasci: si legge quali gemme si perdono")
+	_check(_said(1).contains("Gemme che perdi: %s su " % LINKS.gems[1].display_name) and _screen.shown_card_texts()[1].contains(LINKS.gems[1].display_name) and not _said(0).contains("Gemme che perdi"), "chi lasci: si legge quali gemme si perdono")
 	_clean("chi lasci, con una gemma")
 
 
@@ -386,7 +324,7 @@ func _check_passives() -> void:
 	var line: MonsterData = _kind.monster
 	_screen.on_passives_asked(7, _kind, _offers[0], _all_passives(line))
 	await _frames(2)
-	_check(_screen.shown_page() == "passive" and _screen.slabs().size() == 3 and _screen.shown_texts().contains(PactScreen.KEEP_TEXT) and _screen.slabs()[2].brief.begins_with("Nascosta"), "creatura rara: tre passive, la terza nascosta")
+	_check(_screen.shown_page() == "passive" and _screen.items().size() == 3 and _said(0).contains(PactScreen.KEEP_TEXT) and _said(2).contains("Nascosta"), "creatura rara: tre passive, la terza nascosta")
 	await _settle()
 	await _press_key(KEY_3)
 	await _press_key(KEY_A)
@@ -429,10 +367,10 @@ func _check_everything() -> void:
 			await _settle()
 			var at: int = _screen.move_choices().find_custom(func(move: TechniqueData) -> bool: return move.owner_element)
 			await _press_key(KEY_J)
-			_check(_screen.slabs()[at].tones == Enamel.element(line.secondary_type) and _screen._element_key.shown().contains(line.secondary_type.display_name), "%s: J passa al secondo elemento per %s" % [line.name_at(0), _screen.move_choices()[at].display_name])
+			_check(_screen.items()[at].tones == Enamel.element(line.secondary_type) and _screen._element_key.shown().contains(line.secondary_type.display_name), "%s: J passa al secondo elemento per %s" % [line.name_at(0), _screen.move_choices()[at].display_name])
 			wrong.append_array(_all_wrong())
 			await _press_key(KEY_J)
-			_check(_screen.slabs()[at].tones == Enamel.element(line.primary_type), "J di nuovo torna al primo")
+			_check(_screen.items()[at].tones == Enamel.element(line.primary_type), "J di nuovo torna al primo")
 		_check(wrong.is_empty(), "%s in tutte le pagine%s" % [line.name_at(0), "" if wrong.is_empty() else ": " + "; ".join(wrong.slice(0, 4))])
 		await _frames(1)
 

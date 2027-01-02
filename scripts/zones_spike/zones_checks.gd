@@ -4732,6 +4732,13 @@ func _events_visit_checks() -> void:
 	_check("prima un avviso, e ancora nessuno", _heard.has(data.display_name) and visit.guests().is_empty(), str(_heard))
 	await _end_calling()
 	_check("poi c'è", visit.is_running() and visit.guests().size() == [1, data.count, data.hands][data.form], str(visit.guests().size()))
+	# In una scena girata (carte, mossa, patto, tana) starebbe davanti alla telecamera; quella che lo presenta lo mostra.
+	# (Si guarda il collegamento: mandare il segnale senza la scena metterebbe in posa anche tutti gli altri.)
+	var told: Array = [$Main/CardScene, $Main/ZonesThreshold, $Main/ZonesEntrance].map(func(scene: Node) -> bool: return scene.is_connected(&"staged_changed", view.on_staged_changed))
+	view.on_staged_changed(true)
+	var hidden: bool = not view.visible
+	view.on_staged_changed(false)
+	_check("nelle scene girate si nasconde, tranne in quella che lo presenta", told.min() and hidden and view.visible and not $Main/ZonesEventScene.is_connected(&"staged_changed", view.on_staged_changed), "%s %s" % [told, hidden])
 	var before: int = _checks
 	match data.form:
 		BossVisitData.Form.STALKER:
@@ -4740,7 +4747,7 @@ func _events_visit_checks() -> void:
 			await _masks_checks(visit, view, data)
 		BossVisitData.Form.HANDS:
 			await _hands_checks(visit, view, data)
-	_visit_wanted = 14 + _checks - before
+	_visit_wanted = 15 + _checks - before
 	# Lasciato perdere: non se ne sa di più. Riuscito: il nome, e due colpi; se lo si sapeva già, tre.
 	_check("perso, di lui non si sa niente di più", reveal.sight().is_shadow and _gate._boss_notches == 0, "%s, %d" % [reveal.sight().display_name, _gate._boss_notches])
 	await _win_visit(visit, data)
@@ -5188,16 +5195,20 @@ func _events_rare_checks() -> void:
 	await _frames(25)
 	_pact_screen._pick(0)
 	await _frames(3)
-	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.slabs().size() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.board().shown_info().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	_check("dopo il prezzo si sceglie la passiva, fra tre: le due normali e la nascosta", _pact_screen.shown_page() == "passive" and _pact_screen.choice_count() == 3 and _pact_screen.shown_texts().contains(line.passives[0].display_name) and _pact_screen.shown_texts().contains(line.passives[1].display_name) and _pact_screen.shown_texts().contains(line.hidden_passive.display_name) and _pact_screen.shown_texts().contains(PactScreen.KEEP_TEXT), _pact_screen.shown_page())
+	# Finché la scena non ha finito un tasto la fa solo finire.
+	await _until(_pact_screen.is_ready_to_pick)
 	await _key(KEY_ESCAPE)
 	var back: bool = _pact_screen.shown_page() == "offerte"
 	_pact_screen._pick(0)
-	await _frames(2)
+	await _until(_pact_screen.is_ready_to_pick)
 	var hidden: PassiveData = line.hidden_passive
 	await _key(KEY_3)
 	_check("Esc torna al prezzo, il 3 sceglie la nascosta", back and hidden != null and _pact._passive == hidden and _pact_screen.shown_page() in ["mostri", "mosse"], _pact_screen.shown_page())
+	await _until(_pact_screen.is_ready_to_pick)
 	await _key(KEY_ESCAPE)
 	var again: bool = _pact_screen.shown_page() == "passive"
+	await _until(_pact_screen.is_ready_to_pick)
 	await _key(KEY_3)
 	_check("e da lì si torna alla passiva", again and _pact._passive == hidden, "")
 	if _pact._step == PactSystem.Step.REPLACEMENT:

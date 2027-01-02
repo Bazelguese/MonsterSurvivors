@@ -7793,6 +7793,16 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Le schede complete di tutti i gruppi sono in `docs/nuovo_sistema/`.
 - Aperto: il giudizio di Davide giocando sui gruppi dal secondo al dodicesimo.
 
+## 2027-01-02 — Il patto, girato dove si gioca, con lo strappo
+
+- Fatto: premendo E accanto a una creatura battuta la telecamera scende lì e lo schermo si strappa in due. Di qua è ancora corrotta, con la folla; di là ha i suoi colori, e il domatore le tende la mano. Scelto il prezzo il viola si stacca e compare il nome. Se la riserva è piena i mostri si mettono in fila, e quello che lasci se ne va nel buio. Poi prova lei le mosse d'inizio sul campo. Funziona in brughiera, bosco, arena e canyon, anche partendo dalla sella. Suono nuovo per lo strappo (`pact_tear`).
+- Come provarlo: in partita si batte un élite, si va accanto al piccolo che resta e si preme E. A e D per guardare, Invio per prendere, Esc per tornare indietro o rifiutare. Un tasto premuto mentre la scena si muove la fa solo finire.
+- Scelte di Claude: la luce ai piedi del domatore ha un colore per ogni prezzo; il nome compare in basso a sinistra; rifiutando si legge "La lasci lì, ancora corrotta".
+- Verificato: la prova nuova (`test_pact_film`) passa nelle quattro mappe, con ogni linea che può essere un élite e in tanti posti diversi; adeguate e passate le prove del patto che c'erano già.
+- Corretto, visto nel filmato: provando una mossa su per un pendio chi scattava usciva dall'inquadratura (anche nella mossa da imparare).
+- Aperto: il giudizio di Davide, e gli fps sul suo PC. Il controllo "quasi mai a vuoto" di `test_move_trial -- --only=mosse` cambia da un lancio all'altro anche sul ramo principale (da 0 a 6 mosse): dipende da dove sta la folla. `test_elite_bones -- --only=battuto,aspetto` sbaglia un controllo ("e il suo corpo se n'è andato") anche sul ramo principale, senza questo lavoro: non corretto qui.
+- Unito il ramo principale (il boss che si fa vivo). Nelle scene girate (carte, mossa da imparare, patto, tana) adesso il boss che si fa vivo si nasconde (`on_staged_changed` di `ZonesVisitView`), se no poteva stare davanti alla telecamera; resta visibile nella scena corta che lo presenta. Prove del patto rese più pazienti: una lasciava acceso "terra nemica", un'altra veniva spinta via da un luogo mentre premeva E.
+
 ## 2027-01-02 — Eventi della brughiera, passo V3: il boss si fa vivo (da giudicare giocando)
 
 - Davide: "Unisci la PR 260 e fai il V3". Una volta a partita, fra 7:30 e 13:00, il boss che c'è nella tana si fa vedere a modo suo. Il Padrone è una figura ferma lontano, e ogni volta che si fa buio è più vicino; se arriva posa la mano su un mostro, che resta lì mezzo minuto. Il Coro sono sette maschere che ti fissano: si girano tutte insieme, una in ritardo, ed è quella da colpire. L'ultimo domatore sono tre mani enormi che escono da terra e afferrano i mostri.
@@ -7817,3 +7827,11 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Corretti strada facendo: il disegno dei ventagli molto aperti si allargava senza limite (la pinnata della megattera era un muro d'acqua anche senza frutti; `_spread` di `attack_effects.gd`), e i colpi dei frutti molto grandi venivano tagliati dal terreno (`_clear_of_ground` di `fruit_shots.gd`). Un disegno di un colpo va fatto grande quanto il colpo (`drawn_radius` della scheda): con Cocomerone la differenza si vede il triplo.
 - Trovati dalla prova generale: un raggio a spirale (Susinferno e Trottoliva) di furetto e colibrì non prendeva mai chi era solo e vicino; il calamaro col raggio perdeva quasi tutto il suo danno. Corretti. Tutte le combinazioni provate (240 pezzi, dodici squadre). Quanto rende ogni strada, mostro per mostro, è nella tabella del documento delle scelte.
 - Aperto: il giudizio di Davide; gli alberi (F5) e il bilanciamento (F6), dove va guardato anche che le imprese contate a colpi si compiono più in fretta.
+
+## 2027-01-02 — Il domatore sta fermo mentre si guardano le mosse
+
+- Davide, sul patto: "Bello ma il domatore mica si deve spostare durante la dimostrazione di una mossa o l'altra". Era rimesso accanto al mostro a ogni mossa, secondo il lato della telecamera. Ora il suo posto si decide una volta sola e non cambia, sia nel patto sia nella mossa da imparare (`MoveTrial`, `_post`).
+- A cambiare sono la telecamera e la direzione del colpo, scelte perché lui non copra il mostro né la strada del colpo (pesi `*_man_weight` di `move_trial_config.gd`). E la telecamera non passa più ogni volta dal lato opposto: gira solo se serve.
+- Il suo posto si sceglie lontano dai nemici vicini (`MoveTrial.toward`), così dopo i colpi non gli passano addosso.
+- Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
+- Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.

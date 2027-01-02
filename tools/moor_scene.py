@@ -1001,6 +1001,7 @@ staged_changed CardScene ZonesEventView on_staged_changed
 staged_changed CardScene ZonesLootView on_staged_changed
 staged_changed CardScene ZonesShieldView on_staged_changed
 staged_changed CardScene ZonesTrailView on_staged_changed
+staged_changed CardScene ZonesVisitView on_staged_changed
 staged_changed CardScene ZonesObstacleView on_staged_changed
 position_changed Tamer ZonesEntrance on_tamer_position_changed
 ended ZonesEntrance ZonesGiant on_entrance_ended
@@ -1020,6 +1021,7 @@ staged_changed ZonesEntrance BrambleView on_staged_changed
 staged_changed ZonesEntrance ZonesLootView on_staged_changed
 staged_changed ZonesEntrance ZonesShieldView on_staged_changed
 staged_changed ZonesEntrance ZonesTrailView on_staged_changed
+staged_changed ZonesEntrance ZonesVisitView on_staged_changed
 staged_changed ZonesEntrance BarrierView on_staged_changed
 staged_changed ZonesEntrance Summons on_staged_changed
 staged_changed ZonesEntrance LinkView on_staged_changed
@@ -1104,6 +1106,7 @@ staged_changed ZonesThreshold BrambleView on_staged_changed
 staged_changed ZonesThreshold ZonesLootView on_staged_changed
 staged_changed ZonesThreshold ZonesShieldView on_staged_changed
 staged_changed ZonesThreshold ZonesTrailView on_staged_changed
+staged_changed ZonesThreshold ZonesVisitView on_staged_changed
 staged_changed ZonesThreshold BarrierView on_staged_changed
 staged_changed ZonesThreshold Summons on_staged_changed
 staged_changed ZonesThreshold LinkView on_staged_changed
