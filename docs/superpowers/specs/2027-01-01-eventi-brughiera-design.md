@@ -1,6 +1,6 @@
 # Gli eventi della brughiera: sei nuovi, undici ritoccati
 
-2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passi V1, V2, V3 e V4 fatti (i primi tre uniti, V4 aspetta il suo giudizio).** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
+2027-01-01. **Stato: approvato da Davide lo stesso giorno ("Approvo, comincia dai ritocchi"), compresi il boss che si può vedere prima della seconda roccaforte e i ritocchi anche nel Bosco. Passi V1-V5 fatti (i primi quattro uniti, V5 aspetta il suo giudizio).** Completa `docs/PIANO_EVENTI.md`, che resta valido per tutto quello che qui non cambia.
 
 **[D]** = detto da Davide. **[P]** = proposta di Claude, da correggere o confermare approvando. Tutti i numeri sono segnaposto.
 
@@ -71,6 +71,7 @@ Solo se l'ultima partita nella brughiera è stata **persa**, anche nel duello co
 - **Dopo:** battuta, o vinta una partita, non torna più finché non perdi di nuovo. Una sconfitta nuova prende il posto della vecchia.
 - **Lasciata stare:** se ne va. Se perdi, la volta dopo ci sarà la squadra di *questa* partita.
 - Nessuna spiegazione a schermo: solo "La notte scorsa" e dove eri caduto ("Ti presero alla Fonte calda", "Ti presero nella tana").
+- *Com'è venuta (V5): si comincia arrivandogli davanti (la chiamata dura un minuto). I suoi stanno fermi accanto a lui finché non ci si arriva; chi va a terra ci resta, e quando lo sono tutti tornano piccoli insieme. La loro vita è metà di quella che avrebbe un guardiano in quel momento, così resta giusta anche per una squadra cresciuta. Alla fine lui si china e tende la mano, mentre si disfa. Una partita lasciata a metà non conta come persa.*
 
 ### La brughiera si sveglia (atto 3)
 - **Cosa succede:** la campana suona da sola, e per 90 secondi tutti gli otto luoghi fanno la loro cosa speciale il doppio più spesso, contro i soli corrotti (la Fonte, che è già svelta, fa eruttare due pozze insieme, così l'avviso di 2 secondi resta): fulmini alla Quercia, getti alla Fonte, la pala al Mulino, l'ombra al Nido. Dove non c'è un colpo (Cresta, Torbiera, Cerchio, Torre) cade un fulmine ogni 5 secondi.
@@ -78,6 +79,7 @@ Solo se l'ultima partita nella brughiera è stata **persa**, anche nel duello co
 - **Obiettivo:** 150 battuti dalla brughiera, non dalla squadra.
 - **Premio:** i luoghi restano dalla tua parte fino alla fine: ogni esercito ancora in piedi perde 10 nemici ogni 10 secondi, mai sotto un quarto.
 - **Lasciata stare:** finisce.
+- *Com'è venuta (V5): venti secondi fra la campana e il risveglio, per arrivare in un luogo. I colpi fanno il triplo, oltre che il doppio più spesso. Vinta, i luoghi non colpiscono più il domatore nemmeno dopo.*
 
 ### Il boss si fa vivo (sempre, una volta)
 Ogni boss a modo suo. A schermo non c'è mai il suo nome finché non si riesce.

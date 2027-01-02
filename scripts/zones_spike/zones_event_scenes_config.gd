@@ -10,6 +10,7 @@ extends Resource
 @export var ranks: ZonesShot
 @export var charge: ZonesShot
 @export var moon: ZonesShot
+@export var night: ZonesShot
 ## In quanto lo schermo si fa nero, e si riapre.
 @export var cut_seconds: float = 0.14
 ## Quanto va svelto, intanto, chi si guarda.

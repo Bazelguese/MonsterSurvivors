@@ -161,6 +161,8 @@ var _field: PackedInt32Array = PackedInt32Array()
 var _freed: PackedByteArray = PackedByteArray()
 # Quanti erano in tutto, all'inizio o da quando è stata ripresa.
 var _full: PackedInt32Array = PackedInt32Array()
+# Fra quanto gli eserciti calano ancora da soli (0 = non calano: la brughiera dorme).
+var _drain_left: float = 0.0
 var _attacks: PackedByteArray = PackedByteArray()
 var _marches: Array[March] = []
 var _inside: int = -1
@@ -260,6 +262,7 @@ func _process(delta: float) -> void:
 		return
 	_check_ground()
 	_march(sim_delta)
+	_drain(sim_delta)
 	if _fog:
 		_run_ambush(sim_delta)
 	# Dalla tana non parte nessuna colonna mentre sono tutti lì davanti.
@@ -683,6 +686,24 @@ func on_army_thinned(index: int, share: float) -> void:
 	if _freed[index] == 0:
 		_armies[index] = ceili(_armies[index] * share)
 		armies_changed.emit(_armies.duplicate())
+
+
+## La brughiera è dalla parte del domatore: da adesso ogni esercito in piedi cala da solo, fin qui e non oltre.
+func on_moor_tamed() -> void:
+	_drain_left = config.awake_every
+
+
+func _drain(sim_delta: float) -> void:
+	if _drain_left <= 0.0:
+		return
+	_drain_left -= sim_delta
+	if _drain_left > 0.0:
+		return
+	_drain_left = config.awake_every
+	for k: int in _armies.size():
+		if _freed[k] == 0:
+			_armies[k] = mini(_armies[k], maxi(_armies[k] - config.awake_toll, ceili(_full[k] * config.awake_keeps)))
+	armies_changed.emit(_armies.duplicate())
 
 
 func on_armies_scaled(share: float) -> void:

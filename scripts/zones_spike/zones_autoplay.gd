@@ -47,6 +47,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 const CIRCLE_SHARE: float = 0.5
 const CIRCLE_STEP: float = 0.5
 ## Col guardiano in campo gira attorno a lui, a questa distanza.
+const AWAKE_CIRCLE: float = 11.0
 const GUARDIAN_CIRCLE: float = 5.5
 ## Da solo con chi batte a terra attorno a sé (la medusa): addosso alla creatura, se no non ci arriva.
 const FIRST_CIRCLE: float = 2.5
@@ -150,6 +151,7 @@ var _jumps: int = 0
 var _event_every: float = -1.0
 var _gift_levels: int = 0
 var _event_only: int = -1
+var _last_night: PackedStringArray = PackedStringArray()
 var _visit_ran: bool = false
 var _usual_focus: float = 0.0
 var _deal_wait: float = 0.0
@@ -178,6 +180,12 @@ var _first_taken: bool = false
 
 func _enter_tree() -> void:
 	CollectionSandbox.enter()
+	LastNightSandbox.enter()
+	# --last-night=furetto_mascherato:1,geco:2: l'ultima partita l'ha persa chi aveva questi.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--last-night="):
+			_last_night = arg.trim_prefix("--last-night=").split(",")
+			LastNightSandbox.lose(_last_night, "alla Fonte calda")
 	# --creature=<nome del file>: nella collezione manca solo lei, quindi è fra le tre, ed è quella che si segue.
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--creature="):
@@ -189,6 +197,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	CollectionSandbox.leave()
+	LastNightSandbox.leave()
 
 
 func _choose_squad() -> void:
@@ -652,6 +661,12 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 		ZonesEventData.Kind.CHALLENGE:
 			if show.phase == ZonesEvents.Phase.RUNNING:
 				return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * 2.5
+		ZonesEventData.Kind.LAST_NIGHT:
+			if show.phase == ZonesEvents.Phase.RUNNING:
+				return _haunt_goal(show)
+		ZonesEventData.Kind.AWAKENING:
+			# Dentro al luogo, girando: gli corrono dietro.
+			return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * AWAKE_CIRCLE if _tamer_pos.distance_to(show.at) < 30.0 else show.at
 		ZonesEventData.Kind.MOON:
 			return usual
 		ZonesEventData.Kind.FOG:
@@ -698,6 +713,17 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	if show.event.kind in [ZonesEventData.Kind.RALLY, ZonesEventData.Kind.GUSHER, ZonesEventData.Kind.STORM, ZonesEventData.Kind.COLOSSUS] and _tamer_pos.distance_to(show.at) < 14.0:
 		return show.at + Vector2.from_angle((_tamer_pos - show.at).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 	return show.at
+
+
+# La notte scorsa: gira attorno al più vicino dei suoi.
+func _haunt_goal(show: ZonesEvents.Show) -> Vector2:
+	var near: Vector2 = show.at
+	var far: float = INF
+	for i: int in _moor_horde._count:
+		if _moor_horde._ghosts.has(_moor_horde._elite_id[i]) and _moor_horde._hp[i] > 0.0 and _moor_horde._pos[i].distance_to(_tamer_pos) < far:
+			far = _moor_horde._pos[i].distance_to(_tamer_pos)
+			near = _moor_horde._pos[i]
+	return near + Vector2.from_angle((_tamer_pos - near).angle() + CIRCLE_STEP) * GUARDIAN_CIRCLE
 
 
 # Il boss che si fa vivo: va verso chi può colpire, a portata di mosse; fuori dai cerchi; e fra le maschere gira in tondo.
@@ -752,6 +778,16 @@ func _watch_trials() -> void:
 		if roundi(left / 3.0) != told[0]:
 			told[0] = roundi(left / 3.0)
 			_log("STELLA  fra %.0f s: %d sotto, %d nel gruppo, il domatore a %.0f" % [left, count, _moor_horde.band_alive(_war._host.band) if _war._host != null else 0, _tamer_pos.distance_to(_events.current().at)]))
+	var haunt: ZonesHaunt = $Main/ZonesHaunt
+	var down: Array[int] = [0]
+	haunt.ghost_wanted.connect(func(n: int, _at: Vector2, life: float, share: float) -> void: _log("NOTTE   %s, vita x%.1f, al %d%%" % [haunt._kinds[n].monster.name_at(LastNight.read().members[n].stage), life, roundi(share * 100.0)]))
+	haunt.progressed.connect(func(fallen: int, total: int) -> void:
+		if fallen != down[0]:
+			down[0] = fallen
+			_log("NOTTE   %d a terra su %d, restano %.0f s, domatore al %d%%" % [fallen, total, _events._show.left, roundi(_hp_fraction * 100.0)]))
+	haunt.haunt_ended.connect(func(_won: bool, _waiting: int) -> void:
+		if not _last_night.is_empty() and _event_only == ZonesEventData.Kind.LAST_NIGHT:
+			LastNightSandbox.lose.call_deferred(_last_night, "alla Fonte calda"))
 	_wisps.trail_ended.connect(func(won: bool) -> void: _log("FUOCHI  %s, %d luci su %d, in sella %s" % ["presa" if won else "persi", _wisps._reached, roundi(_events.config.wisp_length / _events.config.wisp_step), _ride.mounted() >= 0]))
 	_wisps.gift_offered.connect(_take_gift)
 	_wisps.trail_entered.connect(func() -> void: _log("FUOCHI  comincia"))

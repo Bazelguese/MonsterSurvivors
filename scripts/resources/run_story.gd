@@ -57,6 +57,12 @@ class Member:
 
 var steps: Array[Step] = []
 var squad: Array[Member] = []
+## Quanti della squadra erano in campo (i primi), com'era vestito il domatore e che classe era.
+var fielded: int = 0
+var look: TamerLook
+var tamer_class: ClassData
+## Se persa, chi l'ha persa torna nella partita dopo (LastNight).
+var comes_back: bool = false
 var won: bool = false
 ## Le linee nuove della collezione, nell'ordine in cui sono arrivate.
 var kept: Array[MonsterData] = []

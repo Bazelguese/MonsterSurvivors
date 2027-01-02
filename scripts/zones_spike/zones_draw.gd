@@ -27,6 +27,8 @@ signal boss_drawn(boss: BossData)
 @export var with_errands: bool = true
 @export var with_relics: bool = true
 @export var with_events: bool = true
+## Chi ha perso l'ultima partita torna (LastNight).
+@export var with_night: bool = true
 ## Spento: il boss non si fa vivo prima della tana.
 @export var with_visit: bool = true
 @export var with_obstacles: bool = true
@@ -366,16 +368,34 @@ func _events(drawn: ZonesConfig, guardians: Array[EnemyData], monsters: Array[Mo
 		lines = guardians
 	var found: Array[ZonesEventData] = []
 	for act: int in config.event_times.size():
-		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act and (with_storm or event.kind != ZonesEventData.Kind.STORM))
+		var deck: Array[ZonesEventData] = config.event_kinds.filter(func(event: ZonesEventData) -> bool: return event.act == act and event.kind != ZonesEventData.Kind.LAST_NIGHT and (with_storm or event.kind != ZonesEventData.Kind.STORM))
 		_shuffle(deck, rng)
 		for kind: ZonesEventData in deck:
 			var event: ZonesEventData = kind.duplicate()
 			event.line = lines[rng.randi() % lines.size()]
 			found.append(event)
+	_haunt(found, guardians)
 	var visit: ZonesEventData = _visit(drawn)
 	if visit != null:
 		found.push_front(visit)
 	return found
+
+
+# La notte scorsa: chi ha perso l'ultima partita è sempre il primo del suo atto. Se non c'è nessuno sta in
+# fondo, e non esce (ZonesEvents.why_not).
+func _haunt(found: Array[ZonesEventData], guardians: Array[EnemyData]) -> void:
+	for kind: ZonesEventData in config.event_kinds:
+		if kind.kind != ZonesEventData.Kind.LAST_NIGHT:
+			continue
+		var event: ZonesEventData = kind.duplicate()
+		var night: LastNight.Night = LastNight.read() if with_night and LastNight.counts(self) else null
+		event.is_haunted = not LastNight.kinds_of(night, guardians).is_empty()
+		event.where = night.where if event.is_haunted else ""
+		var first: int = 0
+		while first < found.size() and (found[first].act < event.act or (found[first].act == event.act and not event.is_haunted)):
+			first += 1
+		found.insert(first, event)
+		return
 
 
 # Il boss si fa vivo a modo suo: l'evento prende nome e frasi da lui (null = quel boss non lo fa).

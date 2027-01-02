@@ -7843,3 +7843,11 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Il suo posto si sceglie lontano dai nemici vicini (`MoveTrial.toward`), così dopo i colpi non gli passano addosso.
 - Corretto anche: le mosse "un colpo a testa" (Hair Trigger, Cutting Edge…) senza nemici vicini non mostravano niente. Ora battono davanti al mostro. La prova "quasi mai a vuoto" non conta più i nemici dietro una pietra.
 - Giudizio di Davide, 2027-01-02: "Unisci e fai i premi". Restano gli fps sul suo PC.
+
+## 2027-01-02 — Eventi della brughiera, passo V5: la notte scorsa, la brughiera si sveglia (da giudicare giocando)
+
+- Davide: "Unisci la PR 265 e fai il V5". **La notte scorsa:** se l'ultima partita nella brughiera l'hai persa (anche nel duello), nel secondo atto qualcuno ti aspetta. È il domatore di quella partita, corrotto, con gli stessi vestiti e la stessa sciarpa, e accanto ha i mostri che avevi in campo. Lui non combatte: ti guarda e dà gli ordini. Messi a terra tutti i suoi entro un minuto e mezzo, tende la mano e si disfa, e con uno di loro puoi fare il patto. **La brughiera si sveglia:** nel terzo atto la campana suona da sola, e per un minuto e mezzo tutti i luoghi colpiscono solo i corrotti. Se ne battono 150 i luoghi restano dalla tua parte fino alla fine, e gli eserciti calano da soli.
+- Scelte di Claude, da confermare: si comincia arrivandogli davanti; chi dei suoi va a terra ci resta finché non lo sono tutti; le creature che hai già non aspettano (se le hai tutte, due livelli alla squadra); una partita lasciata a metà non conta come persa; Bosco, canyon, arena e prova da soli non ricordano niente; nei luoghi svegli i colpi fanno il triplo, e dove non c'è un colpo cade un fulmine dove i corrotti sono di più.
+- Visto provando e nelle foto: i suoi mostri, messi davanti, lo coprivano e la telecamera ci passava dentro (ora gli stanno ai lati); chi scappava restava in giro se l'evento ricominciava subito.
+- Misure del bot: la notte scorsa si vince in 18-50 secondi con una squadra di livello alto per il momento; la brughiera sveglia in 15-30 secondi nei luoghi buoni, mentre in uno sbagliato si arriva a 142 su 150 allo scadere. Se sembra troppo facile si alza il 150.
+- Da fare: il giudizio di Davide ("Una partita persa vale qualcosa?"), poi V6, la prova generale e la pagina degli eventi rifatta.

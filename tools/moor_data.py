@@ -350,6 +350,8 @@ EVENTS = [  # file, ZonesEventData.Kind, atto, nome, colore, cosa fare, cosa dà
     ("wisps", 15, 0, "Fuochi fatui", "0.5, 0.86, 1", "Seguili al galoppo. A coppie sono occhi: non andarci", "Una creatura sana viene con te, senza prezzo", "Si spengono", 30, 50, 0, 0, 0.0, 0.0, 1),
     ("star", 16, 0, "Cade una stella", "1, 0.93, 0.62", "Porta i corrotti nell'ombra, poi esci", "Esperienza doppia, e con 80 il Focus pieno", "Cade lo stesso, e non dà niente", 8, 20, 500, 150, 12.0, 0.2, 80),
     ("dare", 17, 0, "La sfida", "1, 0.66, 0.4", "Entra nel cerchio: combatte uno solo dei tuoi", "Tre livelli a chi combatte", "Se ne vanno", 60, 45, 60, 60, 9.0, 0.2, 1),
+    ("night", 18, 1, "La notte scorsa", "0.78, 0.62, 1", "Metti a terra i suoi mostri", "Un patto con uno dei suoi", "Se ne va", 60, 90, 0, 0, 0.0, 0.0, 0),
+    ("awake", 19, 2, "La brughiera si sveglia", "0.55, 0.95, 0.6", "Porta i corrotti nei luoghi: li colpiscono loro", "I luoghi restano con te, e gli eserciti calano", "Si riaddormenta", 20, 90, 0, 0, 0.0, 0.0, 150),
     # In più rispetto ai tre; nome, frasi e durata li prende dal boss uscito (tools/boss_visits.py).
     ("visit", 14, 3, "Il boss si fa vivo", "0.93, 0.9, 0.82", "", "Sai chi c'è nella tana, e il duello comincia con lui già scosso", "", 6, 60, 0, 0, 0.0, 0.0, 3),
 ]

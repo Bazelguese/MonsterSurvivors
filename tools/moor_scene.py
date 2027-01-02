@@ -30,6 +30,8 @@ EXT = [
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
     ("Script", "res://scripts/zones_spike/zones_visit.gd", "s_visit"), ("Script", "res://scripts/zones_spike/zones_visit_view.gd", "s_visit_view"),
     ("Script", "res://scripts/zones_spike/zones_wisps.gd", "s_wisps"), ("Script", "res://scripts/zones_spike/zones_wisps_view.gd", "s_wisps_view"), ("Script", "res://scripts/zones_spike/zones_wisps_hud.gd", "s_wisps_hud"), ("Script", "res://scripts/zones_spike/zones_star.gd", "s_star"), ("Script", "res://scripts/zones_spike/zones_star_view.gd", "s_star_view"), ("Script", "res://scripts/zones_spike/zones_challenge.gd", "s_challenge"),
+    ("Script", "res://scripts/zones_spike/zones_haunt.gd", "s_haunt"), ("Script", "res://scripts/zones_spike/zones_haunt_view.gd", "s_haunt_view"), ("Shader", "res://shaders/moor_lost.gdshader", "lost_shader"), ("Shader", "res://shaders/moor_haze.gdshader", "haze_shader"),
+    ("Resource", "res://data/sounds/lake_lost.tres", "lost_sound"), ("Resource", "res://data/sounds/bell_toll.tres", "bell_toll"),
     ("Shader", "res://shaders/moor_wisp.gdshader", "wisp_shader"), ("Shader", "res://shaders/moor_wisp_halo.gdshader", "halo_shader"), ("Shader", "res://shaders/moor_star.gdshader", "star_shader"), ("Shader", "res://shaders/moor_crater.gdshader", "crater_shader"), ("Resource", "res://data/marks/shadow.tres", "mark_shadow"), ("Resource", "res://data/config/sprite_shade.tres", "sprite_shade"),
     ("Resource", "res://data/sounds/wisp_light.tres", "wisp_light"), ("Resource", "res://data/sounds/wisp_eyes.tres", "wisp_eyes"), ("Resource", "res://data/sounds/star_fall.tres", "star_fall"), ("Resource", "res://data/sounds/star_land.tres", "star_land"),
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
@@ -1321,6 +1323,49 @@ staged_changed ZonesThreshold ZonesWispsView on_staged_changed
 staged_changed ZonesThreshold ZonesStarView on_staged_changed
 staged_changed ZonesEventScene ZonesWispsView on_staged_changed
 staged_changed ZonesEventScene ZonesStarView on_staged_changed
+run_drawn ZonesDraw ZonesHaunt on_run_drawn
+run_drawn ZonesDraw ZonesHauntView on_run_drawn
+sim_speed_changed TimeSystem ZonesHaunt on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesHauntView on_sim_speed_changed
+position_changed Tamer ZonesHaunt on_tamer_position_changed
+position_changed Tamer ZonesHauntView on_tamer_position_changed
+techniques_ready Squad ZonesHaunt on_techniques_ready
+techniques_changed Squad ZonesHaunt on_techniques_ready
+field_changed Reserve ZonesHaunt on_field_changed
+stronghold_freed ZonesWar ZonesHaunt on_stronghold_freed
+stronghold_retaken ZonesWar ZonesHaunt on_stronghold_retaken
+haunt_called ZonesEvents ZonesHaunt on_haunt_called
+haunt_began ZonesEvents ZonesHaunt on_haunt_began
+haunt_over ZonesEvents ZonesHaunt on_haunt_over
+ghost_wanted ZonesHaunt Horde on_ghost_wanted
+ghosts_led ZonesHaunt Horde on_ghosts_led
+ghosts_released ZonesHaunt Horde on_ghosts_released
+ghost_born Horde ZonesHaunt on_ghost_born
+ghost_moved Horde ZonesHaunt on_ghost_moved
+ghost_left Horde ZonesHaunt on_ghost_left
+ghost_fell Horde ZonesHaunt on_ghost_fell
+pact_accepted PactSystem ZonesHaunt on_pact_accepted
+attack_telegraphed EliteAttacks ZonesHaunt on_attack_telegraphed
+progressed ZonesHaunt ZonesEvents on_haunt_progressed
+haunt_ended ZonesHaunt ZonesEvents on_haunt_ended
+levels_shared ZonesHaunt MonsterLevels on_levels_shared
+sound_wanted ZonesHaunt Sounds play
+man_told ZonesHaunt ZonesHauntView on_man_told
+ordered ZonesHaunt ZonesHauntView on_ordered
+light_changed ZonesDay ZonesHauntView on_light_changed
+staged_changed ZonesEntrance ZonesHauntView on_staged_changed
+staged_changed ZonesThreshold ZonesHauntView on_staged_changed
+staged_changed ZonesEventScene ZonesHauntView on_scene_staged
+class_chosen SquadSelect StoryKeeper on_class_chosen
+look_chosen SquadSelect StoryKeeper on_look_chosen
+moor_awake_changed ZonesEvents ZonesTricks on_moor_awake_changed
+moor_awake_changed ZonesEvents Horde on_moor_awake_changed
+moor_tamed ZonesEvents ZonesTricks on_moor_tamed
+moor_tamed ZonesEvents ZonesWar on_moor_tamed
+moor_awake_changed ZonesEvents ZonesMap on_moor_awake_changed
+moor_tamed ZonesEvents ZonesMap on_moor_tamed
+moor_beaten Horde ZonesEvents on_moor_beaten
+radar_changed Horde ZonesTricks on_radar_changed
 """.strip().split("\n")
 out = ["[gd_scene format=3]\n"]
 out += [f'[ext_resource type="{t}" path="{p}" id="{i}"]' for t, p, i in EXT]
@@ -1365,6 +1410,8 @@ out.append('[node name="ZonesWispsHud" type="CanvasLayer" parent="."]\nscript = 
 out.append('[node name="ZonesStarView" type="Node3D" parent="."]\nscript = ExtResource("s_star_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\ncrater_shader = ExtResource("crater_shader")\nstar_shader = ExtResource("star_shader")\nrock_shape = ExtResource("rock12")\n')
 out.append('[node name="ZonesStar" type="Node" parent="."]\nscript = ExtResource("s_star")\nconfig = ExtResource("zones")\nlook = ExtResource("mark_shadow")\nfall_sound = ExtResource("star_fall")\nland_sound = ExtResource("star_land")\n')
 out.append('[node name="ZonesChallenge" type="Node" parent="."]\nscript = ExtResource("s_challenge")\nconfig = ExtResource("zones")\nchart = ExtResource("chart")\n')
+out.append('[node name="ZonesHauntView" type="Node3D" parent="."]\nscript = ExtResource("s_haunt_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmodel_scene = ExtResource("tamer_model")\nbody_shader = ExtResource("lost_shader")\nhaze_shader = ExtResource("haze_shader")\n')
+out.append('[node name="ZonesHaunt" type="Node" parent="."]\nscript = ExtResource("s_haunt")\nconfig = ExtResource("zones")\nappear_sound = ExtResource("lost_sound")\n')
 out.append('[node name="ZonesLootView" type="Node3D" parent="."]\nscript = ExtResource("s_loot_view")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesShieldView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_shield_view")\nterrain = ExtResource("moor")\nshield_shader = ExtResource("shield_shader")\nbreak_sound = ExtResource("break")\n')
 out.append('[node name="ZonesTrailView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_trail_view")\nconfig = ExtResource("zones")\nprints = ExtResource("print_numbers")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prints")\n')
@@ -1385,7 +1432,7 @@ out.append('[node name="ZonesQuarter" type="Node" parent="."]\nscript = ExtResou
 out.append('[node name="DuelGate" parent="."]\nback_scene = "res://scenes/moor.tscn"\n')
 out.append('[node name="Reserve" parent="."]\nconfig = ExtResource("reserve_numbers")\n')
 out.append('[node name="ZonesStory" type="Node" parent="."]\nscript = ExtResource("s_story")\n')
-out.append('[node name="StoryKeeper" parent="."]\ntells_elites = false\nkeeps_first_only = true\n')
+out.append('[node name="StoryKeeper" parent="."]\ntells_elites = false\nkeeps_first_only = true\ncomes_back = true\n')
 out.append('[node name="PauseMenu" parent="."]\nhas_map = true\nhas_relics = true\n')
 out.append('[node name="ZonesBranch" parent="." instance=ExtResource("branch")]\n')
 out.append('[node name="SquadSelect" parent="."]\nscript = ExtResource("s_squad_select")\n')
@@ -1398,10 +1445,11 @@ for name, kind, script in (("ZonesDraw", "Node", "s_draw"), ("ZonesPrizes", "Nod
                + ('terrain = ExtResource("moor")\n' if script in ("s_hud", "s_mark", "s_war_signs") else "")
                + ('arena = ExtResource("arena")\n' if script == "s_giant" else "")
                + ('tamer_scene = ExtResource("tamer_model")\n' if script == "s_map" else "")
+               + ('bolt_sheet = ExtResource("bolt_sheet")\nbolt_sound = ExtResource("bolt_strike")\n' if script == "s_tricks" else "")
                + ('tamer_data = ExtResource("tamer")\n' if script == "s_ride" else "")
                + ('chart = ExtResource("chart")\n' if script in ("s_draw", "s_offers", "s_offer_screen", "s_giant", "s_errands", "s_lair_screen", "s_reveal", "s_obstacles", "s_map") else "")
                + ('terrain = ExtResource("moor")\n' if script in ("s_giant_hud", "s_errand_hud", "s_event_hud", "s_obstacle_hud") else "")
-               + ('call_sound = ExtResource("warning")\ncharge_sound = ExtResource("roar")\n' if script == "s_events" else "")
+               + ('call_sound = ExtResource("warning")\ncharge_sound = ExtResource("roar")\nbell_sound = ExtResource("bell_toll")\n' if script == "s_events" else "")
                + ('slam_type = ExtResource("earth")\nslam_sound = ExtResource("stomp")\nroar_sound = ExtResource("roar")\nhit_sound = ExtResource("hit")\n' if script == "s_giant" else "")
                + ('hit_sound = ExtResource("hit")\nbreak_sound = ExtResource("break")\n' if script == "s_errands" else "")
                + ('break_sound = ExtResource("break")\n' if script == "s_obstacles" else "")

@@ -14,10 +14,10 @@ extends Node
 ## --boss=<nome> mette un altro boss (un file di data/bosses/) nella tana.
 
 const START_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ENTER, KEY_ENTER]
-const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 27, "events_hunt": 25, "events_charge": 25, "events_trader": 17, "events_gusher": 11, "events_thieves": 22, "events_assault": 17, "events_moon": 20, "events_storm": 17, "events_fog": 20, "events_rare": 27, "events_colossus": 28, "events_muster": 26, "events_war": 39, "events_scenes": 15, "events_visit": 0, "events_wisps": 22, "events_star": 15, "events_dare": 24, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
+const EXPECTED: Dictionary[String, int] = {"ground": 9, "ride": 13, "war": 12, "guard": 18, "draw": 13, "prize": 22, "growth": 8, "lair": 20, "giant": 37, "blows": 21, "surface": 22, "places": 12, "tricks": 22, "tricks_new": 9, "errands": 44, "relics": 48, "altars": 35, "events": 27, "events_hunt": 25, "events_charge": 25, "events_trader": 17, "events_gusher": 11, "events_thieves": 22, "events_assault": 17, "events_moon": 20, "events_storm": 17, "events_fog": 20, "events_rare": 27, "events_colossus": 28, "events_muster": 26, "events_war": 39, "events_scenes": 15, "events_visit": 0, "events_wisps": 22, "events_star": 15, "events_dare": 24, "events_night": 29, "events_awake": 23, "storm": 29, "obstacles": 44, "passages": 39, "day": 13, "gaits": 20, "road": 17, "quarter_bloom": 13, "quarter_fire": 14, "quarter_flood": 7, "quarter_infested": 10, "rush": 0, "boss": 15, "shots": 0, "body": 24, "film": 0, "entrance": 25, "entrance_skip": 10, "entrance_own": 22, "fall": 17, "fall_skip": 6, "rise": 20}
 ## Le roccaforti delle prove: posti nell'elenco dei luoghi.
 ## I gruppi che vogliono i cinque luoghi nuovi: si lanciano a parte, uno alla volta.
-const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "events_scenes", "events_visit", "events_wisps", "events_star", "events_dare", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
+const APART: PackedStringArray = ["shots", "film", "rise", "boss", "blows", "body", "surface", "entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "places", "tricks_new", "errands", "relics", "altars", "events", "events_hunt", "events_charge", "events_trader", "events_gusher", "events_thieves", "events_assault", "events_moon", "events_storm", "events_fog", "events_rare", "events_colossus", "events_muster", "events_war", "events_scenes", "events_visit", "events_wisps", "events_star", "events_dare", "events_night", "events_awake", "storm", "obstacles", "passages", "day", "gaits", "road", "quarter_bloom", "quarter_fire", "quarter_flood", "quarter_infested", "rush"]
 const OLD_PLACES: PackedInt32Array = [0, 1, 2]
 const NEW_PLACES: PackedInt32Array = [3, 4, 5, 6, 7]
 const MAX_SLOPE: float = 30.0
@@ -102,6 +102,10 @@ var _errors: ScriptErrors = ScriptErrors.new()
 func _enter_tree() -> void:
 	OS.add_logger(_errors)
 	($Main/SquadSelect as ZonesSquadSelect).offers = false
+	# La notte scorsa di chi gioca non si tocca: un file di prova, e dentro qualcuno solo per chi ne parla.
+	LastNightSandbox.enter()
+	if OS.get_cmdline_user_args().has("--only=events_night") or OS.get_cmdline_user_args().has("--part=135"):
+		_lose_last_night()
 	# La scena dell'evoluzione ha la sua prova (test_evolution_scene.tscn).
 	($Main/EvolutionScene as EvolutionScene).plays = false
 	# E nella tana c'è sempre Rampasso, o quello di --boss= (lo legge ZonesDraw).
@@ -155,7 +159,7 @@ func _run() -> void:
 		_draw.only_passage = 1 if _only == "passages" else (_part - 90) % 3
 	# La scena dell'ingresso dura: chi parla d'altro la salta.
 	_entrance.plays = _only in ["entrance", "entrance_skip", "entrance_own", "fall", "fall_skip", "rise", "film"] and not OS.get_cmdline_user_args().has("--no-entrance")
-	($Main/ZonesEventScene as ZonesEventScene).plays = _only == "events_scenes" or (_only == "shots" and _part >= 118 and _part < 124 or _part == 128)
+	($Main/ZonesEventScene as ZonesEventScene).plays = _only == "events_scenes" or (_only == "shots" and _part >= 118 and _part < 124 or _part in [128, 135])
 	# La soglia ha la sua prova (test_lair_threshold): qui la conferma si apre sul gioco.
 	($Main/ZonesThreshold as ZonesThreshold).plays = false
 	# La scena di luce dell'evoluzione la guarda test_evolution_scene.
@@ -185,6 +189,7 @@ func _run() -> void:
 	OS.remove_logger(_errors)
 	_check("nessun errore in tutta la prova, di script o del motore", _errors.count == 0 and _errors.engine == 0, _errors.told_all())
 	print("PROVA BRUGHIERA: %d controlli, %d sbagliati" % [_checks, _failures])
+	LastNightSandbox.leave()
 	if "--quit-at-end" in OS.get_cmdline_user_args():
 		get_tree().quit(1 if _failures > 0 else 0)
 
@@ -3317,7 +3322,7 @@ func _event_draw_checks() -> void:
 	var acts: Array = _config.events.map(func(event: ZonesEventData) -> int: return event.act)
 	var all: Array = kinds.duplicate()
 	all.sort()
-	_check("sedici eventi, tre mazzi: sette, cinque e quattro", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17] and acts == [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2], "%s, %s" % [kinds, acts])
+	_check("diciotto eventi, tre mazzi: sette, sei e cinque", all == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19] and acts == [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2], "%s, %s" % [kinds, acts])
 	var again: ZonesConfig = _draw.draw(_config.code, _squad.monsters)
 	_check("stesso codice, stessi eventi nello stesso ordine", again.events.map(func(event: ZonesEventData) -> int: return event.kind) == kinds and again.events[0].line == _config.events[0].line, "")
 	var firsts: Dictionary = {}
@@ -3329,9 +3334,9 @@ func _event_draw_checks() -> void:
 		for act: int in usual.size():
 			far = maxf(far, absf(drawn.event_times[act] - usual[act]))
 		starts[roundi(drawn.event_times[0])] = true
-		for k: int in [0, 7, 12]:
+		for k: int in [0, 7, 13]:
 			firsts[drawn.events[k].kind] = true
-	_check("da una partita all'altra tutti possono uscire per primi", firsts.size() == 16, str(firsts.keys()))
+	_check("da una partita all'altra tutti possono uscire per primi, tranne la notte scorsa se non si è perso", firsts.size() == 17 and not firsts.has(ZonesEventData.Kind.LAST_NIGHT), str(firsts.keys()))
 	_check("l'orario cambia da una partita all'altra, di un minuto al massimo; stesso codice, stesso orario", usual.size() == 3 and far <= 60.0 and far > 45.0 and starts.size() > 30 and again.event_times == _config.event_times, "%.1f, %d orari" % [far, starts.size()])
 	_config.event_times = usual.duplicate()
 	# Qui si va avanti col raduno, poi la caccia.
@@ -5127,6 +5132,258 @@ func _events_dare_checks() -> void:
 	_check("scesi nella tana si liberano tutti", _squad._seized.is_empty() and not ride._barred and _war._host == null and _horde._ring == -1, "")
 
 
+# L'ultima partita persa, per la prova: il furetto (che qui c'è già), la lumaca e il colibrì; vestiti dello
+# Stratega, mescolati. --team=una:0,due:2 ne mette altri.
+func _lose_last_night() -> void:
+	var look: TamerLook = TamerLook.new()
+	look.families[0] = &"raven"
+	var team: PackedStringArray = _word("--team=", "furetto_mascherato:0,lumaca_felce:1,colibri_vortice:2").split(",")
+	LastNightSandbox.lose(team, "alla Fonte calda", load("res://data/classes/stratega.tres"), look)
+
+
+func _word(option: String, fallback: String) -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(option):
+			return arg.trim_prefix(option)
+	return fallback
+
+
+func _ghosts() -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	for i: int in _horde._count:
+		if _horde._ghosts.has(_horde._elite_id[i]) and _horde._hp[i] > 0.0:
+			found.append(i)
+	return found
+
+
+func _ghost_sizes() -> PackedFloat32Array:
+	var sizes: PackedFloat32Array = PackedFloat32Array()
+	for i: int in _ghosts():
+		sizes.append(_horde._ghost_kinds[_horde._ghosts[_horde._elite_id[i]]].sprite_size)
+	return sizes
+
+
+func _fell_ghosts(most: int) -> void:
+	for k: int in most:
+		var left: PackedInt32Array = _ghosts()
+		if left.is_empty():
+			return
+		_horde._set_hitter(0, null)
+		_horde._apply_damage(left[0], 99999.0, 0, false, 1.0, false)
+		_horde._set_hitter(AttackInfo.SOURCE_NONE, null)
+		await _frames(3)
+
+
+func _events_night_checks() -> void:
+	_disarm()
+	_listen()
+	var haunt: ZonesHaunt = $Main/ZonesHaunt
+	var view: ZonesHauntView = $Main/ZonesHauntView
+	var levels: MonsterLevels = $Main/MonsterLevels
+	var ended: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: ended.append(won))
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.LAST_NIGHT)
+	var first: ZonesEventData = _config.events.filter(func(one: ZonesEventData) -> bool: return one.act == event.act)[0]
+	_check("chi ha perso l'ultima partita è il primo del secondo atto", event.act == 1 and first == event and _events.why_not(event).is_empty(), _events.why_not(event))
+	_check("è già vestito com'era: cappuccio del Corvo, il resto dello Stratega", view.man() != null and not view.man().visible and view.man().worn().any(func(piece: GearPieceData) -> bool: return piece.family == &"raven") and view.man().worn().any(func(piece: GearPieceData) -> bool: return piece.family != &"raven"), "")
+	# Non gli si va incontro.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.LAST_NIGHT)
+	var show: ZonesEvents.Show = _events.current()
+	_check("si dice che qualcuno aspetta, e da che parte", _heard == ["La notte scorsa"] and _event_hud.lines()[0].begins_with("Qualcuno ti aspetta "), _event_hud.lines()[0])
+	_check("lontano lui non c'è ancora, i suoi aspettano già", show.at.distance_to(_at()) >= _config.night_near.x - 1.0 and haunt.there() == 0.0, "%.0f" % show.at.distance_to(_at()))
+	await _end_calling()
+	await _frames(5)
+	_check("non andarci non costa niente, e tornerà", ended == [false] and _heard[-1] == "Se ne va" and LastNight.read() != null and _ghosts().is_empty(), str(_heard))
+	await _frames(240)
+	_check("e i suoi sono corsi via", _horde._ghosts_gone.is_empty() and _guardian() < 0, str(_horde._ghosts_gone))
+	# Ci si va.
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.LAST_NIGHT)
+	show = _events.current()
+	await _put(show.at + show.at.direction_to(_at()) * 28.0)
+	await _until(func() -> bool: return haunt.there() >= 1.0)
+	_check("si forma dalla foschia, coi suoi tre davanti", view.man().visible and _ghosts().size() == 3 and haunt.team_size() == 3, "%d" % _ghosts().size())
+	_check("e lo guarda", view.man().gaze_off() < 12.0 and view.man().current_movement() == TamerModel.GUARD, "%.0f gradi, %s" % [view.man().gaze_off(), view.man().current_movement()])
+	var still: PackedVector2Array = PackedVector2Array()
+	for i: int in _ghosts():
+		still.append(_horde._pos[i])
+	await _frames(90)
+	var moved: float = 0.0
+	for k: int in _ghosts().size():
+		moved = maxf(moved, _horde._pos[_ghosts()[k]].distance_to(still[k]))
+	_check("i suoi aspettano fermi, e la squadra non li mira", moved < 1.0 and Array(_ghosts()).all(func(i: int) -> bool: return _horde._spared[i] == 1), "%.2f" % moved)
+	var hp: float = _horde._hp[_ghosts()[0]]
+	_horde._set_hitter(0, null)
+	_horde._apply_damage(_ghosts()[0], 50.0, 0, false, 1.0, false)
+	_horde._set_hitter(AttackInfo.SOURCE_NONE, null)
+	_check("finché non comincia non si feriscono", _horde._hp[_ghosts()[0]] == hp, "%.0f" % hp)
+	_check("sono grossi quanto il loro stadio", _ghost_sizes() == _config.night_sizes, "")
+	# Davanti a lui.
+	await _put(show.at + show.at.direction_to(_at()) * 11.0)
+	await _frames(20)
+	_check("arrivati davanti comincia, e dice dove ti presero", _events.phase() == ZonesEvents.Phase.RUNNING and show.seen and haunt.is_running() and _event_hud.lines()[0] == "Metti a terra i suoi mostri: 0 su 3", _event_hud.lines()[0])
+	var orders: Array[int] = [0]
+	haunt.ordered.connect(func(_toward: Vector2) -> void: orders[0] += 1)
+	await _until(func() -> bool: return orders[0] > 0)
+	_check("i suoi attaccano, e l'ordine lo dà lui", orders[0] > 0 and Array(_ghosts()).any(func(i: int) -> bool: return _horde._pos[i].distance_to(show.at) > 2.0), str(orders[0]))
+	_horde._set_hitter(0, null)
+	_horde._apply_damage(_ghosts()[0], 50.0, 0, false, 1.0, false)
+	_horde._set_hitter(AttackInfo.SOURCE_NONE, null)
+	_check("adesso si feriscono", _horde._hp[_ghosts()[0]] < hp, "%.0f" % hp)
+	await _fell_ghosts(1)
+	await _frames(200)
+	_check("il primo a terra resta giù: gli altri combattono ancora", haunt.down() == 1 and _ghosts().size() == 2 and _pact._bodies.is_empty() and _event_hud.lines()[0] == "Metti a terra i suoi mostri: 1 su 3", "%d, %d corpi" % [_ghosts().size(), _pact._bodies.size()])
+	# Il domatore si allontana e torna: quelli che restano sono gli stessi, con la stessa vita.
+	var share: float = haunt._shares[1]
+	await _put(show.at + Vector2(0.0, 75.0))
+	await _frames(30)
+	var gone: bool = _ghosts().is_empty()
+	await _put(show.at + Vector2(0.0, 12.0))
+	await _frames(10)
+	_check("chi si allontana e torna li ritrova, con la vita di prima", _ghosts().size() == 2 and absf(haunt._shares[1] - share) < 0.02 and haunt.down() == 1, "via %s, %d, %.2f e %.2f" % [gone, _ghosts().size(), haunt._shares[1], share])
+	await _fell_ghosts(2)
+	_check("a terra tutti è vinta, e la notte scorsa si dimentica", ended == [false, true] and LastNight.read() == null and _heard[-1] == "Sono liberi", str(ended))
+	_check("il furetto, che si ha già, non aspetta nessuno", haunt.waiting().size() == 2, str(haunt.waiting()))
+	await _until(func() -> bool: return _pact._bodies.size() == 2)
+	_check("gli altri due tornano piccoli, e il patto si può fare", _pact._bodies.size() == 2, str(_pact._bodies.size()))
+	_check("lui intanto tende la mano, e si disfa", view.man()._acting == TamerModel.STOOP and haunt.there() < 1.0, "%.2f" % haunt.there())
+	var body: int = haunt.waiting()[0]
+	await _put(_pact_place(body))
+	await _frames(10)
+	var size: int = _squad.monsters.size()
+	await _key(KEY_E)
+	await _until(func() -> bool: return _pact_screen.is_ready_to_pick())
+	_check("E apre il patto di sempre", _pact_screen.shown_page() != "", _pact_screen.shown_page())
+	_pact.on_offer_picked(0)
+	await _frames(5)
+	if _pact_screen.shown_page() == "mosse":
+		_pact.on_moves_picked(_pact_screen.picked_moves())
+	await _frames(120)
+	_check("uno è in squadra, e l'altro se ne va", _squad.monsters.size() == size + 1 and haunt.waiting().is_empty(), "%d, %s" % [_squad.monsters.size(), haunt.waiting()])
+	await _frames(300)
+	_check("poi non resta niente: né lui, né loro", not view.man().visible and _pact._bodies.is_empty() and _no_ghosts(), "%d corpi, %s, %s, lui %.2f %s" % [_pact._bodies.size(), _horde._ghosts_wait, _horde._ghosts_gone, haunt.there(), view.man().visible])
+	await _close_learning()
+	# Tutti quelli che si hanno già.
+	LastNightSandbox.lose(PackedStringArray(["furetto_mascherato:2"]), "nella brughiera")
+	_event_of(ZonesEventData.Kind.LAST_NIGHT).is_haunted = true
+	await _clear_field()
+	await _put(_config.start)
+	var level: float = levels.level_of(0)
+	await _start_event(ZonesEventData.Kind.LAST_NIGHT)
+	show = _events.current()
+	await _put(show.at + Vector2(0.0, 11.0))
+	await _frames(30)
+	await _fell_ghosts(1)
+	await _frames(30)
+	_check("se si hanno già tutti ci sono due livelli per la squadra", ended == [false, true, true] and haunt.waiting().is_empty() and levels.level_of(0) >= level + _config.night_levels, "%.0f da %.0f" % [levels.level_of(0), level])
+	await _close_learning()
+	await _frames(240)
+	_check("e anche così non resta niente", not view.man().visible and _pact._bodies.is_empty() and _no_ghosts(), "")
+	# Il tempo, e la tana.
+	LastNightSandbox.lose(PackedStringArray(["lemure:1", "tasso_occhi:1"]), "nella brughiera")
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.LAST_NIGHT)
+	show = _events.current()
+	await _put(show.at + Vector2(0.0, 11.0))
+	await _frames(30)
+	await _fell_ghosts(1)
+	_events.current().left = 0.02
+	await _frames(20)
+	_check("finito il tempo se ne va con loro, e tornerà", ended[-1] == false and _heard[-1] == "Se ne va" and LastNight.read() != null, str(ended))
+	await _frames(420)
+	_check("anche chi era già a terra", _no_ghosts() and _pact._bodies.is_empty() and not view.man().visible, "%d, %d" % [_horde._ghosts.size(), _pact._bodies.size()])
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.LAST_NIGHT)
+	await _put(_events.current().at + Vector2(0.0, 11.0))
+	await _frames(40)
+	_events.on_arena_entered(0)
+	await _frames(300)
+	_check("scesi nella tana spariscono tutti", _events.phase() == ZonesEvents.Phase.IDLE and _no_ghosts() and not view.man().visible, "%d" % _horde._ghosts.size())
+	# In fondo alla partita.
+	var keeper: StoryKeeper = $Main/StoryKeeper
+	_check("nella brughiera una sconfitta si ricorda", keeper.comes_back, "")
+
+
+func _no_ghosts() -> bool:
+	return _horde._ghosts.is_empty() and _horde._ghosts_wait.is_empty() and _horde._ghosts_gone.is_empty()
+
+
+func _pact_place(id: int) -> Vector2:
+	return _pact._bodies[id]
+
+
+func _events_awake_checks() -> void:
+	_disarm()
+	_listen()
+	var ended: Array[bool] = []
+	_events.event_finished.connect(func(_event: ZonesEventData, won: bool) -> void: ended.append(won))
+	var hurt: Array[int] = [0]
+	_tricks.tamer_struck.connect(func(amount: float) -> void: hurt[0] += roundi(amount))
+	var event: ZonesEventData = _event_of(ZonesEventData.Kind.AWAKENING)
+	_check("senza una notte scorsa, quella non esce e sta in fondo al suo atto", _events.why_not(_event_of(ZonesEventData.Kind.LAST_NIGHT)).begins_with("L'ultima partita") and ($Main/ZonesHauntView as ZonesHauntView).man() == null, "")
+	_check("la brughiera sveglia è del terzo atto", event.act == 2 and _events.why_not(event).is_empty(), _events.why_not(event))
+	await _put(_config.start)
+	await _start_event(ZonesEventData.Kind.AWAKENING)
+	var show: ZonesEvents.Show = _events.current()
+	_check("la campana suona, e dice dove andare", _heard == ["La campana suona da sola"] and show.home != null and _event_hud.lines()[0] == "Vai %s: lì sono tanti" % show.home.after("a"), _event_hud.lines()[0])
+	var stones: ZonesTricks.Site = _tricks.site_of(StrongholdData.Landmark.STONES)
+	var place: StrongholdData = stones.place
+	await _put(place.center)
+	await _frames(60)
+	_check("intanto i luoghi sono quelli di prima", not _tricks._awake and _tricks._harm(stones.trick) == stones.trick.enemy_damage, "")
+	await _end_calling()
+	_check("poi si sveglia", _tricks._awake and _horde._awake and _events.phase() == ZonesEvents.Phase.RUNNING and _event_hud.lines()[0] == "Falli colpire dai luoghi: 0 su %d" % event.goal, _event_hud.lines()[0])
+	_check("si è già in un esercito: l'evento è qui", show.home == place and show.at == place.center, "")
+	for site: ZonesTricks.Site in _tricks._sites:
+		if site.trick.enemy_damage > 0.0:
+			_check("%s: colpi tripli, due volte più spesso o due insieme" % site.place.display_name, is_equal_approx(_tricks._harm(site.trick), site.trick.enemy_damage * 3.0) and (is_equal_approx(_tricks._every(site.trick), site.trick.every * 0.5) or _tricks._is_quick(site.trick)), "")
+	var on_map: Callable = func(text: String) -> bool: return ZonesMapFacts.all(_map._state)[0].lines.any(func(line: ZonesMapThing.Line) -> bool: return line.text == text + ".")
+	_check("la mappa dice che i luoghi sono svegli", on_map.call("È sveglio: colpisce solo i corrotti"), "")
+	# Il Cerchio non ha un colpo suo: lì cade un fulmine dove sono di più.
+	hurt[0] = 0
+	var landed: Array[Vector2] = []
+	_tricks.area_struck.connect(func(at: Vector2, _b: Vector2, _size: float, _damage: float, _push: Vector2, _rest: float, _pass: int) -> void: landed.append(at))
+	await _until(func() -> bool: return landed.size() >= 2)
+	_check("sul Cerchio cadono fulmini", landed.size() >= 2 and landed.all(func(at: Vector2) -> bool: return place.depth(at) < 2.0), str(landed))
+	_check("il domatore lì sotto non si fa niente", hurt[0] == 0, str(hurt[0]))
+	_check("i battuti dai luoghi si contano", show.count > 0 and _event_hud.lines()[0] == "Falli colpire dai luoghi: %d su %d" % [show.count, event.goal], str(show.count))
+	var count: int = show.count
+	for k: int in 5:
+		if _of_band(0) >= 0:
+			_wound_one(_of_band(0))
+	await _frames(3)
+	_check("quelli della squadra no", show.count - count <= 1, "%d e %d" % [count, show.count])
+	# Fino in fondo, chiamandoli lui.
+	show.count = event.goal - 1
+	_events.on_moor_beaten(event.goal)
+	await _frames(3)
+	_check("a %d è vinta" % event.goal, ended == [true] and _heard[-1] == "La brughiera è con te", str(_heard[-1]))
+	_check("i colpi tornano normali, ma restano dalla sua parte", not _tricks._awake and _tricks._tamed and _tricks._is_mild(stones) and _tricks._harm(stones.trick) == stones.trick.enemy_damage, "")
+	_check("e la mappa lo dice", on_map.call("È dalla tua parte: non ti colpisce più"), "")
+	var armies: PackedInt32Array = _war._armies.duplicate()
+	await _put(_config.start)
+	await _frames(roundi(_config.awake_every * 60.0) + 30)
+	_check("e gli eserciti calano da soli", range(armies.size()).all(func(k: int) -> bool: return _war._armies[k] < armies[k]), "%s da %s" % [_war._armies, armies])
+	_war._armies[1] = ceili(_war._full[1] * _config.awake_keeps) + 3
+	await _frames(roundi(_config.awake_every * 60.0) + 30)
+	var least: int = ceili(_war._full[1] * _config.awake_keeps)
+	await _frames(roundi(_config.awake_every * 60.0) + 30)
+	_check("ma mai sotto un quarto", _war._armies[1] == least, "%d, il quarto è %d" % [_war._armies[1], least])
+	_check("e nessuno si libera da solo", _war._freed.count(1) == 0, "")
+	# Persa.
+	await _start_event(ZonesEventData.Kind.AWAKENING)
+	await _end_calling()
+	_events.current().left = 0.02
+	await _frames(5)
+	_check("finito il tempo si riaddormenta", ended == [true, false] and not _tricks._awake and not _horde._awake and _heard[-1] == "La brughiera si riaddormenta", str(_heard[-1]))
+	await _start_event(ZonesEventData.Kind.AWAKENING)
+	await _end_calling()
+	_events.on_arena_entered(0)
+	await _frames(5)
+	_check("e anche scendendo nella tana", not _tricks._awake and not _horde._awake and _events.phase() == ZonesEvents.Phase.IDLE, "")
+
+
 func _of_band(band: int) -> int:
 	for i: int in _horde._count:
 		if _horde._band[i] == band and _horde._hp[i] > 0.0:
@@ -5428,6 +5685,64 @@ func _visit_shots() -> void:
 			await _still("visita_%s_%d_spezzata" % [boss, _part])
 
 
+# 135: la notte scorsa (--team=, --hour=). 136: la brughiera sveglia.
+func _night_shots(end: String) -> void:
+	var haunt: ZonesHaunt = $Main/ZonesHaunt
+	var scene: ZonesEventScene = $Main/ZonesEventScene
+	await _start_event(ZonesEventData.Kind.LAST_NIGHT)
+	var at: Vector2 = _events.current().at
+	var way: Vector2 = at.direction_to(_at())
+	await _put(at + way * 24.0)
+	_look(-way)
+	await _until(func() -> bool: return haunt.there() > 0.42)
+	await _still("notte_1_si_forma" + end)
+	await _frames(150)
+	await _put(at + way * 15.5)
+	_look(-way)
+	await _frames(70)
+	await _still("notte_2_aspetta" + end)
+	await _put(at + way * 14.0)
+	for k: int in 3:
+		await _until(func() -> bool: return scene.step == ZonesEventScene.Step.SEEN and scene._clock > 0.3 + k * 1.1)
+		await _still("notte_3_scena_%d%s" % [k, end])
+	await _until(func() -> bool: return scene.step == ZonesEventScene.Step.AWAY)
+	await _frames(40)
+	await _until(func() -> bool: return ($Main/ZonesHauntView as ZonesHauntView).man().current_movement() == TamerModel.ORDER)
+	await _frames(14)
+	await _still("notte_4_ordine" + end)
+	await _put(at + way * 7.0)
+	await _fell_ghosts(4)
+	await _frames(75)
+	await _still("notte_5_la_mano" + end)
+	await _frames(60)
+	await _still("notte_6_si_disfa" + end)
+	await _frames(70)
+	await _still("notte_7_piccoli" + end)
+
+
+func _awake_shots(end: String) -> void:
+	await _start_event(ZonesEventData.Kind.AWAKENING)
+	for mark: StrongholdData.Landmark in [StrongholdData.Landmark.STONES, StrongholdData.Landmark.SPRINGS]:
+		var site: ZonesTricks.Site = _tricks.site_of(mark)
+		if site == null:
+			continue
+		await _put(site.place.center + Vector2(0.0, 9.0))
+		await _frames(90)
+		if _events.phase() == ZonesEvents.Phase.CALLING:
+			await _still("sveglia_1_campana" + end)
+			await _end_calling()
+		var ready: Callable = func() -> bool: return site.bolt_left < 0.7 and site.bolt_left > 0.0
+		if mark == StrongholdData.Landmark.STONES:
+			await _until(ready)
+		else:
+			await _frames(150)
+		if mark == StrongholdData.Landmark.STONES:
+			await _put(site.bolt_at + Vector2(0.0, 4.0))
+		await _still("sveglia_2_%s_segno%s" % [site.place.display_name.to_lower().replace(" ", "_"), end])
+		await _frames(46)
+		await _still("sveglia_3_%s_colpo%s" % [site.place.display_name.to_lower().replace(" ", "_"), end])
+
+
 # 131 e 134: i fuochi fatui (la scia; le tre che dormono). 132: la stella. 133: la sfida. Con --tilt=20|70.
 func _trial_shots() -> void:
 	_disarm()
@@ -5437,6 +5752,10 @@ func _trial_shots() -> void:
 		_rig.on_looked(Vector2.ZERO)
 	var end: String = "" if tilt == 0.0 else "_%d" % roundi(tilt)
 	match _part:
+		135:
+			await _night_shots(end)
+		136:
+			await _awake_shots(end)
 		131, 134:
 			var wisps: ZonesWisps = $Main/ZonesWisps
 			await _start_event(ZonesEventData.Kind.WISPS)

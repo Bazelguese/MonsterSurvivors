@@ -3357,6 +3357,11 @@ func _is_returning(i: int) -> bool:
 	return _return[i] > Return.NONE and _return[i] < Return.DONE
 
 
+# Steso così com'è finché non lo si lascia andare: né tempo né ritorno (la brughiera lo ridefinisce).
+func _stays_down(_i: int) -> bool:
+	return false
+
+
 # Quanto è alto adesso chi è tornato piccolo.
 func _returned_height(i: int) -> float:
 	var kind: EnemyData = enemy_types[_type[i]]
@@ -5553,6 +5558,8 @@ func _update_enemies(sim_delta: float) -> void:
 			_vel[i] = Vector2.ZERO
 			if _defeat_left[i] > 0.0:
 				_down_age[i] += sim_delta
+				if _stays_down(i):
+					continue
 				if _is_returning(i):
 					_step_return(i, sim_delta)
 					continue
