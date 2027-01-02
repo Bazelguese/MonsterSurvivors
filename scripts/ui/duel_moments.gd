@@ -38,7 +38,8 @@ func enter() -> void:
 	var config: DuelStageConfig = stage.numbers()
 	var times: Vector3 = config.entrance_times
 	_entering = true
-	var eyes: DuelShot = config.eyes_shot.duplicate() as DuelShot
+	var own: DuelShot = stage.boss_figure().body().eyes_shot
+	var eyes: DuelShot = (own if own != null else config.eyes_shot).duplicate() as DuelShot
 	eyes.look_at = stage.eyes_point()
 	stage.boss_figure().meet_view(eyes.eye())
 	eyes.look_at = stage.eyes_point()

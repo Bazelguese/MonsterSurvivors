@@ -142,6 +142,7 @@ Dal titolo, Modalità, tasto B, poi Tab fino a Il Cercatore (dopo Il Coro). Scel
 - **Va addosso a passi e colpisce da fermo.** Ogni piede a terra resta dov'è finché non fa un passo.
 - **In agguato la mano si alza.** In due pose quello che minaccia restava dietro al mostro o al menu: adesso con la sinistra tasta l'aria davanti a sé, per la spazzata leva il braccio di lato, e con la testa fuori la tiene più alta. È cambiato anche l'inizio di Rovista (il braccio si alza prima di buttarsi a terra).
 - **Più testate di fila**: fra l'una e l'altra la testa risale solo un po', invece di tornare fin lassù.
+- **Il duello comincia sulla pancia**: prima gli occhi fra le costole, poi la camera arretra e si vede lui.
 - **Metà vita e la fine hanno una telecamera loro**, che gira attorno a lui e segue la testa: dalla pancia al volto, e alla fine fino al collare. La fine dura circa 10 secondi; se si vince con la testa ancora dentro, prima la tira fuori.
 - **Prima di metà vita ti guardano gli occhi nella pancia**; dopo, lui.
 - **La regola è quella dello Squalo**, col nome "Torna a cercare": si vedrà addosso a lui in R4.

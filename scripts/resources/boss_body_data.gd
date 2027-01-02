@@ -70,6 +70,8 @@ extends Resource
 @export var alarm_tilt_more: float = 0.0
 ## E quando si guarda da vicino chi si carica, con lui dietro (face_tilt di DuelFlow).
 @export var face_tilt_more: float = 0.0
+## Da dove gli si guardano gli occhi quando comincia il duello (il punto guardato sono i suoi occhi; vuoto = come tutti).
+@export var eyes_shot: DuelShot
 ## L'inquadratura di metà vita (vuoto = quella del ruggito).
 @export var rage_shot: DuelShot
 ## Oppure un viaggio: le inquadrature da cui passa mentre si trasforma, e a quanti secondi è su ognuna.
