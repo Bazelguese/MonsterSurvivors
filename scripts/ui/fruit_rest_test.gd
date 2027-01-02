@@ -362,10 +362,12 @@ func _test_calamaro() -> void:
 	_check(_areas.size() == 1 and _areas[0].shape == TechniqueData.Shape.LINE and _lost(0) > 0.0, "a metà strada taglia, coi frutti", [_areas.size(), _lost(0)])
 	await _strike_at(["boomerancia"], [Vector2(3.0, 0.0)], 0.1)
 	_check(_volleys.size() == 1 and _lost(0) > 0.0, "la sua sagoma parte verso il nemico", [_volleys.size(), _lost(0)])
-	_squad._wakes._perch[WHO] = Vector2(-data.base_attack_range, 0.0)
-	_squad._offsets[WHO] = _squad._wakes._perch[WHO] - _squad._tamer_pos
-	await _strike_at(["susinferno"], [Vector2(3.0, 0.0)], 2.5, false)
-	_check((_squad._offsets[WHO] as Vector2).length() < SquadWakes.BEAM_SIDE + 0.1 and _lost(0) > 0.0, "col raggio sta accanto al domatore", [_squad._offsets[WHO], _lost(0)])
+	var crossings: Array[int] = [0]
+	var count: Callable = func(kind: StringName, much: int, _m: int) -> void: crossings[0] += much if kind == &"CROSSINGS" else 0
+	_squad.deed_done.connect(count)
+	await _strike_at(["susinferno"], [Vector2(3.0, 0.0)], 5.0, false)
+	_squad.deed_done.disconnect(count)
+	_check(crossings[0] >= 2 and crossings[0] <= ceili(5.0 / data.base_attack_interval) + 1 and _flying.beams().is_lit(WHO) and _lost(0) > 0.0, "col raggio acceso attraversa ancora", [crossings[0], _flying.beams().is_lit(WHO), _lost(0)])
 
 
 func _test_rana_pescatrice() -> void:

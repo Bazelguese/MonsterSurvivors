@@ -4,8 +4,6 @@ extends RefCounted
 ## scia. Con lui Fly-by-Night, Vento in poppa, Sparisce nel nero e In stormo. Le scie le tiene l'orda
 ## (HordeWakes). È un pezzo della Squadra: i segnali sono i suoi.
 
-## Col raggio di Susinferno: quanto lontano sta dal domatore.
-const BEAM_SIDE: float = 1.2
 const Effect := PassiveData.Effect
 ## Quanto oltre la sua portata può restare lontano dal domatore prima di seguirlo, e quanto in fretta lo segue.
 const LEASH: float = 1.25
@@ -29,6 +27,8 @@ var _flights: Dictionary[int, Flight] = {}
 var _perch: Dictionary[int, Vector2] = {}
 var _way: Dictionary[int, Vector2] = {}
 var _rest: Dictionary[int, float] = {}
+## Col raggio acceso: fra quanto attraversa di nuovo.
+var _lit_rest: Dictionary[int, float] = {}
 ## Le scie in campo, come le dice l'orda.
 var wakes: Array[HordeWakes.Wake] = []
 ## Chi sta dentro una scia di chi ha Vento in poppa: mostro -> [verso, passiva].
@@ -46,7 +46,7 @@ func gauge_of(m: int) -> GaugeData:
 
 
 func reset(m: int = -1) -> void:
-	for memory: Dictionary in [_flights, _perch, _way, _rest, _blown]:
+	for memory: Dictionary in [_flights, _perch, _way, _rest, _lit_rest, _blown]:
 		for k: int in memory.keys():
 			if m == -1 or k == m:
 				memory.erase(k)
@@ -65,7 +65,7 @@ func _reach(m: int) -> float:
 
 
 ## CROSS_OVER: vola, o aspetta dove si è posato. Lo scostamento dal domatore.
-func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
+func fly(m: int, data: MonsterData, sim_delta: float) -> Vector2:
 	var tamer: Vector2 = _squad._tamer_pos
 	var at: Vector2 = tamer + _squad._offsets[m]
 	var flight: Flight = _flights.get(m)
@@ -91,12 +91,26 @@ func fly(m: int, _data: MonsterData, sim_delta: float) -> Vector2:
 	var perch: Vector2 = _perch.get(m, at)
 	if perch.distance_to(at) > 1.5:
 		perch = at
-	var made: FruitRecipe = _squad._fruits.recipe(m)
-	# Col raggio non attraversa più: torna accanto al domatore, se no dal suo trespolo non prenderebbe nessuno.
-	var tied: Vector2 = tamer + (perch - tamer).limit_length(BEAM_SIDE if made != null and made.beam else _reach(m) * LEASH)
+	if _crosses_lit(m, data, at, sim_delta):
+		return at - tamer
+	var tied: Vector2 = tamer + (perch - tamer).limit_length(_reach(m) * LEASH)
 	perch = perch.move_toward(tied, DRIFT * sim_delta) if perch.distance_to(tied) < 6.0 else tied
 	_perch[m] = perch
 	return perch - tamer
+
+
+# Col raggio di Susinferno non ci sono più attacchi che lo fanno partire: attraversa da sé col passo di
+# sempre, e il raggio resta acceso e viene con lui.
+func _crosses_lit(m: int, data: MonsterData, at: Vector2, sim_delta: float) -> bool:
+	var made: FruitRecipe = _squad._fruits.recipe(m)
+	if made == null or not made.beam:
+		_lit_rest.erase(m)
+		return false
+	_lit_rest[m] = _lit_rest.get(m, 0.0) - sim_delta
+	if _lit_rest[m] > 0.0 or not cross(m, data, at, _reach(m)).is_finite():
+		return false
+	_lit_rest[m] = _squad._fruits.between(m)
+	return true
 
 
 func _width(m: int) -> float:
@@ -143,7 +157,7 @@ func cross(m: int, data: MonsterData, origin: Vector2, reach: float) -> Vector2:
 	var made: FruitRecipe = _squad._fruits.recipe(m)
 	flight.blow = _squad._base_attack(m, data) if made == null else null
 	_flights[m] = flight
-	if made != null:
+	if made != null and not made.beam:
 		_squad._fruits.fire_area(m, TechniqueData.Shape.LINE, origin, foe if _squad._fruits.flies(m, made) else to, _width(m), 1.0, 1.0, _carry.bind(m, flight))
 	_leave_wake(m, origin, to, _squad._move_speed(m))
 	_squad.deed_done.emit(&"CROSSINGS", 1, m)
