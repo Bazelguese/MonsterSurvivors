@@ -65,6 +65,8 @@ extends Resource
 @export var near_man_weight: float = 2.5
 @export var near_man: Vector2 = Vector2(1.9, 1.5)
 @export var cut_man_weight: float = 0.5
+## Al più quanto pesa averlo sulla strada del colpo: meno di first_caught, se no la mossa si proverebbe a vuoto.
+@export var aside_man_most: float = 2.5
 ## Scegliendo il suo posto: quanto pesa averlo dalla parte dei nemici.
 @export var crowd_side_weight: float = 1.5
 

@@ -294,20 +294,22 @@ func _in_the_way(view: CardScene.View, points: PackedVector2Array, far_end: Vect
 	# Di lato, contato in angoli: lui e quello che non deve coprire.
 	var at: float = him.x / -him.z
 	var wide: float = PERSON * 0.5 / -him.z
-	# Tagliato a metà dal bordo dello schermo.
-	if absf(at) + wide > half * _scene.aspect():
-		cost += _config.cut_man_weight
+	# Sulla strada del colpo, o tagliato a metà dal bordo dello schermo: meglio comunque che lanciarla a vuoto.
+	var aside: float = _config.lane_man_weight * float(_on_lane(points, far_end)) + (_config.cut_man_weight if absf(at) + wide > half * _scene.aspect() else 0.0)
 	for k: int in LANE_LOOKS:
 		# Un colpo a cerchio batte solo là: la strada in mezzo è libera.
 		if _is_round() and k > 0 and k < LANE_LOOKS - 1:
 			continue
 		var spot: Vector3 = (TerrainData.ground(_scene.terrain, _home.lerp(far_end, float(k) / (LANE_LOOKS - 1)), 0.6) - eye) * way
 		if spot.z < him.z - 0.05 and absf(spot.x / -spot.z - at) < wide + (_cast.size.x * 0.4 if k == 0 else 0.3) / -spot.z:
-			cost += _config.before_man_weight * (1.5 if k == 0 else 1.0)
+			if k == 0:
+				cost += _config.before_man_weight * 1.5
+			else:
+				aside += _config.before_man_weight
 			break
 		if far_end == _home:
 			break
-	return cost + _config.lane_man_weight * float(_on_lane(points, far_end))
+	return cost + minf(aside, _config.aside_man_most)
 
 
 # Il domatore sta dove passa il colpo, o dove batte. Chi colpisce tutto attorno a sé lo prende comunque dentro.
