@@ -12,6 +12,10 @@ extends Resource
 ## il terreno davanti, un posto dove non si può stare, una cosa solida subito dietro (coprirebbe il fondale).
 @export var ways: int = 31
 @export var way_step: float = 12.0
+## Il domatore dalla parte dei nemici vicini (entro crowd_near): poi, provando le mosse, i colpi gli passerebbero
+## addosso, perché non si sposta più.
+@export var crowd_side_weight: float = 1.0
+@export var crowd_near: float = 7.0
 @export var turn_weight: float = 0.012
 @export var solid_weight: float = 6.0
 @export var hidden_weight: float = 3.0

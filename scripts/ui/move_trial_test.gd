@@ -255,7 +255,7 @@ func _back_checks() -> void:
 	_check("telecamera e interfaccia sono tornate, la schermata non c'è più", not _camera._directed and (_main.get_node(^"Hud") as CanvasLayer).visible and not _learn.board().visible and _tamer._model.position == Vector3.ZERO)
 
 
-# C'è qualcuno che la mossa prenderebbe, girando dalla parte giusta?
+# C'è qualcuno che la mossa prenderebbe, girando dalla parte giusta? Chi sta dietro una pietra no.
 func _someone_in_reach() -> bool:
 	var trial: MoveTrial = _trial()
 	var near: float = 0.0
@@ -266,7 +266,11 @@ func _someone_in_reach() -> bool:
 			reach = minf(maxf(trial._move.attack_range, trial._config.reaches[0]), trial._config.reaches[-1])
 			near = trial._config.reaches[0] - trial._move.radius * 0.8
 		far = reach + trial._move.radius * 0.8
+	var middle: Vector3 = TerrainData.ground(_camera.terrain, trial._home, 0.55)
+	var boxes: Array[Transform3D] = _scene.boxes_near(middle, 14.0)
 	for at: Vector2 in trial._near:
+		if SightLine.boxed(middle, PackedVector3Array([TerrainData.ground(_camera.terrain, at, 0.4)]), boxes) > 0.0:
+			continue
 		var gap: float = at.distance_to(trial._home)
 		if gap >= near and gap <= far:
 			return true
@@ -336,6 +340,17 @@ func _case_checks() -> void:
 	_teach(1, _fresh(1)[0])
 	await _watch(WATCH)
 	_check("chi è a terra resta steso, ma la mossa si vede", _learn.is_filmed() and _drawn > 0 and _squad._is_down(1) and _trial().aim()[3] == _trial().aim()[0])
+	await _key(KEY_3)
+	await _until_plays()
+	await _frames(30)
+	# Un colpo a testa, e attorno nessuno: si vede lo stesso dove batte.
+	_teach(0, _fresh(0)[0])
+	var far: float = _scene.trial_config.longest
+	_scene.trial_config.longest = 0.01
+	_scene.on_move_watched(0, _squad.monsters[0], _squad._stage[0], load("res://data/moves/signatures/hair_trigger.tres") as TechniqueData)
+	await _watch(100)
+	_scene.trial_config.longest = far
+	_check("un colpo a testa si vede anche se attorno non c'è nessuno", _trial().caught().is_empty() and _drawn > 0, str(_drawn))
 	await _key(KEY_3)
 	await _until_plays()
 	await _frames(30)

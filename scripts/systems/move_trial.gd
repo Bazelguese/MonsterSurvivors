@@ -17,7 +17,7 @@ const BEFORE: Vector2 = Vector2(2.5, 0.9)
 ## In quanti punti si guarda la strada del colpo.
 const LANE_LOOKS: int = 9
 ## Un nemico sta dalla parte del domatore entro quest'angolo, in radianti.
-const BESIDE_HIM: float = 0.5
+const BESIDE_HIM: float = 0.9
 const FASTEST_FIRE: float = 0.02
 const LONGEST_DASH: float = 11.5
 const TAMER_EFFECTS: Array[TechniqueData.Effect] = [TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND, TechniqueData.Effect.WARD, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.BONES]
@@ -38,6 +38,8 @@ var _a: Vector2 = Vector2.ZERO
 var _b: Vector2 = Vector2.ZERO
 var _land: Vector2 = Vector2.ZERO
 var _tamer_at: Vector2 = Vector2.ZERO
+# Dove batte un colpo a testa se attorno non c'è nessuno.
+var _nobody: Vector2 = Vector2.ZERO
 # Il posto del domatore, lo stesso per tutte le mosse che si guardano (INF = da scegliere con la prima).
 var _post: Vector2 = Vector2.INF
 # Da quando è cominciata questa prova (sotto zero: la telecamera ci sta andando) e cosa è già successo.
@@ -309,7 +311,7 @@ func _in_the_way(view: CardScene.View, points: PackedVector2Array, far_end: Vect
 			break
 		if far_end == _home:
 			break
-	return cost + minf(aside, _config.aside_man_most)
+	return cost + aside
 
 
 # Il domatore sta dove passa il colpo, o dove batte. Chi colpisce tutto attorno a sé lo prende comunque dentro.
@@ -352,13 +354,15 @@ func _settle(turn: float, reach: float) -> void:
 		_post = _tamer_spot(turn, CardScene.eye_of(_view(turn, reach)))
 	_tamer_at = _home if _cast.tamer_rides else _post
 	_land = LaunchForecast.home_after(_move, _home, _a, _b) if _cast.can_act else _home
+	_nobody = _home + _way(turn) * _config.reaches[0]
 	_caught = PackedInt32Array()
 	_delays = PackedFloat32Array()
 	if _move.effect == TechniqueData.Effect.SCATTER:
 		# Un colpo a testa, tutti insieme.
 		for at: Vector2 in _picks():
-			_caught.append(_numbers[_near.find(at)])
-			_delays.append(0.0)
+			if _near.has(at):
+				_caught.append(_numbers[_near.find(at)])
+				_delays.append(0.0)
 	elif _move.hurts():
 		for k: int in _near.size():
 			if _is_inside(_near[k], points):
@@ -378,10 +382,15 @@ func _settle(turn: float, reach: float) -> void:
 	_pose(0.0)
 
 
+# Da che parte la lancia: di lato e verso il fondo.
+func _way(turn: float) -> Vector2:
+	var angle: float = deg_to_rad(_config.aim_degrees)
+	return CameraConfig.turn_ground(Vector2(_side * cos(angle), -sin(angle)), turn)
+
+
 func _points(turn: float, reach: float) -> PackedVector2Array:
 	var tamer: Vector2 = _ahead(turn) if _is_for_tamer() else _home
-	var angle: float = deg_to_rad(_config.aim_degrees)
-	var way: Vector2 = CameraConfig.turn_ground(Vector2(_side * cos(angle), -sin(angle)), turn)
+	var way: Vector2 = _way(turn)
 	var a: Vector2 = _home
 	var b: Vector2 = _home + way * _move.attack_range
 	if _move.helps_ally():
@@ -404,7 +413,7 @@ func _tamer_spot(turn: float, eye: Vector3) -> Vector2:
 	var least: float = INF
 	for place: Vector2 in _config.tamer_behind:
 		var at: Vector2 = _beside(place, turn)
-		var cost: float = _hides_tamer(at, eye, boxes) + _toward_crowd(at) * _config.crowd_side_weight
+		var cost: float = _hides_tamer(at, eye, boxes) + toward(_home, at, _near, AROUND) * _config.crowd_side_weight
 		if cost < least:
 			least = cost
 			best = at
@@ -413,12 +422,16 @@ func _tamer_spot(turn: float, eye: Vector3) -> Vector2:
 	return best
 
 
-# Quanta parte dei nemici attorno sta dalla sua parte: da lì in poi i colpi non possono andarci senza passargli addosso.
-func _toward_crowd(at: Vector2) -> float:
+## Quanta parte dei nemici entro reach da home sta dalla parte di at, dove si mette il domatore: da lì in poi i colpi
+## non possono andarci senza passargli addosso.
+static func toward(home: Vector2, at: Vector2, foes: PackedVector2Array, reach: float) -> float:
 	var count: int = 0
-	for foe: Vector2 in _near:
-		count += int(absf((at - _home).angle_to(foe - _home)) < BESIDE_HIM)
-	return float(count) / maxi(_near.size(), 1)
+	var all: int = 0
+	for foe: Vector2 in foes:
+		if foe.distance_squared_to(home) < reach * reach:
+			all += 1
+			count += int(absf((at - home).angle_to(foe - home)) < BESIDE_HIM)
+	return float(count) / maxi(all, 1)
 
 
 func _hides_tamer(at: Vector2, eye: Vector3, boxes: Array[Transform3D]) -> float:
@@ -540,6 +553,8 @@ func _picks() -> PackedVector2Array:
 	if _move.effect != TechniqueData.Effect.SCATTER:
 		return out
 	var places: Array = Array(_near).filter(func(at: Vector2) -> bool: return at.distance_to(_home) < _config.longest)
+	if places.is_empty():
+		places.append(_nobody)
 	places.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.distance_squared_to(_a) < q.distance_squared_to(_a))
 	return PackedVector2Array(places.slice(0, maxi(_move.pick_count, 1)))
 

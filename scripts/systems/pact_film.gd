@@ -405,7 +405,7 @@ func _find_price() -> void:
 		var far: Vector2 = CameraConfig.turn_ground(Vector2(0.0, -4.5), turn)
 		for from_at: Vector2 in [_home, at, _home.lerp(at, 0.5), _home * 2.0 - at] as Array[Vector2]:
 			cost += SightLine.boxed(TerrainData.ground(_scene.terrain, from_at, 1.0), PackedVector3Array([TerrainData.ground(_scene.terrain, from_at + far, 1.0)]), boxes) * _config.backed_weight
-		cost -= _behind(turn) * 0.05
+		cost += MoveTrial.toward(_home, at, _crowd, _config.crowd_near) * _config.crowd_side_weight - _behind(turn) * 0.05
 		if cost < least:
 			least = cost
 			_turn = turn

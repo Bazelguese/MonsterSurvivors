@@ -40,15 +40,16 @@ extends Resource
 ## Quanto vale ogni nemico preso (al più most_caught), e quanto pesano: ogni grado di giro, il mostro coperto dal
 ## terreno, le cose solide davanti, quelle fra lui e il bersaglio, ogni nemico davanti a lui.
 @export var caught_weight: float = 0.42
-## Prenderne almeno uno vale di più: una mossa provata a vuoto non dice niente.
-@export var first_caught: float = 2.6
+## Prenderne almeno uno vale di più: una mossa provata a vuoto non dice niente. Più anche del domatore sulla strada
+## del colpo (before, lane e cut_man_weight insieme).
+@export var first_caught: float = 3.2
 @export var most_caught: int = 8
 @export var turn_weight: float = 0.007
 @export var hidden_weight: float = 1.5
 ## Chi si sposta con la mossa e finirebbe fuori dall'inquadratura.
 @export var away_weight: float = 4.0
 @export var boxed_weight: float = 4.0
-@export var lane_weight: float = 1.2
+@export var lane_weight: float = 2.0
 @export var crowd_weight: float = 0.35
 ## Il domatore coperto, quando la mossa è per lui.
 @export var tamer_weight: float = 0.8
@@ -60,13 +61,11 @@ extends Resource
 ## sulla strada del colpo, lui addosso alla telecamera (da quanto vicino, e in quanta strada smette di pesare), lui
 ## tagliato dal bordo dello schermo.
 @export var side_weight: float = 0.3
-@export var before_man_weight: float = 2.4
+@export var before_man_weight: float = 2.1
 @export var lane_man_weight: float = 1.0
 @export var near_man_weight: float = 2.5
 @export var near_man: Vector2 = Vector2(1.9, 1.5)
 @export var cut_man_weight: float = 0.5
-## Al più quanto pesa averlo sulla strada del colpo: meno di first_caught, se no la mossa si proverebbe a vuoto.
-@export var aside_man_most: float = 2.5
 ## Scegliendo il suo posto: quanto pesa averlo dalla parte dei nemici.
 @export var crowd_side_weight: float = 1.5
 
