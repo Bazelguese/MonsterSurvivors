@@ -406,6 +406,7 @@ func _boss() -> void:
 	var told: String = _told(ZonesMapFacts.all(s), "La tana")
 	_check(told.contains("non si sa ancora") and told.contains(s.sight.next) and not told.contains(_config.boss.title_inside()) and told.contains("Chiusa: libera"), "della tana all'inizio: che è chiusa e che non si sa chi c'è", told)
 	reveal._most = 5
+	reveal._known = mini(5, ZonesReveal.FOR_ATTACKS)
 	s.sight = reveal.sight()
 	s.lair_open = true
 	s.boss_life = 0.9
@@ -413,6 +414,7 @@ func _boss() -> void:
 	var boss: BossData = _config.boss
 	_check(told.contains(boss.title_inside()) and told.contains("%d di vita" % roundi(boss.max_hp * 0.9)) and told.contains("debole a") and told.contains("Squilibrio già preso") and told.contains(boss.attack_list()[0].display_name) and told.contains(boss.special.display_name), "con tutto svelato: chi è, vita, debolezze, Squilibrio, attacchi", told)
 	reveal._most = 0
+	reveal._known = mini(0, ZonesReveal.FOR_ATTACKS)
 	# Tutto deve stare nella colonna, leggibile, anche il boss con la regola più lunga.
 	var tight: PackedStringArray = PackedStringArray()
 	for one: BossData in _config.bosses:
@@ -947,8 +949,10 @@ func _fake() -> void:
 	var s: ZonesMapState = _full_state(_config)
 	var reveal: ZonesReveal = $Main/ZonesReveal
 	reveal._most = 4
+	reveal._known = mini(4, ZonesReveal.FOR_ATTACKS)
 	s.sight = reveal.sight()
 	reveal._most = 0
+	reveal._known = mini(0, ZonesReveal.FOR_ATTACKS)
 	# La guerra vera ridirebbe le sue bande sopra a queste.
 	if _war.marchers_changed.is_connected(_map.on_marchers_changed):
 		_war.marchers_changed.disconnect(_map.on_marchers_changed)

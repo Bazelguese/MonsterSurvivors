@@ -9,6 +9,7 @@ extends Node3D
 @export var material: ShaderMaterial
 @export var trader_picture: Texture2D
 
+const THIN: float = 0.3
 const RADIUS: float = 1.6
 const HEIGHT: float = 16.0
 const RING_STEPS: int = 160
@@ -125,18 +126,23 @@ func on_event_shown(show: ZonesEvents.Show) -> void:
 		is_place = false  # ci sono i due eserciti
 	if is_place and show.event.kind == ZonesEventData.Kind.STORM and show.home == null:
 		is_place = false  # le nuvole sono sul domatore
+	if is_place and running and ((show.event.kind == ZonesEventData.Kind.RARE and show.passed) or (show.event.kind == ZonesEventData.Kind.THIEVES and not show.robbed)):
+		is_place = false  # ci sono le impronte; i ladri arrivano da soli
 	var charging: bool = is_place and show.event.kind == ZonesEventData.Kind.CHARGE
 	var holding: bool = running and show.event.kind == ZonesEventData.Kind.ASSAULT
 	var stealing: bool = is_place and show.event.kind == ZonesEventData.Kind.THIEVES
 	# Sul Colosso no: è lui che si vede.
 	var marching: bool = running and show.event.kind == ZonesEventData.Kind.COLOSSUS
+	# Sul cimelio in bocca a uno di loro, una luce sottile.
+	_pillar.scale.x = THIN if stealing else 1.0
+	_pillar.scale.z = _pillar.scale.x
 	_pillar_on = is_place and not (charging and running) and not (stealing and not running) and not marching
 	_ring_on = charging or holding
 	_trader_on = is_place and show.event.kind == ZonesEventData.Kind.TRADER
 	_share = minf(show.left / show.total, 1.2) if running and show.event.kind == ZonesEventData.Kind.GUSHER else 1.0
-	if not (is_place or holding) or show.at == _at:
+	if not (is_place or holding) or show.spot() == _at:
 		return
-	_at = show.at
+	_at = show.spot()
 	_pillar.position = TerrainData.ground(terrain, _at, HEIGHT * 0.5 - 0.1)
 	for light: MeshInstance3D in [_pillar, _ring]:
 		(light.material_override as ShaderMaterial).set_shader_parameter(&"tint", show.event.color)
