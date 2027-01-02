@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/turn_the_tide_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/duel_openings/spiazzato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 58
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 10
+tick_state = 2
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("3")
+kind = 32
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.45
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Alza l'acqua davanti a chi sta per essere colpito: −45%."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1")])
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+opening = ExtResource("opening")
+act = 5
+text = "La marea si gira di colpo, e il boss perde l'appoggio: spiazzato, e rallentato."
+note = "la marea si gira; rallentato"
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 5

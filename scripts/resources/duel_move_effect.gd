@@ -59,6 +59,12 @@ enum Kind {
 	RALLY,  ## fino a fine giro i colpi dei compagni fanno amount in più, e ognuno dà count tacche in più a chi la lancia (Follow the Leader)
 	MIRRORS,  ## per turns giri (questo compreso) ogni mossa di un compagno che ferisce il boss lo colpisce ancora, con amount del danno (Hall of Mirrors)
 	BONES,  ## le tacche di chi la lancia diventano ossa: una a chi si sceglie, le altre una a testa. Ognuna toglie amount al prossimo colpo che chi la porta riceve, mai all'attacco speciale; le tacche restano (Bare Bones)
+	SNAG,  ## fino a fine giro la prima volta che ogni compagno ferisce il boss, lui prende anche una scossa di damage (Hook, Line and Sinker)
+	LEAD,  ## il primo attacco normale del suo prossimo turno va sul mostro in piedi che ha più vita (Lead by the Nose)
+	TIE,  ## fino alla fine del suo prossimo turno amount di quello che toglie ai mostri torna a lui (Joined at the Hip)
+	REGAIN,  ## il boss riprende l'ultimo stato che ha perso, se non l'ha già (Cough It Up)
+	TURN_TIDE,  ## la marea di chi la lancia si gira (Turn the Tide)
+	HEAL_ALL,  ## cura subito domatore e mostri in piedi: amount (Swallow Whole)
 }
 
 @export var kind: Kind = Kind.LINGER
@@ -134,6 +140,8 @@ enum Kind {
 @export var terror: bool = false
 ## L'attacco in cui scatta fa questa parte di danno in meno.
 @export var weakens: float = 0.0
+## Quante tacche di Squilibrio perde il boss scattandola, a fine attacco (A Line in the Sand).
+@export var staggers: int = 0
 ## Ogni mostro ne tiene armata una: la nuova toglie la vecchia.
 @export var one_each: bool = false
 ## Una spinta (SHOVE) la fa scattare subito: un colpo di Squilibrio al posto del resto.

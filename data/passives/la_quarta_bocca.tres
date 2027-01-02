@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "La quarta bocca"
+description = "Se un élite le arriva addosso dà un morso enorme, e chi è attorno scappa. Una volta al minuto."
+duel_text = "la prima volta che il boss prepara lo speciale morde lei: colpo forte, e speciale più debole."
+effect = 162
+interval = 60.0
+multiplier = 12.0
+radius = 5.0
+seconds = 3.0
+duel_amount = 20.0
+bonus = 0.3

@@ -1,0 +1,212 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="row"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="part"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="type_0"]
+[ext_resource type="Texture2D" path="res://art/sprites/ragno_1.png" id="sprite_1"]
+[ext_resource type="Texture2D" path="res://art/sprites/ragno_2.png" id="sprite_2"]
+[ext_resource type="Texture2D" path="res://art/sprites/ragno_3.png" id="sprite_3"]
+[ext_resource type="Resource" path="res://data/vfx/silk_net.tres" id="attack_sheet"]
+[ext_resource type="Resource" path="res://data/duel_lines/ragno.tres" id="duel_line"]
+[ext_resource type="Resource" path="res://data/values/ragno.tres" id="values"]
+[ext_resource type="Resource" path="res://data/config/common_moves.tres" id="common"]
+[ext_resource type="Resource" path="res://data/moves/water/water_jet.tres" id="move_water_jet"]
+[ext_resource type="Resource" path="res://data/moves/water/ripple.tres" id="move_ripple"]
+[ext_resource type="Resource" path="res://data/moves/water/bubble_guard.tres" id="move_bubble_guard"]
+[ext_resource type="Resource" path="res://data/moves/water/flotsam.tres" id="move_flotsam"]
+[ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="move_sea_spray"]
+[ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="move_tangle"]
+[ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="move_grapple"]
+[ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="move_rogue_wave"]
+[ext_resource type="Resource" path="res://data/moves/water/flash_flood.tres" id="move_flash_flood"]
+[ext_resource type="Resource" path="res://data/moves/water/ebb_tide.tres" id="move_ebb_tide"]
+[ext_resource type="Script" path="res://scripts/resources/gauge_data.gd" id="gauge_script"]
+[ext_resource type="Resource" path="res://data/moves/signatures/in_over_your_head.tres" id="move_in_over_your_head"]
+[ext_resource type="Resource" path="res://data/moves/signatures/take_the_plunge.tres" id="move_take_the_plunge"]
+[ext_resource type="Resource" path="res://data/passives/aria_buona.tres" id="passive_1"]
+[ext_resource type="Resource" path="res://data/passives/buon_conduttore.tres" id="passive_2"]
+[ext_resource type="Resource" path="res://data/passives/casa_sua.tres" id="passive_3"]
+
+[sub_resource type="Resource" id="part_shell"]
+script = ExtResource("part")
+part = 6
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="part_tentacles"]
+script = ExtResource("part")
+part = 7
+type = ExtResource("type_0")
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("row")
+move = ExtResource("move_water_jet")
+planned_name = "Water Jet"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("row")
+move = ExtResource("move_ripple")
+planned_name = "Ripple"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("row")
+move = ExtResource("move_bubble_guard")
+planned_name = "Bubble Guard"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("row")
+move = ExtResource("move_flotsam")
+planned_name = "Flotsam"
+level = 5
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("row")
+move = ExtResource("move_sea_spray")
+planned_name = "Sea Spray"
+level = 8
+stage = 2
+
+[sub_resource type="Resource" id="late_1"]
+script = ExtResource("row")
+move = ExtResource("move_tangle")
+planned_name = "Tangle"
+stage = 2
+
+[sub_resource type="Resource" id="late_2"]
+script = ExtResource("row")
+move = ExtResource("move_grapple")
+planned_name = "Grapple"
+stage = 2
+
+[sub_resource type="Resource" id="late_3"]
+script = ExtResource("row")
+move = ExtResource("move_rogue_wave")
+planned_name = "Rogue Wave"
+stage = 3
+
+[sub_resource type="Resource" id="late_4"]
+script = ExtResource("row")
+move = ExtResource("move_flash_flood")
+planned_name = "Flash Flood"
+stage = 3
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("row")
+move = ExtResource("move_ebb_tide")
+planned_name = "Ebb Tide"
+goal = 62
+goal_count = 16
+goal_text = "nemici presi da un tuffo solo"
+stage = 3
+
+[sub_resource type="Resource" id="gauge"]
+script = ExtResource("gauge_script")
+display_name = "Campana"
+unit = "nemico"
+fill = 34
+maximums = PackedInt32Array(6, 10, 16)
+hold_seconds = 15.0
+reach = 13.0
+radii = PackedFloat32Array(1.6, 2.0, 2.5)
+weight_slow = 0.4
+slow_seconds = 3.0
+crowd_damage = 0.8
+
+[sub_resource type="Resource" id="signature_1_1"]
+script = ExtResource("row")
+move = ExtResource("move_in_over_your_head")
+planned_name = "In over Your Head"
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Tuffolino"
+face_rect = Rect2(52, 112, 108, 82)
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+rig = "res://data/rig/ragno_1.tres"
+saddle_point = Vector2(0.66, 0.12)
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_1_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell")])
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Pescafondo"
+face_rect = Rect2(80, 144, 62, 50)
+sprite = ExtResource("sprite_2")
+sprite_size = 2.0
+rig = "res://data/rig/ragno_2.tres"
+saddle_point = Vector2(0.6, 0.37)
+behavior = 4
+signatures = Array[ExtResource("row")]([])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell"), SubResource("part_tentacles")])
+evolution = 2
+evolution_feat = 60
+evolution_count = 60
+fallback_level = 6
+
+[sub_resource type="Resource" id="signature_3_1"]
+script = ExtResource("row")
+move = ExtResource("move_take_the_plunge")
+planned_name = "Take the Plunge"
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Velabisso"
+face_rect = Rect2(72, 146, 60, 60)
+sprite = ExtResource("sprite_3")
+sprite_size = 2.6
+rig = "res://data/rig/ragno_3.tres"
+saddle_point = Vector2(0.66, 0.31)
+behavior = 4
+signatures = Array[ExtResource("row")]([SubResource("signature_3_1")])
+body_parts = Array[ExtResource("part")]([SubResource("part_shell"), SubResource("part_tentacles")])
+evolution = 2
+evolution_feat = 61
+evolution_count = 10
+fallback_level = 12
+
+[resource]
+script = ExtResource("1")
+values = ExtResource("values")
+display_name = "Tuffolino"
+role = "Pesca i nemici uno a uno e li mette da parte in una campana d'acqua"
+pitch = "chi finisce nella campana resta fermo e bagnato: riempila, e decidi tu quando romperla."
+primary_type = ExtResource("type_0")
+zone = 2
+behavior = 4
+sprite = ExtResource("sprite_1")
+sprite_size = 1.1
+radius = 0.5
+move_speed = 5.0
+base_attack_kind = 34
+base_damage = 4.5
+base_attack_interval = 1.2
+base_attack_range = 13.0
+base_attack_radius = 0.6
+replant_interval = 9.0
+power = 2
+attack_speed = 1
+cooldown = 2
+area = 5
+reach = 4
+movement = 1
+life = 3
+defense = 3
+magic_defense = 2
+growth_main_a = 3
+growth_main_b = 9
+base_attack_vfx_sheet = ExtResource("attack_sheet")
+gauge = SubResource("gauge")
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("row")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3")])
+level_moves = Array[ExtResource("row")]([SubResource("level_1"), SubResource("level_2")])
+stage_moves = Array[ExtResource("row")]([SubResource("late_1"), SubResource("late_2"), SubResource("late_3"), SubResource("late_4")])
+goal_moves = Array[ExtResource("row")]([SubResource("goal_1")])
+duel_line = ExtResource("duel_line")
+common_moves = ExtResource("common")
+bones_on_field = true
+passives = Array[ExtResource("3")]([ExtResource("passive_1"), ExtResource("passive_2")])
+hidden_passive = ExtResource("passive_3")

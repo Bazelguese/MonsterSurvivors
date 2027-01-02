@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DuelLineData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_line_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/lead_by_the_nose.tres" id="move_1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "profondità del foro"
+gain_acting = 1
+starts_bare = true
+lost_leaving = true
+hole_from = 3
+hole_cost = 2
+moves = Array[ExtResource("2")]([ExtResource("move_1")])
+move_gains = PackedInt32Array(1)

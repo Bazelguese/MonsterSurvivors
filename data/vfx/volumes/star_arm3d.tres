@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/star_arm3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+body = ExtResource("body")
+radius = 0.5
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0, 0, 0.875, 0)
+velocities = PackedVector3Array(2.358, 1.451, 0.5864, 1.584, 0.7131, 0.9196, -1.908, 0.02575, 2.813, 4.615, 0.6756, -0.00844, -1.366, 4.127, -1.124, -1.708, 0.8534, -1.981, -0.2258, 0.6703, -3.258)
+lives = PackedFloat32Array(0.3483, 0.3559, 0.3365, 0.3972, 0.2984, 0.3812, 0.2372)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(5, 5, 5, 5, 5, 5, 5)
+delays = PackedFloat32Array(0.17, 0.17, 0.17, 0.17, 0.17, 0.17, 0.17)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0)

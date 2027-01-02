@@ -189,4 +189,5 @@ def clips(r, strands, bones, picture, arcs):
         bring(t, bones, "sky", high.names[-1], (15, 143))
         place, _ = placer(t, bones, len(t["body.giro"]))
         t["sky.giro"] = 126.0 - np.degrees(place("body")[0])
-    return stride(made, cammina=66.0, corre=175.0, galoppa=300.0)
+    made["teme"]["slow"] = (0.4, [n for n in [b[0] for b in bones] if n.startswith(("high", "under", "wa", "wb", "wc"))] + ["glint_a", "glint_b", "bolt", "sky"])      # sono lunghe: si piegano piano
+    return stride(made, cammina=66.0, corre=175.0, galoppa=430.0)

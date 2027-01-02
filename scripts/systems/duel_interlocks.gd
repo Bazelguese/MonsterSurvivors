@@ -13,7 +13,7 @@ const Part := DuelInterventionPart.Kind
 ## Quello che resta in campo per qualche giro, e quello che scatta e si riapre.
 const LASTING: PackedInt32Array = [Kind.LINGER, Kind.RETURN, Kind.CREATURES, Kind.HEAL_LATER, Kind.FLOOD]
 const TRAPS: PackedInt32Array = [Kind.TRAP, Kind.HIT_TOLL]
-const HEALING: PackedInt32Array = [Kind.HEAL, Kind.HEAL_LATER, Kind.HEAL_THINGS, Kind.FEED, Kind.DRAIN, Kind.REWIND, Kind.TAKE_CHARGES]
+const HEALING: PackedInt32Array = [Kind.HEAL, Kind.HEAL_LATER, Kind.HEAL_THINGS, Kind.FEED, Kind.DRAIN, Kind.REWIND, Kind.TAKE_CHARGES, Kind.HEAL_ALL]
 const PROTECTING: PackedInt32Array = [Kind.BARRIER, Kind.SOAK, Kind.GUARD, Kind.SHIELD, Kind.TAUNT, Kind.STEP_IN, Kind.BONES]
 ## I potenziamenti che durano a giri, e quelli che valgono per una mossa.
 const BOOSTS_ROUNDS: PackedInt32Array = [Kind.BOOST, Kind.DISCOUNT, Kind.SECOND_WIND]

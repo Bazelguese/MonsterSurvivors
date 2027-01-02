@@ -17,7 +17,7 @@ NAME = "geco_3"
 PICTURE = "geco_3"
 BLOCK = 1.3
 INK = (8, 7, 6)
-ROLES = rig_moves.ROLES
+ROLES = {**rig_moves.ROLES, "prowl": "incede"}      # da élite
 YELLOW, SUN, SHADE, OLIVE, DARK = (254, 246, 64), (255, 252, 120), (214, 188, 40), (166, 136, 34), (122, 98, 28)
 SLATE, CREAM, BEIGE, DUSK = (58, 60, 74), (244, 234, 222), (226, 200, 182), (120, 104, 120)
 

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/joined_at_the_hip.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/domino.tres" id="character"]
+[ext_resource type="Resource" path="res://data/vfx/joined_at_the_hip.tres" id="vfx_own"]
+
+[resource]
+script = ExtResource("1")
+skeletons = 2
+trains = 6
+vfx_sheet = ExtResource("vfx_own")
+display_name = "Joined at the Hip"
+type = ExtResource("2")
+move_kind = 1
+shape = 1
+attack_range = 11.0
+radius = 2.6
+damage = 4.0
+cooldown = 12.0
+ties = 3
+tie_seconds = 8.0
+tie_share = 0.5
+life_price = 0.08
+effect = 0
+duel = ExtResource("duel_version")
+character = ExtResource("character")

@@ -8,7 +8,7 @@ import numpy as np
 
 import rig_basket as bk
 from rig_basket import Wave
-from rig_four import TAU, WHEN, Four, gait
+from rig_four import TAU, WHEN, Four, gait, gently, hurried
 
 
 def clips(bones, arms, effects, lids):
@@ -176,4 +176,6 @@ def clips(bones, arms, effects, lids):
     away = {"a": a.pose(-52, [(1, 6, -30)], -0.4), "b": b.pose(-40, [(1, 6, -20)], -0.4), "c": c.pose(-32, [(1, 5, -16)], -0.4)}
     do("sussulta", x=".07:-9 .3:-5 .6:0", y=".06:7 .14:-7 .35:-5 .6:0", squash=".06:-.08 .14:.16 .35:.1 .6:0", rear=".07:8 .2:2 .6:0", head=".07:-8 .2:5 .6:0", eye_near_lungo=".04:.16 .3:.1 .6:0", eye_near_largo=".04:.2 .3:.14 .6:0", eye_far_lungo=".04:.16 .3:.1 .6:0",
        eye_far_largo=".04:.2 .3:.14 .6:0", tail=".1:-34 .6:0", arms={k: {"poses": [(0, p0), (0.1, away[k]), (0.26, away[k].plus(0, [(1, 6, 8)])), (0.58, p0)], "lag": 0.03} for k, p0 in (("a", A0), ("b", B0), ("c", C0))})
-    return bk.tidy(st.finish())
+    made = bk.tidy(st.finish())
+    hurried(made, "cade", 1.3)
+    return gently(made, teme=0.5, pronto=0.7)

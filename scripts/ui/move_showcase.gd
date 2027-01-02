@@ -18,7 +18,7 @@ const DUEL_CONFIG: DuelConfig = preload("res://data/config/duel.tres")
 const MOVES_DIR: String = "res://data/moves"
 const GROUPS: PackedStringArray = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption", "body", "common", "signatures"]
 const GESTURE_NAMES: PackedStringArray = ["", "colpo su un punto", "salto su un punto", "scatto in linea", "linea lunga", "cono", "onda attorno a sé", "colpo singolo forte", "area che resta", "pioggia", "catena", "risucchio", "trappola", "esca", "protezione del domatore", "potenziamento", "evocazione", "barriera"]
-const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce", "becco"]
+const PART_NAMES: PackedStringArray = ["", "morso", "artigli", "coda", "ali", "occhi", "guscio", "tentacoli", "corna", "voce", "becco", "pungiglione"]
 const FRAME_SIZE: Vector2i = Vector2i(480, 270)
 ## Dov'è chi lancia rispetto al domatore, e quanto lontano mira al massimo.
 const CASTER_AT: Vector2 = Vector2(2.4, 0.9)
@@ -145,7 +145,7 @@ func _caster_of(move: TechniqueData) -> MonsterData:
 		for row: Dictionary in _learners(move):
 			if row["how"] == how:
 				for monster: MonsterData in ROSTER.monsters:
-					if monster.name_at(0) == row["monster"]:
+					if monster.resource_path.get_file().get_basename() == row["file"]:
 						return monster
 	return ROSTER.monsters[0]
 
@@ -227,6 +227,9 @@ func _record_horde(path: String) -> void:
 		# Un alleato: il compagno se la mossa vuole un mostro, se no il domatore.
 		a = from + MATE_AT if live.ally_target == TechniqueData.AllyTarget.MATE else center
 		b = a
+	if live.lead_range > 0.0:
+		# Si mira due volte: chi menare per il naso, e dove farlo andare.
+		b = a + Vector2(1.0, -4.5)
 	_crowd(horde, from + Vector2(clampf(reach * (1.0 if live.shape == TechniqueData.Shape.CIRCLE else 0.6), 1.6, 5.5), 0.0) if live.shape != TechniqueData.Shape.NO_AIM else from, center, live)
 	# Fermo al suo posto e senza attacco base: nel filmato si vede solo la mossa.
 	squad.set("_launch_timer", 0.0)
@@ -280,6 +283,25 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 			horde._bubbles.plant(i, 0, 1 + i % 2)
 			for bubble: HordeBubbles.Bubble in horde._bubbles._sets[i]:
 				bubble.element = colors[i % 3]
+	if move.picks == TechniqueData.Picks.BEARING or move.effect == TechniqueData.Effect.CALL_HOME:
+		# I figli del cactus, già addosso a qualcuno.
+		squad._kids.advance(0.0)
+		for i: int in [1, 4, 6]:
+			if i < horde._count and horde._kids.homes.has(0):
+				horde._kids._new_kid(0, from, i, null).state = HordeKids.State.HOLDING
+	if move.effect == TechniqueData.Effect.STORM:
+		# Tre scie del calamaro volante che si incrociano.
+		for wind: Array in [[Vector2(1.0, -2.6), Vector2(8.0, 2.4)], [Vector2(1.0, 2.6), Vector2(8.0, -2.2)], [Vector2(5.6, -3.4), Vector2(5.0, 3.4)]]:
+			squad._wakes._leave_wake(0, from + wind[0], from + wind[1], 1000.0)
+	if move.effect == TechniqueData.Effect.ROLL:
+		# Le piastre coperte, e i nudi da cui rimbalzare.
+		squad._gauges._put(0, 5.0)
+		for i: int in range(0, horde._count, 2):
+			horde._scrapes.scrape(i, 0, 20)
+	_lay_tricks(squad, horde, move, from)
+	if move.wire_bonus > 0.0:
+		for mate: int in range(1, squad.monsters.size()):
+			squad._wires.used(mate)
 	if move.butterfly_seconds > 0.0:
 		# Cutting Edge apre i bozzoli del bruco: metà di quelli chiusi cade.
 		for i: int in mini(horde._count, 8):
@@ -299,6 +321,44 @@ func _lay_things(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -
 				horde._quills.plant(i, 0, 2)
 			elif i % 2 == 0:
 				horde._wiles._dazzle(i, 0, 6.0, false)
+
+
+# Quello che trovano le firme del decimo gruppo: nemici già forati, la gola piena, la campana con dentro qualcuno.
+func _lay_tricks(squad: Node, horde: Node, move: TechniqueData, from: Vector2) -> void:
+	# Del dodicesimo: metà più e metà meno, sparsi.
+	if move.picks == TechniqueData.Picks.POLED:
+		squad._poles.advance(0.0)
+		squad._gauges._put(0, 1.0)
+		for i: int in mini(horde._count, 9):
+			horde._poles.mark(i, 0, 1 if i % 2 == 0 else -1)
+	# Dell'undicesimo: il castello già alto, e i rimbalzi già fatti.
+	if move.throws_castle:
+		squad._castle._tended[0] = true
+		squad._castle._raise(0, squad._castle.gauge_of(0), from + Vector2(-1.6, 1.4))
+		for n: int in 2:
+			squad._castle.grow(0)
+	if move.effect == TechniqueData.Effect.CIRCUIT:
+		# Tre giri bastano, per vederlo.
+		squad._gauges._put(0, 2.0)
+	if move.restarts_row or move.keeps_row:
+		squad._gauges._put(0, squad._gauges.usual(0))
+	if move.holed_damage != 1.0:
+		squad._holes.advance(0.0)
+		for i: int in range(0, horde._count, 2):
+			horde._holes._open(i, 0)
+	if move.spits_states or move.steals_states:
+		squad._pouch.advance(0.0)
+		var types: Array[TypeData] = [load("res://data/types/water.tres"), load("res://data/types/lightning.tres"), load("res://data/types/nature.tres")]
+		for k: int in types.size():
+			if move.spits_states:
+				horde._pouch.gulp(0, types[k])
+			for i: int in range(k, horde._count, 3) if move.steals_states else range(0):
+				var dose: AttackInfo = AttackInfo.new(0.0, types[k], false)
+				dose.lend_state(types[k], 1.0)
+				horde._apply_attack_states(i, dose)
+	if move.seeks_bell or move.effect == TechniqueData.Effect.BELL:
+		squad._bell.advance(0.0)
+		horde._bell.moved(0, from + (Vector2(4.5, 0.0) if move.seeks_bell else Vector2(1.5, 3.0)), 2.6)
 
 
 func _put(squad: Node, at: Vector2) -> void:
@@ -341,7 +401,7 @@ func _fill_line(squad: Node, monster: MonsterData) -> void:
 
 
 func _seconds_of(move: TechniqueData) -> float:
-	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds + move.return_seconds
+	var tail: float = clampf(move.duration, 0.0, 2.4) + move.fuse_seconds + move.return_seconds + move.slam_seconds * 2.0
 	return clampf(1.7 + tail, 1.7, 4.0)
 
 

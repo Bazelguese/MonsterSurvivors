@@ -143,6 +143,7 @@ def clips(r, bones, spots):
     water.show(made["soffia"], "ring", 0.335, 0.88, ".335:0 .4:-16 .56:-66 .72:-108 .88:-142", ".335:0 .56:4 .88:8", ".335:.25 .42:.55 .6:.86 .8:.97 .88:1.0", stuck=mouth)
     water.show(made["chiama"], "ring", 0.36, 0.9, ".36:0 .6:-10 .98:-22", ".36:-6 .6:-44 .98:-94", ".36:.25 .6:.62 .98:1.0", tall=".36:-.12 .6:-.36 .98:-.66", stuck=mouth)
     water.rest(made)
+    made["teme"]["slow"] = (0.55, ["tail1", "tail2", "tail3", "fluke1", "fluke2", "pec1", "pec2"] + [f"{side}{k}" for side in ("fin", "far") for k in range(1, 7)])     # le ali d'acqua sono lunghe: si raccolgono, non scattano
     for title, pixels in (("cammina", 70.0), ("corre", 180.0), ("galoppa", 330.0)):
         made[title]["stride"] = pixels
     return made

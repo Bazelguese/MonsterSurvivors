@@ -154,6 +154,83 @@ signal bubbles_told(marks: Array[Array], burst: Array[Array])
 signal stones_counted(monster: int, count: int, resting: int)
 signal stones_told(marks: Array[Array])
 signal stone_bounced(at: Vector2)
+## Il cactus monster: quanti figli ha fuori, dove ne ha appena lanciato uno, dove sono tutti, e chi spara spine da terra.
+signal kids_counted(monster: int, out: int)
+signal kid_thrown(monster: int, at: Vector2)
+signal kids_told(kids: Array[HordeKids.Kid])
+signal kid_spiked(at: Vector2)
+## Le scie, i vortici e le nuvole nere del calamaro volante; quante scie ha monster; Perfect Storm le alza tutte.
+signal wakes_told(wakes: Array[HordeWakes.Wake], whirls: Array[HordeWakes.Whirl], clouds: Array[HordeWakes.Cloud])
+signal wakes_counted(monster: int, count: int)
+signal storm_shown(pieces: Array[PackedVector2Array], attack: AttackInfo)
+## La rana pescatrice monster: chi ha preso la scossa, chi ha abboccato (rana -> dove), un altro morso di Bigger Fish.
+signal wire_struck(monster: int, spots: PackedVector2Array)
+signal hooked_told(spots: Dictionary[int, Vector2])
+signal wire_bit_again(at: Vector2, attack: AttackInfo)
+## Il chitone source: dove rotola e dove si ferma; quanta limatura prende; chi ha perso scaglie ([dove, quanto è alto,
+## che parte ne ha persa]).
+signal roll_moved(source: int, at: Vector2)
+signal roll_bounced(at: Vector2)
+signal roll_ended(source: int, at: Vector2)
+signal filings_gained(monster: int, count: int)
+signal scrapes_told(marks: Array[Array])
+## La vespa monster: dove punge adesso, quanti nemici ha forati; un colpo è uscito da un foro; la mossa di source ha
+## preso un élite già forato, e torna indietro. I fori: [dove, quanto è alto, quanto manca (1 = forato), di chi, quante
+## mosse regge, è menato per il naso, è nella mira].
+signal stab_aimed(monster: int, at: Vector2)
+signal holes_counted(monster: int, count: int)
+signal holes_told(marks: Array[Array])
+signal hole_crossed(from: Vector2, to: Vector2, width: float, attack: AttackInfo)
+signal hole_retraced(source: int)
+## Joined at the Hip: i nemici legati insieme: [dove sono, quanto manca (1 = appena fatto), di chi].
+signal ties_told(ropes: Array[Array])
+## La fregata monster: cosa ha in gola, dal più vecchio; dove si butta; un élite a cui ha rubato il colpo; Trabocca: la
+## brace di quell'elemento è caduta in at.
+signal pouch_told(monster: int, types: Array[TypeData])
+signal stoop_aimed(monster: int, at: Vector2)
+signal blow_robbed(monster: int, at: Vector2)
+signal ember_fell(monster: int, at: Vector2, element: TypeData)
+## Il ragno palombaro monster: chi ha preso il retino; la campana si è rotta, e fin dove arriva l'onda; le campane: [di
+## chi, dove, quanto è larga, quanti dentro, quanti ne tiene, quanto manca (1 = appena chiusa)].
+signal net_thrown(monster: int, at: Vector2)
+signal bell_burst(monster: int, at: Vector2, radius: float)
+signal bells_told(marks: Array[Array])
+## Il castello del granchio scultore monster: tanti nemici ci hanno sbattuto, tanti sono caduti lì vicino, un élite si è
+## fermato a guardare la statua; qualcuno ha passato una riga nella sabbia (pushed = ce l'hanno spinto).
+signal castle_worn(monster: int)
+signal castle_fed(monster: int)
+signal statue_seen(monster: int, at: Vector2)
+signal line_crossed(at: Vector2, pushed: bool)
+## La fila di rimbalzi del ratto canguro monster: comincia, dov'è, un'altra testa (mate = quella di un compagno, -1 no),
+## finisce con la sabbia larga radius. E l'élite con la sabbia negli occhi, che sbaglia il prossimo attacco.
+signal row_started(monster: int, toward: Vector2)
+signal row_moved(monster: int, at: Vector2, lift: float)
+signal row_hopped(monster: int, hops: int, at: Vector2, lift: float, mate: int)
+signal row_ended(monster: int, at: Vector2, radius: float)
+signal elite_blinded(elite: int)
+## La perla del serpente monster: ne ha presi count in mezzo ai nemici, dove, quanto largo e per quanto; dov'è mentre fa
+## il giro (INF = ha finito); la figura che si chiude, e chi c'è dentro resta su per seconds.
+signal pearl_caught(monster: int, count: int, at: Vector2, radius: float, seconds: float)
+signal pearl_moved(monster: int, at: Vector2)
+signal pearl_closed(monster: int, ring: PackedVector2Array, seconds: float)
+## I più e i meno del geco (HordePoles): la manata di monster che arriva su chi sta in at; High Five è finito, e missing è
+## il segno che manca (0 = nessuno); due che si scontrano in at. E quello che si vede, a ogni fotogramma: i segnati [dove,
+## quanto è alto, segno, quanto gli resta (0-1), di chi è, dove va (INF = da nessuna parte), se ci vola, è un élite], chi è
+## attaccato [dove, dove, quanto resta], le code a terra [dove, quanto resta, di chi].
+signal slap_landed(monster: int, at: Vector2, attack: AttackInfo)
+signal five_ended(monster: int, missing: int)
+signal poles_clashed(monster: int, at: Vector2, radius: float, strong: bool)
+signal poles_told(rows: Array[Array], pairs: Array[Array], tails: Array[Array])
+## Le bocche della stella canestro (HordeMouths): un morso della bocca mouth in at, a un élite; chi teneva è caduto in at (con
+## uno stato addosso o no, e quante volte vale il regalo); il boccone troppo grosso è finito, e se è caduto; la quarta bocca.
+## E a ogni fotogramma chi è nella presa [di chi, quale bocca, dove, quanto è alto, quanto manca, se è nella rete] e le reti
+## aperte [di chi, dove, verso dove, metà dell'angolo, quanto è lunga, quanto manca, quanti ne tiene, quanti al massimo].
+signal mouth_bit(monster: int, mouth: int, at: Vector2, big: bool)
+signal mouth_bit_elite(monster: int, mouth: int, at: Vector2)
+signal mouth_fed(monster: int, mouth: int, at: Vector2, spiced: bool, times: float)
+signal mouthful_over(monster: int, fell: bool)
+signal fourth_mouth_bit(monster: int, at: Vector2, radius: float)
+signal mouths_told(rows: Array[Array], nets: Array[Array])
 ## La testa finta del diavolo spinoso (HordeHeads): quanti morsi ha appena preso, quanti ne riprende bevendo; chi ha
 ## una spina nel fianco e cosa è piantato a terra; dove qualcuno si è appena punto.
 signal head_bitten(monster: int, count: int)
@@ -441,8 +518,8 @@ const KNOCKBACK_SPEED: float = 18.0
 ## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
 ## cambiata. L'alfa dice quale sprite della pila usare (1 = nessuno, disco).
 const SPRITE_TINT: float = 0.5
-const SPRITE_LAYER_STEP: float = 1.0 / 128.0
-const MAX_SPRITE_LAYERS: int = 127
+const SPRITE_LAYER_STEP: float = 1.0 / 256.0
+const MAX_SPRITE_LAYERS: int = 255
 ## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
 ## muove in orizzontale più veloce di così (unità al secondo).
 const FACING_MIN_SPEED: float = 0.1
@@ -600,6 +677,21 @@ var _rivals: HordeRivals  # gli incontri del grillo
 var _bubbles: HordeBubbles  # le bolle della canocchia
 var _stones: HordeStones  # i sassi del casuario
 var _heads: HordeHeads  # la testa finta del diavolo spinoso
+var _kids: HordeKids  # i figli del cactus
+var _wakes: HordeWakes  # le scie del calamaro volante
+var _wires: HordeWires  # i fili della rana pescatrice
+var _scrapes: HordeScrapes  # le scaglie grattate dal chitone
+var _holes: HordeHoles  # i fori della vespa
+var _ties: HordeTies  # i nemici legati dalla planaria
+var _pouch: HordePouch  # gli stati in gola alla fregata
+var _bell: HordeBell  # la campana del ragno palombaro
+var _tides: HordeTide  # la marea della megattera
+var _pearls: HordePearl  # la perla del serpente delle correnti
+var _hopper: HordeHopper  # i rimbalzi del ratto canguro
+var _mouths: HordeMouths  # le bocche della stella canestro
+var _poles: HordePoles  # i più e i meno del geco
+var _castles: HordeCastle  # il castello del granchio, e le righe nella sabbia
+var _riders: HordeRiders  # quello che le mosse portano per le passive dei compagni
 var _balloon: HordeBalloon  # i rimbalzi del pesce palla
 var _wiles: HordeWiles  # il sesto gruppo: ingannati, abbagliati, richiami e specchi
 var _flings: HordeFlings  # gli ingannati che Empty Nest butta fuori
@@ -1086,6 +1178,21 @@ func _ready() -> void:
 	_bubbles = HordeBubbles.new(self, slots)
 	_stones = HordeStones.new(self)
 	_heads = HordeHeads.new(self)
+	_kids = HordeKids.new(self)
+	_wakes = HordeWakes.new(self)
+	_wires = HordeWires.new(self)
+	_scrapes = HordeScrapes.new(self, slots)
+	_holes = HordeHoles.new(self, slots)
+	_ties = HordeTies.new(self, slots)
+	_pouch = HordePouch.new(self)
+	_bell = HordeBell.new(self, slots)
+	_tides = HordeTide.new(self)
+	_castles = HordeCastle.new(self)
+	_hopper = HordeHopper.new(self)
+	_pearls = HordePearl.new(self)
+	_poles = HordePoles.new(self)
+	_mouths = HordeMouths.new(self)
+	_riders = HordeRiders.new(self)
 	_wiles = HordeWiles.new(self, slots)
 	_flings = HordeFlings.new(self)
 	_shoal = HordeShoal.new(self)
@@ -1391,6 +1498,20 @@ func _process(delta: float) -> void:
 	_rivals.advance()
 	_bubbles.advance(delta * _sim_speed)
 	_stones.advance(delta * _sim_speed)
+	_kids.advance(delta * _sim_speed)
+	_wakes.advance(delta * _sim_speed)
+	_wires.advance(delta * _sim_speed)
+	_scrapes.advance(delta * _sim_speed)
+	_holes.advance(delta * _sim_speed)
+	_ties.advance(delta * _sim_speed)
+	_pouch.advance(delta * _sim_speed)
+	_bell.advance(delta * _sim_speed)
+	_tides.advance(delta * _sim_speed)
+	_castles.advance(delta * _sim_speed)
+	_hopper.advance(delta * _sim_speed)
+	_pearls.advance(delta * _sim_speed)
+	_poles.advance(delta * _sim_speed)
+	_mouths.advance(delta * _sim_speed)
 	_tell_watchers()
 	_ash.advance(delta * _sim_speed)
 	_flings.advance(delta * _sim_speed)
@@ -1537,6 +1658,10 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_frogs.born(i)
 		_cocoons.born(i)
 		_bubbles.born(i)
+		_scrapes.born(i)
+		_holes.born(i)
+		_ties.born(i)
+		_bell.born(i)
 		_sowing.born(i)
 		_wind_left[i] = 0.0
 		_walk_time[i] = -1.0
@@ -1869,6 +1994,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	_struck_before = _status[i]
 	if _frogs.asleep[i] == 1 and deals_damage:
 		_frogs.struck(i, attack)
+	if attack.can_react and not _riders.is_empty():
+		_riders.before(i, attack)
 	if attack.twist != null:
 		_mixed.before(i, attack)
 	if attack.topples_held or not _notes.stubborn.is_empty():
@@ -1940,9 +2067,17 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_rivals.opened(attack)
 	if not _shoal.banks.is_empty() and attack.source >= 0 and deals_damage:
 		damage *= _shoal.worth(i, attack)
+	var holed: bool = not _holes.needles.is_empty() and _holes.is_open(i)
+	if holed:
+		damage *= _holes.worth(i, attack)
+	var plunders: bool = attack.technique != null and attack.can_react and _pouch.pouches.has(attack.source)
+	if plunders:
+		_pouch.before(i, attack)
 	_at_weak = false
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	_breached = false
+	if not _holes.needles.is_empty() and deals_damage:
+		_holes.pierced(i, attack)
 	if not _scent.hunts.is_empty():
 		_scent.struck(i, attack, deals_damage, _at_weak)
 	if not _wiles.mirrors.is_empty() and deals_damage and _hp[i] > 0.0:
@@ -1966,6 +2101,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if _hp[i] <= 0.0:
 		if attack.trace != null:
 			_fruits.felled(i, attack)
+		if attack.technique != null and attack.technique.next_bite_reach > 0.0:
+			_wires.fell(_pos[i], attack)
 		return knocked
 	if attack.reopens_seconds > 0.0:
 		_reopen(i, attack.reopens_seconds)
@@ -1999,6 +2136,18 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 			_heads.struck(i, attack)
 		if attack.technique.flees_below > 0.0:
 			_rivals.struck(i, attack)
+		if attack.technique.wire_seconds > 0.0:
+			_wires.struck(i, attack)
+		if not _riders.is_empty():
+			_riders.struck(i, attack)
+	if attack.pole != 0:
+		_poles.mark(i, attack.source, attack.pole)
+	if attack.scrapes > 0 or attack.technique != null and attack.technique.scrapes > 0:
+		_scrapes.struck(i, attack)
+	if not _holes.needles.is_empty():
+		_holes.struck(i, attack, holed)
+	if plunders:
+		_pouch.struck(i, attack)
 	if attack.bubbles > 0 or _bubbles.total > 0:
 		_bubbles.struck(i, attack)
 	if attack.silk != null:
@@ -2326,6 +2475,279 @@ func on_stones_wanted(monster: int, at: Vector2, attack: AttackInfo) -> void:
 	_stones.converge(monster, at, attack)
 
 
+## Da collegare ai segnali della squadra sul cactus: dov'è e quanti figli ha sulla coda, quando non c'è più, e il figlio
+## che vuole lanciare.
+func on_kids_placed(monster: int, home: HordeKids.Home) -> void:
+	_kids.placed(monster, home)
+
+
+func on_kids_left(monster: int) -> void:
+	_kids.forget(monster)
+
+
+func on_kid_wanted(monster: int, from: Vector2, reach: float, blow: AttackInfo) -> void:
+	_kids.throw(monster, from, reach, blow)
+
+
+## Da collegare al segnale home_called del combattimento (Family Ties).
+func on_home_called(monster: int, attack: AttackInfo, aimed: Vector2, size: float) -> void:
+	_kids.call_home(monster, attack, aimed, size)
+
+
+## Da collegare ai segnali della squadra sul calamaro volante: il pezzo di traversata, la scia nuova, la nuvola nera, e
+## quando non c'è più.
+func on_crossing_moved(monster: int, a: Vector2, b: Vector2, width: float, blow: AttackInfo, first: bool) -> void:
+	_wakes.crossed(monster, a, b, width, blow, first)
+
+
+func on_wake_dropped(wake: HordeWakes.Wake, most: int, gauge: GaugeData, blow: AttackInfo) -> void:
+	_wakes.drop(wake, most, gauge, blow)
+
+
+func on_ink_left(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	_wakes.darken(monster, at, radius, seconds)
+
+
+func on_wakes_left(monster: int) -> void:
+	_wakes.forget(monster)
+
+
+## Da collegare al segnale storm_wanted del combattimento (Perfect Storm).
+func on_storm_wanted(monster: int, technique: TechniqueData, attack: AttackInfo) -> void:
+	_wakes.storm(monster, technique, attack)
+
+
+## Da collegare ai segnali della squadra sulla rana pescatrice: la corrente, le frustate, e quando non c'è più.
+func on_wires_zapped(monster: int, pieces: Array[PackedVector2Array], radius: float, home: Vector2, reach: float, blow: AttackInfo) -> void:
+	_wires.zap(monster, pieces, radius, home, reach, blow)
+
+
+func on_wires_whipped(monster: int, ends: PackedVector2Array, prey: Vector2, radius: float, blow: AttackInfo) -> void:
+	_wires.whip(monster, ends, prey, radius, blow)
+
+
+func on_wires_cut(monster: int) -> void:
+	_wires.forget(monster)
+
+
+## Da collegare ai segnali della squadra sul chitone: quante scaglie bastano, dove sta, quando non c'è più, la rotolata
+## che finisce prima, e quella con cui torna nella sua conca.
+func on_scrape_taught(monster: int, needs: int, elite_needs: int, elite_worth: int, bonus: float) -> void:
+	_scrapes.taught(monster, needs, elite_needs, elite_worth, bonus)
+
+
+func on_plates_placed(monster: int, at: Vector2, by_tamer: bool) -> void:
+	_scrapes.placed(monster, at, by_tamer)
+
+
+func on_scrapes_left(monster: int) -> void:
+	_scrapes.forget(monster)
+
+
+func on_roll_stopped(monster: int) -> void:
+	_scrapes.stop(monster)
+
+
+func on_roll_home(monster: int, blow: AttackInfo, from: Vector2, to: Vector2, width: float, speed: float) -> void:
+	_scrapes.start(monster, blow, from, to, width, speed, 0, 0.0, 1.0)
+
+
+## Da collegare al segnale roll_wanted del combattimento (Get the Ball Rolling).
+func on_roll_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, from: Vector2, to: Vector2, width: float) -> void:
+	_scrapes.start(monster, attack, from, to, width, technique.dash_speed, technique.bounces, technique.roll_reach, technique.again_share)
+
+
+## Da collegare ai segnali della squadra sulla vespa: come punge, quando non c'è più, quando esce e rientra, e chi
+## vuole pungere.
+func on_needle_taught(monster: int, needle: HordeHoles.Needle) -> void:
+	_holes.taught(monster, needle)
+
+
+func on_needle_gone(monster: int) -> void:
+	_holes.forget(monster)
+
+
+func on_needle_out(monster: int, stays: bool) -> void:
+	_holes.went_out(monster, stays)
+
+
+func on_needle_back(monster: int) -> void:
+	_holes.came_back(monster)
+
+
+func on_stab_wanted(monster: int, from: Vector2, reach: float) -> void:
+	_holes.aim(monster, from, reach)
+
+
+## Da collegare ai segnali della squadra sulla fregata: dov'è la sua gola, quando non c'è più o la svuota, uno stato che
+## ci mette lei, e chi cerca per la picchiata.
+func on_pouch_placed(monster: int, pouch: HordePouch.Pouch) -> void:
+	_pouch.placed(monster, pouch)
+
+
+func on_pouch_gone(monster: int) -> void:
+	_pouch.forget(monster)
+
+
+func on_pouch_emptied(monster: int) -> void:
+	_pouch.emptied(monster)
+
+
+func on_state_gulped(monster: int, element: TypeData) -> void:
+	_pouch.gulp(monster, element)
+
+
+func on_stoop_wanted(monster: int, from: Vector2, reach: float) -> void:
+	_pouch.stoop(monster, from, reach)
+
+
+## Da collegare ai segnali della squadra, del combattimento e degli élite sul ragno palombaro: come tiene la campana,
+## quando la lascia, il retino, dove la posa In over Your Head, e quando un élite la rompe.
+func on_bell_tended(monster: int, tender: HordeBell.Tender) -> void:
+	_bell.tended(monster, tender)
+
+
+func on_bell_dropped(monster: int) -> void:
+	_bell.dropped(monster)
+
+
+func on_net_wanted(monster: int, from: Vector2, reach: float, blow: AttackInfo, crowd: float) -> void:
+	_bell.net(monster, from, reach, blow, crowd)
+
+
+func on_bell_wanted(monster: int, at: Vector2, radius: float) -> void:
+	_bell.moved(monster, at, radius)
+
+
+func on_bell_struck(monster: int) -> void:
+	_bell.tear(monster)
+
+
+## Da collegare ai segnali della squadra e del combattimento sulla megattera: com'è la sua marea, quando non c'è più,
+## l'onda di Turn the Tide, l'anello di Swallow Whole.
+func on_tide_tended(monster: int, tide: HordeTide.Tide) -> void:
+	_tides.tended(monster, tide)
+
+
+func on_tide_dropped(monster: int) -> void:
+	_tides.dropped(monster)
+
+
+func on_tide_wanted(monster: int, at: Vector2, radius: float, attack: AttackInfo) -> void:
+	_tides.wave(monster, at, radius, attack)
+
+
+func on_bubbles_blown(monster: int, at: Vector2, radius: float, seconds: float, technique: TechniqueData) -> void:
+	_tides.bubbles(monster, at, radius, seconds, technique)
+
+
+## Da collegare ai segnali della squadra e del combattimento sul granchio scultore: com'è il suo castello, quando non c'è
+## più, le righe nella sabbia.
+func on_works_tended(monster: int, works: HordeCastle.Works) -> void:
+	_castles.tended(monster, works)
+
+
+func on_works_dropped(monster: int) -> void:
+	_castles.dropped(monster)
+
+
+func on_sand_lines_changed(lines: Array[SandLine]) -> void:
+	_castles.laid(lines)
+
+
+## Da collegare ai segnali della squadra e degli élite sul ratto canguro.
+func on_jumper_tended(monster: int, jumper: HordeHopper.Jumper) -> void:
+	_hopper.tended(monster, jumper)
+
+
+func on_jumper_dropped(monster: int) -> void:
+	_hopper.dropped(monster)
+
+
+func on_row_wanted(monster: int, from: Vector2, reach: float, kept: int) -> void:
+	_hopper.start(monster, from, reach, kept)
+
+
+func on_row_stretched(monster: int, more: int) -> void:
+	_hopper.stretched(monster, more)
+
+
+func on_row_cut(monster: int, at: Vector2) -> void:
+	_hopper.cut(monster, at)
+
+
+func on_row_lifted(monster: int) -> void:
+	_hopper.lifted(monster)
+
+
+func on_blow_dodged(monster: int, elite: int) -> void:
+	_hopper.dodged(monster, elite)
+
+
+## Da collegare ai segnali del combattimento e della squadra sulla perla del serpente.
+func on_pearl_tossed(monster: int, at: Vector2, radius: float, attack: AttackInfo) -> void:
+	_pearls.toss(monster, at, radius, attack)
+
+
+func on_circuit_wanted(monster: int, technique: TechniqueData, attack: AttackInfo) -> void:
+	_pearls.circuit(monster, technique, attack)
+
+
+func on_gust_wanted(monster: int, at: Vector2, radius: float, push: float) -> void:
+	_pearls.gust(monster, at, radius, push)
+
+
+func on_rain_wanted(monster: int, element: TypeData, seconds: float) -> void:
+	_pearls.rain(monster, element, seconds)
+
+
+## Da collegare ai segnali della squadra e del combattimento sulla stella canestro: com'è adesso, quando lascia tutti, le
+## bocche che si muovono, la rete di With Open Arms e i morsi di Bite Off More Than You Can Chew.
+func on_eater_tended(monster: int, eater: HordeMouths.Eater) -> void:
+	_mouths.tended(monster, eater)
+
+
+func on_eater_dropped(monster: int) -> void:
+	_mouths.dropped(monster)
+
+
+func on_hug_wanted(monster: int, from: Vector2, attack: AttackInfo, open: PackedByteArray) -> void:
+	_mouths.hug(monster, from, attack, open)
+
+
+func on_embrace_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, way: Vector2) -> void:
+	_mouths.open_net(monster, technique, attack, at, way)
+
+
+func on_mouthful_wanted(monster: int, technique: TechniqueData, attack: AttackInfo, at: Vector2, radius: float) -> void:
+	_mouths.mouthful(monster, technique, attack, at, radius)
+
+
+## Da collegare ai segnali della squadra sul geco: com'è adesso, quando non c'è più, la sua manata da from, la coda che
+## lascia in at.
+func on_gecko_tended(monster: int, gecko: HordePoles.Gecko) -> void:
+	_poles.tended(monster, gecko)
+
+
+func on_gecko_dropped(monster: int) -> void:
+	_poles.dropped(monster)
+
+
+func on_slap_wanted(monster: int, from: Vector2, reach: float, attack: AttackInfo) -> void:
+	var i: int = _poles.slap_target(from, reach)
+	if i >= 0:
+		slap_landed.emit(monster, _pos[i], attack)
+
+
+func on_tail_left(monster: int, at: Vector2, radius: float, seconds: float) -> void:
+	_poles.drop_tail(monster, at, radius, seconds)
+
+
+## Da collegare al segnale rider_lent della squadra: quello che la mossa che sta per partire porta con sé.
+func on_rider_lent(technique: TechniqueData, rider: HordeRiders.Rider) -> void:
+	_riders.lent(technique, rider)
+
+
 ## Da collegare ai segnali della squadra sul diavolo spinoso: quanti morsi può prendere la testa finta, quando non
 ## c'è più, quando resta a terra, e il fiore di Heads or Tails.
 func on_head_offered(monster: int, at: Vector2, radius: float, bites: int, sting: float, affinity: float) -> void:
@@ -2521,6 +2943,10 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 			damage *= 1.0 + _downed_bonus
 	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
+	if not _ties.knots.is_empty():
+		_ties.hurt(i, damage)
+	if not _poles.stuck.is_empty():
+		_poles.hurt(i, damage)
 	if _elite_id[i] >= 0 and _hit_source >= 0:
 		elite_damaged_by.emit(_elite_id[i], _hit_source, damage)
 	if damage > _best_hit and _hit_source >= 0:
@@ -2740,6 +3166,8 @@ func _report_knockdowns(count: int) -> void:
 # corrotto. Vale per i colpi e per il danno nel tempo.
 func _taken_multiplier(i: int) -> float:
 	var multiplier: float = 1.0
+	if _scrapes.on:
+		multiplier *= _scrapes.taken(i)
 	if _status[i] & STATUS_ARMOR_BROKEN != 0:
 		multiplier *= 1.0 + _armor_bonus[i]
 	if _status[i] & STATUS_CORRUPTED != 0:
@@ -2752,6 +3180,8 @@ func _taken_multiplier(i: int) -> float:
 func _count_kill(i: int) -> void:
 	_dead_pending += 1
 	_defeated_total += 1
+	if not _mouths.grips.is_empty() or not _mouths.chews.is_empty():
+		_mouths.fell(i)
 	_kill_sources.append(_hit_source)
 	_kill_techniques.append(_hit_technique)
 	_kill_kinds.append(enemy_types[_type[i]])
@@ -2769,6 +3199,13 @@ func _count_kill(i: int) -> void:
 	_rivals.died(i)
 	_bubbles.died(i)
 	_heads.died(i)
+	_castles.died(i)
+	if not _holes.needles.is_empty():
+		_holes.died(i)
+	if not _ties.knots.is_empty():
+		_ties.died(i)
+	if not _pouch.pouches.is_empty() and _status[i] != 0:
+		_pouch.died(i)
 	if not _scavengers.is_empty() and _scavengers.has(_hit_source) and _states_on(i) > 0:
 		_leftovers[_hit_source] = _eaten_states(i)
 	var passed: AttackInfo = _pass_attack[i]
@@ -3442,6 +3879,10 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_stones.feelers = _with(passives, PassiveData.Effect.IN_THE_BONES)
 	_heads.drinkers = _with(passives, PassiveData.Effect.DRINKS_SKIN)
 	_heads.pollen = _with(passives, PassiveData.Effect.POLLEN)
+	_kids.rooters = _with(passives, PassiveData.Effect.TAKES_ROOT)
+	_holes.sealers = _with(passives, PassiveData.Effect.UNDER_THE_SKIN)
+	_holes.chainers = _with(passives, PassiveData.Effect.HOLE_LEADS_ON)
+	_scrapes.sanders = _with(passives, PassiveData.Effect.SANDPAPER)
 	var rude: Dictionary[int, PassiveData] = _with(passives, PassiveData.Effect.RUDE_AWAKENING)
 	_crowd.rude = rude.values()[0].seconds if not rude.is_empty() else 0.0
 	_sowing.breathers = _with(passives, PassiveData.Effect.ONE_BREATH)
@@ -3456,6 +3897,19 @@ static func _with(passives: Array[PassiveData], effect: PassiveData.Effect) -> D
 		if passives[i] != null and passives[i].effect == effect:
 			found[i] = passives[i]
 	return found
+
+
+# I primi most nemici nell'area, dal più vicino ad a (la leccata del chitone).
+func _nearest_few(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float, most: int) -> Dictionary[int, bool]:
+	var found: Array[Vector2] = []
+	for i: int in _count:
+		if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, half_angle):
+			found.append(Vector2(_pos[i].distance_squared_to(a), i))
+	found.sort()
+	var out: Dictionary[int, bool] = {}
+	for k: int in mini(found.size(), most):
+		out[int(found[k].y)] = true
+	return out
 
 
 ## Da collegare al segnale seeds_told della squadra: quanti semi ha il mostro source.
@@ -3871,6 +4325,15 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		attack.picks = null
 		_bubbles.burst(attack)
 		return
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.BEARING:
+		# Chip off the Old Block: scoppia ogni figlio, dov'è, e il cactus.
+		var bearing: HordePicks = attack.picks
+		attack.picks = null
+		var burst: PackedVector2Array = _kids.burst(attack, a)
+		attack.picks = bearing
+		picks_struck.emit(burst, attack)
+		attack.picks = null
+		return
 	_set_hitter(attack.source, attack.technique)
 	var discharges_before: int = _discharges.size()
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
@@ -3950,17 +4413,24 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		picked = attack.picks.chosen(self, a)
 		if attack.picks.kind == TechniqueData.Picks.AROUND_PRINTS:
 			_notes.count(&"MEMORIES", attack.source, picked.size())
-	if not picked.is_empty() or attack.picks != null and attack.picks.from_things():
+		if attack.picks.ties > 0:
+			_ties.bind(PackedInt32Array(picked.keys()), attack.technique, attack.source)
+	if attack.picks != null and attack.picks.ties == 0 and (not picked.is_empty() or attack.picks.from_things()):
 		picks_struck.emit(attack.picks.spots(self, picked), attack)
+	var few: Dictionary[int, bool] = {}
+	if attack.most_struck > 0 and only == -1:
+		few = _nearest_few(shape, a, direction, length, size, half_angle, attack.most_struck)
 	# Doomlight: chi ha il presagio, dovunque sia.
 	var fulfils: bool = attack.omen != null and attack.omen.fulfils
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		if only != -1 and i != only and i != second:
+		if only != -1 and i != only and i != second or attack.most_struck > 0 and only == -1 and not few.has(i):
 			continue
 		var rel: Vector2 = _pos[i] - a
 		if fulfils and not _omens.has(i) or attack.picks != null and not picked.has(i):
+			continue
+		if attack.skips != 0 and _uid[i] == attack.skips:
 			continue
 		if only == -1 and not fulfils and attack.picks == null and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
@@ -4078,6 +4548,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		_omens.spread(attack.source, spent)
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
+	if attack.technique != null and attack.technique.seeks_bell and attack.can_react:
+		_bell.plunged(attack, a)
 	if _burning_struck and attack.focus_back != null:
 		var back: float = attack.focus_back.take(_burning_killed)
 		if back > 0.0:
@@ -4094,6 +4566,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		_ash.harvested(attack.picks.piles, attack.picks.burned, attack)
 	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.QUILLED:
 		_quills.harvested(picked)
+	if attack.picks != null and attack.picks.kind == TechniqueData.Picks.POLED:
+		_poles.attract(attack)
 	if not _quills.rods.is_empty():
 		_quills.attract(attack)
 	if attack.technique != null and attack.technique.watch_seconds > 0.0:
@@ -6196,6 +6670,10 @@ func _copy_enemy(i: int, last: int) -> void:
 	_frogs.copied(i, last)
 	_cocoons.copied(i, last)
 	_bubbles.copied(i, last)
+	_scrapes.copied(i, last)
+	_holes.copied(i, last)
+	_ties.copied(i, last)
+	_bell.copied(i, last)
 	_sowing.copied(i, last)
 	_wind_left[i] = _wind_left[last]
 	_wind_way[i] = _wind_way[last]

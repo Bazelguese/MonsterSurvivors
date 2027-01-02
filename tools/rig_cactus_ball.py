@@ -81,10 +81,10 @@ def clips(r, recipe):
     made["galoppa"] = act(r, 0.4, None, True, roll=lambda t: 360.0 * t, tumble=1.0, front=1.0, back=1.0, y=lambda t: 5.0 + 4.0 * np.abs(np.sin(np.pi * (t + 0.35))),
                           **layers(flat(lambda t: 0.03 * np.sin(TAU * 2 * t)), q.shaken(-16.0), q.raised(0.25), b.closed(0.95), {"flower_lungo": -0.35, "flower_largo": -0.35}, pup(size=-0.2, up=wave(6.0, 0.2, 1, 8.0), out=-16.0)))
     made["galoppa"]["stride"] = 560.0
-    # Colpisce: si raggrinzisce, piccolo e piatto, le spine giu'... e scoppia in avanti: il doppio, tutto spine. Rimbalza via come un pallone. Il germoglio scoppia anche lui, in ritardo, per conto suo.
-    do("morde", x=".12:-6 .32:-24 .40:-26 .46:50 .54:52 .66:14 .8:-6 .95:0", y=".12:3 .32:-1 .40:-2 .46:14 .54:10 .64:16 .75:0 .85:5 .95:0", roll=".12:-4 .32:-15 .40:-17 .46:16 .54:13 .66:-12 .8:6 .92:-2 1.05:0", front=".40:0 .44:1 .56:1 .68:0", back=".42:0 .46:.6 .58:.6 .7:0",
-       **layers(flat(".12:-.05 .32:.24 .40:.27 .45:-.05 .52:0 .74:.12 .85:-.03 .95:0"), swell(".12:0 .32:-.07 .40:-.09 .465:.27 .55:.24 .68:-.05 .82:.03 .95:0"), look(".32:-5 .40:-6 .47:7 .6:3 .8:0", ".32:-5 .47:5 .7:0"), q.lowered(".1:0 .3:.9 .40:.95 .44:0"), q.raised(".41:0 .47:1.0 .58:.9 .75:0", 0.004), q.longer(".1:0 .32:-.2 .41:-.2 .47:.75 .56:.6 .72:0", 0.003),
-                b.closed(".1:.3 .32:1.0 .41:1.0 .47:-.9 .6:-.6 .8:0"), shout(".42:0 .43:1 .62:1 .63:0"), pup(size=".32:-.1 .5:-.12 .58:.34 .68:.3 .82:-.08 .95:.03 1.05:0", up=".3:-14 .46:34 .58:-10 .7:18 .85:-8 1.0:0"), p.raised(".5:0 .58:1 .7:1 .85:0"), p.longer(".5:0 .58:.6 .7:.5 .85:0")), lid=".28:0 .31:1 .42:1 .43:0 .6:0 .63:1 .7:0")
+    # Colpisce: va' da papa'. Si siede sul germoglio e lo schiaccia come una molla; poi una sgroppata, il sedere per aria, e quello gli vola sopra la testa e piomba davanti. Lui gli sbuffa dietro, tutto spine. Dietro ne spunta un altro.
+    do("morde", x=".12:-4 .32:-16 .38:-17 .46:20 .54:18 .7:4 .9:0", y=".12:-1 .32:-4 .38:-4 .43:12 .5:6 .58:0 .74:4 .82:0", roll=".12:-5 .32:-20 .38:-21 .44:30 .52:24 .64:-7 .78:3 .92:0", back=".38:0 .43:1 .53:1 .62:0",
+       **layers(flat(".12:.03 .32:.18 .38:.2 .43:-.12 .52:0 .62:.13 .74:-.03 .88:0"), swell(".12:0 .32:-.04 .44:.1 .56:.05 .72:-.02 .86:0"), look(".32:-5 .4:-5 .47:7 .6:4 .8:0", ".32:4 .47:-6 .7:0"), q.lowered(".1:0 .3:.7 .38:.7 .42:0"), q.raised(".4:0 .46:.8 .58:.7 .75:0", 0.004), b.closed(".1:.2 .32:.8 .4:.8 .47:-.7 .6:-.4 .8:0"), shout(".42:0 .43:1 .6:1 .61:0"),
+                {"pup_lungo": ".12:0 .3:-.34 .37:-.38 .4:.3 .47:.1 .485:-.3 .54:.1 .6:0 .66:-.985 .88:-.985 .96:.3 1.03:-.08 1.1:0", "pup_largo": ".12:0 .3:.3 .37:.34 .4:-.15 .47:0 .485:.25 .54:-.05 .6:0 .66:-1.38 .88:-1.38 .96:.4 1.03:-.1 1.1:0"}, pup(up=".12:-10 .32:-22 .4:20 .8:0")), lid=".3:0 .33:1 .4:1 .42:0 .62:0 .65:1 .72:0")
     # Piomba: salta, si fa palla, un giro e mezzo in aria con le spine lunghe, e viene giu' come un riccio di castagna. Schiacciato, rimbalza, e i piedini tornano fuori.
     do("piomba", y=".14:-3 .28:-8 .36:34 .48:92 .54:94 .62:58 .69:0 .76:0 .86:20 .96:0 1.06:5 1.14:0", x=".14:4 .28:-12 .4:10 .55:-2 .69:12 .8:0 .92:6 1.1:0", roll=".14:-6 .28:-16 .36:20 .69:362 .78:372 .9:352 1.02:364 1.15:360 1.4:360", tumble=".32:0 .38:1 .72:1 .84:0", front=".3:0 .36:1 .72:1 .82:0", back=".3:0 .36:1 .72:1 .82:0",
        **layers(flat(".14:.05 .28:.24 .35:-.14 .45:0 .66:-.06 .705:.3 .76:.22 .86:-.09 .97:.13 1.08:-.03 1.2:0"), q.lowered(".2:0 .3:.6 .38:0"), q.raised(".34:0 .46:.9 .8:.8 1.0:0", 0.006), q.longer(".34:0 .46:.6 .74:.7 .95:0", 0.004), b.closed(".2:.3 .34:.95 .68:.95 .74:-.8 .9:-.2 1.1:0"), pup(size=".34:0 .42:-.14 .66:-.14 .78:.12 .9:-.05 1.05:0", up=".28:-16 .4:10 .68:10 .76:44 .9:-16 1.02:12 1.2:0")), lid=".3:0 .34:1 .62:1 .64:0 .7:0 .72:1 .8:1 .84:0")
@@ -147,7 +147,7 @@ def clips(r, recipe):
     for foot in ("fn", "ff", "hn"):
         rig_cactus.inside(made, recipe, "galoppa", foot, 16.0, (118, 140))
     # Dove il germoglio resta attaccato conta anche lui, quando si guarda chi tocca terra.
-    alone = ("posa", "cade", "si_rialza", "trionfa")
+    alone = ("morde", "posa", "cade", "si_rialza", "trionfa")
     rig_cactus.grounded({k: v for k, v in made.items() if k not in alone}, recipe, recipe.EDGES, 1.0, {"galoppa": "0:0 .4:0"}, 2.0)
     made["galoppa"]["tracks"]["body.y"] = made["galoppa"]["tracks"]["body.y"] + 7.0
     for foot in ("fn", "ff", "hn"):
@@ -159,7 +159,8 @@ def clips(r, recipe):
 
 
 def thrown(made, recipe):
-    """Il germoglio che si stacca: lo semina, gli cade accanto, lo lancia in aria."""
+    """Il germoglio che si stacca: lo tira addosso a qualcuno, lo semina, gli cade accanto, lo lancia in aria."""
+    rig_cactus.flown(made, recipe, "morde", "pup", ".375:0 .4:1 .67:1 .68:0", ".375:-104 .4:-60 .43:40 .47:122 .54:150 .6:172 .67:190", ".375:90 .4:190 .43:216 .47:44 .5:36 .55:74 .61:36 .67:36", ".375:0 .47:330 .6:460 .67:500")
     rig_cactus.flown(made, recipe, "soffia", "show_dart", "0:1 1.1:1", ".375:78 .42:104 .5:132 .6:170", ".3:112 .6:110", "0:0")
     rig_cactus.flown(made, recipe, "posa", "pup", ".2:0 .235:1 .64:1 .65:0", ".2:-102 .29:20 .345:124 .7:124", ".2:96 .27:236 .345:34 .42:26 .5:28 .62:12 .7:12", ".2:0 .345:300 .42:362 .7:360")
     rig_cactus.flown(made, recipe, "cade", "pup", ".26:0 .34:1 1.0:1", ".26:-104 .4:-150 .52:-142 .7:-133 .84:-137 1.0:-136", ".26:92 .34:88 .46:34 .52:44 .6:35 1.0:35", ".26:0 .46:-70 .7:-150 .84:-134 1.0:-138")

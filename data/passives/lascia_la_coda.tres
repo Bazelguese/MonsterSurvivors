@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lascia la coda"
+description = "Se un élite lo butterebbe a terra perde la coda, ed è salvo. I nemici la inseguono. Ogni 90 secondi."
+duel_text = "una volta per duello il colpo che lo manderebbe a terra colpisce la coda."
+effect = 158
+interval = 90.0
+seconds = 4.0
+radius = 7.0

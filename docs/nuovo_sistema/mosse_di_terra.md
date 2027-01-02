@@ -8,7 +8,7 @@
 
 Un macigno lanciato dove punti. Chi lo prende in pieno si fa malissimo, chi gli sta attorno molto meno.
 
-In italiano: Lancio di macigno. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 7. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Lancio di macigno. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 8. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non sbilancia. E se nel mezzo non c’è uno sbilanciato, il macign
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -109,6 +109,18 @@ Sì, dall’inizio nuovo
 
 Un sasso più grosso degli altri. Il gesto è lo stesso.
 
+#### Granchio scultore
+
+Sì, dall’inizio nuovo
+
+Impasta palline tutto il giorno. Ogni tanto ne viene una grossa.
+
+#### Ratto canguro
+
+No nuovo
+
+Le mani sono piccolissime: un masso non lo solleva.
+
 ### Effetto
 
 Nell’orda. Il macigno vola e cade dove hai puntato. Per esempio la Lumaca blocca un élite con Tangle: lo Scorpione gli tira il macigno proprio in testa. Se chi è nel mezzo è sbilanciato, il macigno rotola avanti e prende anche il nemico dopo.
@@ -162,7 +174,7 @@ Un colpo solo (incassa), Fermi tutti (incassa).
 
 Un pilastro di roccia esce sotto i nemici. Fa molto male, e per un bel po’ non riescono più a stare in piedi.
 
-In italiano: Sollevamento. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Sollevamento. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 9. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -207,7 +219,7 @@ Cosa non fa: non fa cadere da sola: li fa cadere il colpo dopo.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -263,6 +275,18 @@ Sì, livello 8, dallo stadio 2 nuovo
 
 Raspa così forte che la terra si alza.
 
+#### Granchio scultore
+
+Sì, dopo 20 castelli tirati nuovo
+
+Ha tirato tanti castelli. Adesso tira su il terreno intero.
+
+#### Ratto canguro
+
+Sì, dopo una fila di 12 rimbalzi, 10 volte nuovo
+
+Quando finalmente atterra, la terra sotto si alza.
+
 ### Effetto
 
 Nell’orda. La roccia esce dove hai puntato. Per esempio la Talpa solleva un élite: il primo compagno che lo colpisce lo manda a terra. Quando si rialza, il colpo dopo lo fa cadere di nuovo, fino a tre volte.
@@ -316,7 +340,7 @@ Tutti giù (prepara).
 
 Il mostro salta e piomba addosso ai nemici con tutto il peso. Più lontano salta, più forte atterra.
 
-In italiano: Schianto. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 6. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Schianto. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 8. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -361,7 +385,7 @@ Cosa non fa: non sbilancia e non sposta i nemici: si sposta solo il mostro.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -417,6 +441,18 @@ Sì, livello 5 nuovo
 
 Salta e ricade su due zampe grosse e dure.
 
+#### Granchio scultore
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Per spianare il terreno prima di costruire, ci batte sopra.
+
+#### Ratto canguro
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Le cosce lo tirano su. Il peso lo riporta giù.
+
 ### Effetto
 
 Nell’orda. Il mostro passa sopra a tutti e atterra dove hai puntato. Per esempio l’Elefante d’argilla salta dall’altra parte dell’orda e cade in mezzo al gruppo più lontano: il colpo è al massimo.
@@ -469,7 +505,7 @@ Tutti giù (incassa).
 
 Il mostro batte a terra e il terreno trema. Ferisce un po’ tutti quelli attorno e gli fa perdere l’equilibrio: il prossimo colpo li fa cadere. Si usa anche in difesa.
 
-In italiano: Scossa. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 7. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Scossa. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 8. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -514,7 +550,7 @@ Cosa non fa: non fa cadere da sola: li fa cadere il colpo dopo.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -569,6 +605,18 @@ Zampe sottili e ossa leggere: sta in cielo, e a terra non pesa niente.
 Sì, dall’inizio nuovo
 
 Pesta il piede, e la terra lo sente.
+
+#### Ratto canguro
+
+Sì, dall’inizio nuovo
+
+Batte il piede per terra: è così che avvisa gli altri.
+
+#### Granchio scultore
+
+No nuovo
+
+Se la terra trema, il castello viene giù.
 
 ### Effetto
 
@@ -631,7 +679,7 @@ Ferisce anche un po’, oltre a sbilanciare. Quindi è una mossa mista.
 
 Il terreno cede dove punti. Chi ci passa sopra si ferisce un po’, e chi cade lì dentro non si rialza finché il buco non si richiude.
 
-In italiano: Voragine. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Voragine. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -676,7 +724,7 @@ Cosa non fa: non fa cadere da sola, e non tira dentro nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -731,6 +779,18 @@ Sta in cielo, e le sue zampe sono fatte per afferrare.
 No nuovo
 
 Lui i sassi li tira fuori: non apre buche.
+
+#### Granchio scultore
+
+No nuovo
+
+Lui la sabbia la mette su. Non scava sotto.
+
+#### Ratto canguro
+
+No nuovo
+
+Nella tana ci dorme. Quando combatte sta per aria.
 
 ### Effetto
 
@@ -790,7 +850,7 @@ L’effetto vale metà, come per tutte le mosse: vedi Élite.
 
 Una pioggia di cristalli che restano conficcati nei nemici. Quando uno cade a terra, i suoi cristalli scoppiano.
 
-In italiano: Pioggia di cristalli. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Pioggia di cristalli. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 7. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -834,7 +894,7 @@ Cosa non fa: non fa cadere nessuno da sola.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -890,6 +950,18 @@ Sì, dallo stadio 3 nuovo
 
 Elmo e coda sono di cristallo d’ambra: qualche scheggia parte.
 
+#### Granchio scultore
+
+Sì, dallo stadio 3 nuovo
+
+Con le falci spacca la roccia, e i pezzi li manda in aria.
+
+#### Ratto canguro
+
+Sì, dallo stadio 3 nuovo
+
+Salta così forte che i sassi si alzano con lui, e poi cadono.
+
 ### Effetto
 
 Nell’orda. Prima piovono i cristalli, poi serve qualcuno che li faccia cadere. Per esempio la Talpa li pianta addosso a tutto il gruppo, la Formica corazzata lo sbilancia con Tremor, e al colpo dopo cadono e scoppiano tutti.
@@ -943,7 +1015,7 @@ Tutti giù (incassa), Mille colpi (incassa).
 
 Un muro di roccia esce dal terreno. I nemici non passano finché non lo rompono, la squadra sì. Si usa anche in difesa.
 
-In italiano: Bastione. È una mossa di elemento: serve la Terra, e dei nove mostri che ce l’hanno la imparano 6. È una Difesa: ferma un colpo prima che faccia male.
+In italiano: Bastione. È una mossa di elemento: serve la Terra, e degli undici mostri che ce l’hanno la imparano 7. È una Difesa: ferma un colpo prima che faccia male.
 
 ### Quando usarla
 
@@ -987,7 +1059,7 @@ Cosa non fa: non ferisce i nemici e non ferma i loro colpi da lontano.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Terra. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Talpa
 
@@ -1042,6 +1114,18 @@ A chi vola, un muro non serve.
 Sì, con 6 sassi fermi in campo nuovo
 
 Sei sassi in fila sono quasi un muro.
+
+#### Granchio scultore
+
+Sì, livello 5 nuovo
+
+Un muro. Per uno che fa castelli, è riposo.
+
+#### Ratto canguro
+
+No nuovo
+
+Un muro serve a chi resta fermo.
 
 ### Effetto
 

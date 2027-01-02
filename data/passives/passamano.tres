@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Passamano"
+description = "Nella raffica prende in gola anche lo stato della mossa subito prima della sua."
+duel_text = "la mossa di un compagno subito prima della sua le dà una tacca, se lascia uno stato."
+effect = 141
+duel_count = 1

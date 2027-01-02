@@ -114,9 +114,9 @@ func _film_pact() -> void:
 		await _seconds(0.8)
 		await _key(KEY_E)
 		for page: int in 4:
-			await _until_ready()
 			if _deal.shown_page() == "":
 				break
+			await _until_ready()
 			var is_moves: bool = _deal.shown_page() == "mosse"
 			await _seconds(2.2)
 			for k: int in mini(_deal.choice_count() - 1, 3 if is_moves else 4):

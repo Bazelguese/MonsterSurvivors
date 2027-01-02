@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention.gd" id="iv_i"]
+[ext_resource type="Script" path="res://scripts/resources/duel_intervention_part.gd" id="iv_p"]
+[ext_resource type="Resource" path="res://data/vfx/joined_at_the_hip_hit.tres" id="hit"]
+[ext_resource type="Resource" path="res://data/vfx/joined_at_the_hip_answer.tres" id="answer"]
+[ext_resource type="Resource" path="res://data/duel_openings/logorato.tres" id="opening"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 10
+tick_state = 8
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 56
+amount = 0.33
+
+[sub_resource type="Resource" id="iv_part_1"]
+script = ExtResource("iv_p")
+kind = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="iv_part_2"]
+script = ExtResource("iv_p")
+kind = 20
+amount = 0.5
+
+[sub_resource type="Resource" id="iv_part_3"]
+script = ExtResource("iv_p")
+kind = 25
+amount = 0.5
+
+[sub_resource type="Resource" id="iv"]
+script = ExtResource("iv_i")
+style = 0
+text = "Si mette in mezzo: −50%, l'altra metà la prende lei, e altrettanto torna al boss."
+parts = Array[ExtResource("iv_p")]([SubResource("iv_part_1"), SubResource("iv_part_2"), SubResource("iv_part_3")])
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+opening = ExtResource("opening")
+act = 6
+text = "Fino alla fine del turno dopo un terzo del danno che fa a un mostro torna a lui. Costa un po' di vita. +1 pezzo."
+note = "corrotto; un terzo di quello che toglie ai mostri gli torna"
+life_price = 0.08
+leaves_state = false
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])
+intervention = SubResource("iv")
+hit_sheet = ExtResource("hit")
+reaction = 2
+hit_beats = PackedFloat32Array(0.3, 0.58)
+answer_sheet = ExtResource("answer")

@@ -8,6 +8,8 @@ extends RefCounted
 signal changed(fighter: int)
 ## La linea si è svuotata da sola e ridà questo Focus.
 signal overflowed(fighter: int, focus: float)
+## Ha preso amount tacche più di quante gliene stanno.
+signal spilled(fighter: int, amount: int)
 
 var _lines: Array[DuelLineData] = []
 var _values: PackedInt32Array = PackedInt32Array()
@@ -17,6 +19,8 @@ var stays_full: Callable = Callable()
 var keeps_calm: Callable = Callable()
 ## Dice se la luce di un posto in questo giro resta com'era (Interruttore, Falsa luce); vuoto = no.
 var keeps_light: Callable = Callable()
+## Dice se il boss ha uno stato (chi si carica solo allora); vuoto = no.
+var boss_has: Callable = Callable()
 ## 1 = in questo turno è stata alimentata (non cala).
 var _fed: PackedByteArray = PackedByteArray()
 ## 1 = nel turno del giocatore di prima è rimasto fermo.
@@ -59,7 +63,7 @@ static func entry(fighter: DuelFighter, enabled: bool) -> Array:
 	var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
 	if line != null and fighter.stage < line.from_stage:
 		line = null
-	var share: float = fighter.line_share
+	var share: float = fighter.line_share if line == null or not line.starts_bare else 0.0
 	if share < 0.0 and line != null:
 		share = 1.0 if line.starts_full else 0.0
 	var value: int = roundi(share * line.maximum) if line != null else 0
@@ -111,6 +115,8 @@ func gain(fighter: int, amount: int) -> void:
 		overflowed.emit(fighter, data.full_focus)
 	if _values[fighter] != before:
 		changed.emit(fighter)
+	if amount > 0 and before + amount > maximum(fighter):
+		spilled.emit(fighter, before + amount - maximum(fighter))
 
 
 ## Quante ce ne stanno adesso.
@@ -189,6 +195,11 @@ func act_begins(fighter: int) -> void:
 	_spent[fighter] = 0
 
 
+## Vero se l'azione in corso ha speso delle tacche.
+func has_spent(fighter: int) -> bool:
+	return _spent[fighter] == 1
+
+
 func acted(fighter: int, more: int = 0) -> void:
 	if line(fighter) != null and line(fighter).gain_acting > 0 and _spent[fighter] == 0:
 		gain(fighter, line(fighter).gain_acting + more)
@@ -229,7 +240,7 @@ func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array(), 
 			gain(i, -ceili(_values[i] * 0.5))
 		if _lines[i] != null and i < up.size() and up[i] == 1:
 			var mates: bool = Array(hurt).any(func(who: int) -> bool: return who != i)
-			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0) + (_lines[i].gain_anyone_struck if tamer or not hurt.is_empty() else 0) \
+			gain(i, _lines[i].gain_per_attack + (_lines[i].gain_mate_struck if mates else 0) + (_lines[i].gain_struck if hurt.has(i) else 0) + (_lines[i].gain_anyone_struck if tamer or not hurt.is_empty() else 0) + (_lines[i].gain_monster_struck if not hurt.is_empty() else 0) \
 				+ (_lines[i].gain_others_attacked if Array(aimed).any(func(who: int) -> bool: return who != i) else 0) \
 				+ (_lines[i].gain_attacked if aimed.has(i) else 0))
 
@@ -238,8 +249,13 @@ func attacked(up: PackedByteArray, hurt: PackedInt32Array = PackedInt32Array(), 
 ## vale il doppio (Follow the Leader; -1 = nessuno).
 func mate_hit(who: int, up: PackedByteArray, doubled: int = -1, base: bool = false) -> void:
 	for i: int in _lines.size():
-		if i != who and _lines[i] != null and i < up.size() and up[i] == 1:
+		if i != who and _lines[i] != null and i < up.size() and up[i] == 1 and _feels(_lines[i]):
 			gain(i, (_lines[i].gain_mate_bases if base else _lines[i].gain_mate_hits) * (2 if i == doubled else 1))
+
+
+# Vero se adesso i colpi dei compagni caricano la linea.
+func _feels(data: DuelLineData) -> bool:
+	return data.mate_hits_state == TypeData.ElementState.NONE or (boss_has.is_valid() and boss_has.call(data.mate_hits_state))
 
 
 ## Il mostro who ha usato una mossa di element, che colpisca o no. baked = chi non ne prende (Terracotta).

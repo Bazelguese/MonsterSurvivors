@@ -327,7 +327,7 @@ func _check_promises() -> void:
 	var wrong: PackedStringArray = []
 	var tried: int = 0
 	var reacted: Dictionary[String, int] = {}
-	for game: int in 90:
+	for game: int in 125:
 		seed(900 + game)
 		_real(SQUADS[game % SQUADS.size()], dice, ["rampasso", "lombrico", "squalo", "sfinge", "padrone"][game % 5])
 		var told: DuelInterventions.Row = null

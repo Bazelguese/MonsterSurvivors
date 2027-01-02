@@ -14,7 +14,7 @@ Dal 28 dicembre sono nel gioco, nell’orda e nel duello, ognuna col suo disegno
 
 ### Le otto
 
-| Mossa | Scheletro | Chi, fra gli otto | Cosa fa |
+| Mossa | Scheletro | Chi, fra i primi otto | Cosa fa |
 | --- | --- | --- | --- |
 | Pass the Torch | Colpo e Potenziamento | Furetto | Un colpo di fuoco, e la fiamma passa al compagno dopo: la sua prossima mossa brucia anche lei. |
 | Whetstone | Colpo e Potenziamento | Tartaruga | Una strisciata di metallo che fa scintille. Il compagno vicino si affila: per un po’ le resistenze non contano per lui. |
@@ -27,6 +27,8 @@ Dal 28 dicembre sono nel gioco, nell’orda e nel duello, ognuna col suo disegno
 
 ### Chi la impara, e quando
 
+Questi sono i primi otto mostri. Per tutti gli altri guarda la scheda della mossa.
+
 | | |
 | --- | --- |
 | Furetto | Pass the Torch al livello 5, Hit and Run al 7 |
@@ -38,7 +40,7 @@ Dal 28 dicembre sono nel gioco, nell’orda e nel duello, ognuna col suo disegno
 | Tartaruga | Whetstone al livello 5 |
 | Tasso | Bloodletting al livello 7 |
 
-Ci sono anche altre otto, per ora solo proposte: fanno parte del progetto su stati, reazioni e difese.
+Ci sono anche altre otto, nel gioco anche loro dal 28 dicembre: fanno parte del progetto su stati, reazioni e difese.
 
 ### Come provarle
 
@@ -65,7 +67,7 @@ In ogni scheda c’è cosa possono dare le carte. Per ora nel gioco ci sono solo
 - La seconda metà ha una condizione. Se non prepari niente è solo un colpo debole. Il bello sta nel farla scattare.
 - Lavora con qualcosa che c’è già: chi è a terra, le cose sul campo, i corrotti, chi resiste, la riserva, l’ordine della raffica.
 - Aiuta un piano che si reggeva su un mostro solo: vedi gli archetipi.
-- Non è di un mostro solo. Ognuna la imparano da quattro a sette linee. Per ora nel gioco ci sono gli otto mostri: gli altri arrivano dopo.
+- Non è di un mostro solo. Ognuna la imparano almeno cinque mostri. Hit and Run ben tredici.
 - Ogni numero che cresce ha un massimo scritto.
 
 ### Il dubbio che avevo su Stampede
@@ -82,7 +84,7 @@ I numeri sono segnaposto, come sempre.
 
 Un colpo di fuoco, e la fiamma passa al compagno dopo: la sua prossima mossa brucia anche lei.
 
-In italiano: Passa la fiaccola. È una mossa di elemento: serve il Fuoco, e dei nove mostri che ce l’hanno la imparano 4. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Passa la fiaccola. È una mossa di elemento: serve il Fuoco, e dei dieci mostri che ce l’hanno la imparano 5. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -122,7 +124,7 @@ Il Falò è appeso al Furetto: solo lui sa accendere. Così invece lui accende l
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fuoco. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Furetto
 
@@ -178,6 +180,12 @@ No nuovo
 
 Il fuoco sulle ginocchia dice quante volte ha vinto: non lo presta.
 
+#### Fregata
+
+Sì, dallo stadio 2 nuovo
+
+Ruba a tutti. Ogni tanto regala anche qualcosa.
+
 ### Effetto
 
 Nell’orda. Colpisce un nemico vicino. Poi la prima mossa di un altro mostro che ferisce lascia anche la bruciatura, su tutti quelli che prende. Se in coda non c’è nessuno dopo, la fiamma aspetta la raffica dopo. Per esempio: furetto, poi la talpa con Tremor. Tremano tutti, e bruciano tutti.
@@ -227,7 +235,7 @@ Come può cambiare: Il fuoco passa a tutti e due i compagni dopo, ma brucia la m
 
 Una strisciata di metallo che fa scintille. Il compagno vicino si affila: per un po’ le resistenze non contano per lui.
 
-In italiano: Pietra per affilare. È una mossa di elemento: serve il Metallo, e dei otto mostri che ce l’hanno la imparano 4. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Pietra per affilare. È una mossa di elemento: serve il Metallo, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -266,7 +274,7 @@ Ogni tanto hai il mostro sbagliato: l’orda resiste al suo elemento, e lui colp
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Metallo. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tartaruga
 
@@ -315,6 +323,18 @@ Pensa a sé. Spende la pressione per colpire lui.
 No nuovo
 
 Il metallo che trova se lo attacca addosso.
+
+#### Chitone
+
+Sì, livello 5 nuovo
+
+La lingua è una lima: affila anche i compagni.
+
+#### Vespa
+
+Sì, dall’inizio nuovo
+
+L’ago se lo affila da sola. Già che c’è, affila anche un compagno.
 
 ### Effetto
 
@@ -365,7 +385,7 @@ Come può cambiare: Affila sé stessa invece del compagno.
 
 Il mostro corre sopra i nemici e torna al suo posto. Se ne calpesta di stesi, tutta la squadra prende la rincorsa.
 
-In italiano: Carica della mandria. È una mossa di corpo: serve la parte giusta, e la imparano 6 mostri. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
+In italiano: Carica della mandria. È una mossa di corpo: serve la parte giusta, e la imparano 7 mostri. È un Colpo e un Potenziamento insieme, quindi è mista: toglie vita ai nemici e rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -472,6 +492,18 @@ Sì, dallo stadio 2 nuovo
 
 Corre su due zampe come i dinosauri, e non gira attorno a nessuno.
 
+#### Ratto canguro
+
+Sì, livello 5 nuovo
+
+Salta, e dietro si muovono tutti. Ha due piedi, ma lunghi il doppio degli altri.
+
+#### Geco elettrostatico
+
+No nuovo
+
+Le sue zampe si attaccano a dove le mette: a correre in tanti si resta indietro.
+
 ### Effetto
 
 Nell’orda. Corre in avanti, dritto, e poi torna. Per ogni nemico steso che calpesta, squadra e domatore corrono e attaccano più in fretta: +3% l’uno, al massimo +30%, per 6 secondi. Per esempio Tremor li sbilancia, il colpo dopo li stende, la talpa ci passa sopra, e per sei secondi tutti vanno di corsa.
@@ -522,7 +554,7 @@ Come può cambiare: Aiuta solo i mostri, ma il doppio.
 
 Una radice sbuca sotto i nemici. Da chi sta sopra una cosa della squadra beve vita, e la dà a chi sta peggio.
 
-In italiano: Radice profonda. È una mossa di elemento: serve la Natura, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
+In italiano: Radice profonda. È una mossa di elemento: serve la Natura, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
 
 ### Quando usarla
 
@@ -562,7 +594,7 @@ La Lumaca riempie il campo, ma ha una sola mossa che colpisce e basta. In Terra 
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Natura. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lumaca
 
@@ -618,6 +650,12 @@ Sì, livello 5 nuovo
 
 Beve coi piedi: è abituato a tirare su quello che c’è sotto.
 
+#### Cactus
+
+Sì, livello 5 nuovo
+
+Nel deserto si vive con le radici. E se un figlio è piantato, si beve anche da lì.
+
 ### Effetto
 
 Nell’orda. Scegli un punto. La radice esce e ferisce chi c’è. Ogni nemico che sta sopra una cosa della squadra ridà l’1% della vita, al massimo l’8%. Va a chi sta peggio fra domatore e mostri. Per esempio il furetto lascia la scia di Blaze Trail, i nemici ci passano, e la radice beve da tutti quelli che bruciano lì sopra.
@@ -667,7 +705,7 @@ Come può cambiare: Cura solo il domatore, ma una volta e mezza.
 
 Una zampata che tira fuori la corruzione dai nemici. Tornano normali, e quello che esce ridà vita al domatore.
 
-In italiano: Salasso. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
+In italiano: Salasso. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 6. È un Colpo e una Cura insieme, quindi è mista: toglie vita ai nemici e ridà la vita persa.
 
 ### Quando usarla
 
@@ -706,7 +744,7 @@ Il Patto di sangue fa male a tutti, e il conto lo paga il domatore. Finora c’e
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -755,6 +793,18 @@ Sta sul bordo, lontana: qui bisogna arrivare a toccarli.
 No solo dal disegno
 
 Li incanta con la luce, non li graffia.
+
+#### Planaria
+
+Sì, dallo stadio 2 nuovo
+
+Paga sempre con la sua vita. Così ne riporta un po’ a te.
+
+#### Stella canestro
+
+No nuovo
+
+Il sangue lei lo prende, non lo paga. Alla squadra toglie già qualcosa quando ha fame.
 
 ### Effetto
 
@@ -805,7 +855,7 @@ Come può cambiare: Cura il mostro ferito peggio invece del domatore.
 
 Un fulmine dritto che resta acceso per terra. Chi attraversa il filo si carica.
 
-In italiano: Filo scoperto. È una mossa di elemento: serve il Fulmine, e dei otto mostri che ce l’hanno la imparano 5. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
+In italiano: Filo scoperto. È una mossa di elemento: serve il Fulmine, e dei dieci mostri che ce l’hanno la imparano 7. È un Colpo e un Campo insieme, quindi è mista: toglie vita ai nemici e lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -845,7 +895,7 @@ In Mille colpi il Lemure deve usare una mossa intera per caricare e un’altra p
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Fulmine. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Lemure
 
@@ -894,6 +944,18 @@ Li fa uscire da sotto: c’è già la sua firma.
 No solo dal disegno
 
 Fa luce, non dà la scossa a chi la tocca.
+
+#### Rana pescatrice
+
+Sì, dall’inizio nuovo
+
+È il suo mestiere: un filo elettrico, e qualcuno che ci passa sopra.
+
+#### Geco elettrostatico
+
+Sì, dall’inizio nuovo
+
+Attacca un filo a quello che tocca, e non lo stacca.
 
 ### Effetto
 
@@ -944,7 +1006,7 @@ Come può cambiare: Un cerchio attorno al mostro invece di una linea.
 
 Un’onda che ferisce chi incontra e si porta dietro le cose della squadra: rovi, fuoco e trappole finiscono dove finisce lei.
 
-In italiano: Relitti. È una mossa di elemento: serve l’Acqua, e dei nove mostri che ce l’hanno la imparano 5. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Relitti. È una mossa di elemento: serve l’Acqua, e degli undici mostri che ce l’hanno la imparano 7. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -984,7 +1046,7 @@ Una trappola messa nel posto sbagliato oggi è persa. Tutte le mosse portano i n
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e nove i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e undici i mostri di Acqua. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Medusa
 
@@ -1040,6 +1102,18 @@ No nuovo
 
 Le sue bolle stanno addosso ai nemici: non ha niente da trascinare.
 
+#### Ragno palombaro
+
+Sì, livello 5 nuovo
+
+L’onda porta via tutto quello che trova per terra. La campana no: quella è casa sua.
+
+#### Megattera
+
+Sì, dallo stadio 2 nuovo
+
+L’onda porta con sé quello che trova. Con la passiva Relitti lo fa anche la marea.
+
 ### Effetto
 
 Nell’orda. Un’onda larga va avanti. Le cose della squadra che tocca la seguono, e si fermano in fondo, una accanto all’altra. Per esempio i rovi sono cresciuti dietro al domatore: la medusa li prende e li fa arrivare, già grandi, in mezzo alla folla. Anche il fuoco: l’onda lo porta senza spegnerlo.
@@ -1089,7 +1163,7 @@ Come può cambiare: L’onda torna indietro: porta le cose vicino al domatore.
 
 Un colpo veloce, e il mostro esce dal campo. Al suo posto entra subito un compagno dalla riserva.
 
-In italiano: Mordi e fuggi. È una mossa di corpo: serve la parte giusta, e la imparano 8 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
+In italiano: Mordi e fuggi. È una mossa di corpo: serve la parte giusta, e la imparano 13 mostri. È un Colpo e un Movimento insieme, quindi è mista: toglie vita ai nemici e sposta qualcuno.
 
 ### Quando usarla
 
@@ -1202,6 +1276,36 @@ Quando ha preso qualcuno non se ne va.
 Sì, livello 5 nuovo
 
 Un salto dentro e uno fuori. E con Cambio! chi entra trova già il rivale.
+
+#### Calamaro volante
+
+Sì, dallo stadio 2 nuovo
+
+Passa, colpisce ed esce dall’altra parte. È quello che fa sempre.
+
+#### Vespa
+
+Sì, dallo stadio 2 nuovo
+
+Punge e se ne va. Con la passiva Ago lasciato, il foro resta aperto anche dopo.
+
+#### Fregata
+
+Sì, dallo stadio 2 nuovo
+
+Passa, prende e sparisce: è una ladra.
+
+#### Ratto canguro
+
+Sì, dall’inizio nuovo
+
+Dà un calcio ed è già lontano. Un serpente a sonagli non lo prende.
+
+#### Geco elettrostatico
+
+Sì, livello 5 nuovo
+
+Uno schiaffo, e su per il muro.
 
 ### Effetto
 

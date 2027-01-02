@@ -17,8 +17,9 @@ var _inks: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	layer = 116
-	add_to_group(HudCurtain.IN_BURST)
-	add_to_group(HudCurtain.IN_FOCUS)
+	# Non è un pezzo dell'interfaccia da nascondere (HudCurtain): c'è solo durante il patto.
+	visible = false
+	_frame.visibility_changed.connect(func() -> void: visible = _frame.visible)
 	for shader: Shader in [SHEET, WALL]:
 		var ink: ShaderMaterial = ShaderMaterial.new()
 		ink.shader = shader
@@ -66,12 +67,14 @@ func on_wall_placed(place: Transform3D) -> void:
 
 ## Da collegare al segnale pact_filmed_changed di CardScene: le bande ci sono per tutta la ripresa.
 func on_filmed_changed(active: bool) -> void:
+	if active:
+		visible = true
 	_frame.show_frame(active)
 
 
 ## Per le prove.
 func is_torn() -> bool:
-	return _sheet.visible
+	return visible and _sheet.visible and find_children("*", "CanvasModulate", true, false).is_empty()
 
 
 func wall() -> MeshInstance3D:

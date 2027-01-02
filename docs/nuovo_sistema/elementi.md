@@ -40,7 +40,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Furetto, Falena, Scarabeo, Montone, Clamidosauro, Pesce palla, Upupa, Ghepardo, Grillo lottatore.
+Furetto, Falena, Scarabeo, Montone, Clamidosauro, Pesce palla, Upupa, Ghepardo, Grillo lottatore, Fregata.
 
 ### Le sue mosse
 
@@ -97,7 +97,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Medusa, Barracuda, Squalo, Axolotl, Cavalluccio, Elefante d’argilla, Pesce palla, Rana che medita, Canocchia.
+Medusa, Barracuda, Squalo, Axolotl, Cavalluccio, Elefante d’argilla, Pesce palla, Rana che medita, Canocchia, Ragno palombaro, Megattera.
 
 ### Le sue mosse
 
@@ -154,7 +154,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Talpa, Sfinge, Lombrico, Montone, Scorpione, Elefante d’argilla, Formica corazzata, Gipeto, Casuario.
+Talpa, Sfinge, Lombrico, Montone, Scorpione, Elefante d’argilla, Formica corazzata, Gipeto, Casuario, Granchio scultore, Ratto canguro.
 
 ### Le sue mosse
 
@@ -210,7 +210,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Lumaca, Coniglio, Leone, Cavalluccio, Cervo, Upupa, Formica corazzata, Bruco di ferro, Diavolo spinoso.
+Lumaca, Coniglio, Leone, Cavalluccio, Cervo, Upupa, Formica corazzata, Bruco di ferro, Diavolo spinoso, Cactus.
 
 ### Le sue mosse
 
@@ -267,7 +267,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Colibrì, Sfinge, Leone, Scoiattolo volante, Clamidosauro, Cuculo, Martin pescatore, Rana che medita.
+Colibrì, Sfinge, Leone, Scoiattolo volante, Clamidosauro, Cuculo, Martin pescatore, Rana che medita, Calamaro volante, Serpente delle correnti.
 
 ### Le sue mosse
 
@@ -324,7 +324,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Lemure, Barracuda, Lombrico, Cervo, Scoiattolo volante, Istrice, Lucciola, Ghepardo.
+Lemure, Barracuda, Lombrico, Cervo, Scoiattolo volante, Istrice, Lucciola, Ghepardo, Rana pescatrice, Geco elettrostatico.
 
 ### Le sue mosse
 
@@ -381,7 +381,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Tartaruga, Scarabeo, Squalo, Scorpione, Pipistrello, Martin pescatore, Istrice, Bruco di ferro.
+Tartaruga, Scarabeo, Squalo, Scorpione, Pipistrello, Martin pescatore, Istrice, Bruco di ferro, Chitone, Vespa.
 
 ### Le sue mosse
 
@@ -438,7 +438,7 @@ Scattano quando incontra il segno di un altro elemento.
 
 ### Chi ce l’ha
 
-Tasso, Falena, Coniglio, Pipistrello, Axolotl, Cuculo, Lucciola, Gipeto.
+Tasso, Falena, Coniglio, Pipistrello, Axolotl, Cuculo, Lucciola, Gipeto, Planaria, Stella canestro.
 
 ### Le sue mosse
 

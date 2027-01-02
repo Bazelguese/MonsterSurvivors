@@ -8,7 +8,7 @@
 
 Una nuvola marcia soffiata davanti a sé. Ferisce pochissimo, ma corrompe tutti: prendono più danno da voi, e ne fanno di più al domatore. Si usa anche in difesa.
 
-In italiano: Miasma. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Miasma. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -53,7 +53,7 @@ Cosa non fa: non rallenta e non ferma nessuno: chi è corrotto continua a venire
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -102,6 +102,18 @@ Sta sul bordo, lontana, e la nuvola è corta. E con le ali di fuoco la brucerebb
 No solo dal disegno
 
 La sua corruzione è una luce: non ha niente da soffiare.
+
+#### Planaria
+
+Sì, dallo stadio 3 nuovo
+
+Da grande ha tre bocche: soffiano tutte insieme.
+
+#### Stella canestro
+
+Sì, dallo stadio 3 nuovo
+
+Tre bocche aperte che hanno appena mangiato. L’aria lì attorno non è buona.
 
 ### Effetto
 
@@ -161,7 +173,7 @@ Un colpo solo (prepara), Il miscuglio (prepara), Patto di sangue (prepara).
 
 Colpisce un nemico e passa ai vicini tutto quello che ha addosso: se brucia, bruciano anche loro.
 
-In italiano: Contagio. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
+In italiano: Contagio. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo e un Disturbo insieme, quindi è mista: toglie vita ai nemici e lascia uno stato che continua a lavorare.
 
 ### Quando usarla
 
@@ -206,7 +218,7 @@ Cosa non fa: non toglie gli stati al primo, e non ne crea di nuovi.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -255,6 +267,18 @@ I nemici li prende uno per uno e li porta via: vicino a loro non resta nessuno.
 No solo dal disegno
 
 È uno spazzino: arriva quando gli altri hanno finito.
+
+#### Planaria
+
+Sì, dall’inizio nuovo
+
+Quello che ha uno, da lei ce l’hanno tutti.
+
+#### Stella canestro
+
+Sì, dallo stadio 2 nuovo
+
+Le spirali toccano tutti. Quello che ha uno lo passano al vicino.
 
 ### Effetto
 
@@ -314,7 +338,7 @@ La seconda volta vale metà: vedi Regole uguali per tutte le mosse.
 
 Il terreno si apre e scoppia dove punti. Chi è corrotto prende un colpo molto più forte, e dopo non è più corrotto.
 
-In italiano: Scoppio dalla fossa. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 3. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Scoppio dalla fossa. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 4. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -359,7 +383,7 @@ Cosa non fa: non lascia niente a terra, e non corrompe nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -408,6 +432,18 @@ Sta nei nidi degli altri, in alto.
 No solo dal disegno
 
 Resta sospesa in aria con la sua lanterna.
+
+#### Planaria
+
+No nuovo
+
+Lei dai pezzi fa nascere qualcosa: non li fa scoppiare.
+
+#### Stella canestro
+
+Sì, dopo 150 nemici mangiati nuovo
+
+Ne ha mangiati centocinquanta. Gli avanzi scoppiano.
 
 ### Effetto
 
@@ -463,7 +499,7 @@ Patto di sangue (incassa).
 
 Fa appassire un nemico solo: gli toglie una fetta della sua vita. Più vita ha, più ne perde.
 
-In italiano: Avvizzimento. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 6. È un Colpo: toglie vita ai nemici, e basta.
+In italiano: Avvizzimento. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 8. È un Colpo: toglie vita ai nemici, e basta.
 
 ### Quando usarla
 
@@ -509,7 +545,7 @@ Cosa non fa: non cura chi la usa: la vita tolta non va a nessuno.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -558,6 +594,18 @@ No come nella scheda
 No solo dal disegno
 
 La sua luce inganna e attira: non consuma.
+
+#### Planaria
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Toglie una fetta di vita a uno solo. Lei di vita tagliata a fette se ne intende.
+
+#### Stella canestro
+
+Sì, livello 8, dallo stadio 2 nuovo
+
+Un po’ alla volta, senza fretta: è così che mangia.
 
 ### Effetto
 
@@ -612,7 +660,7 @@ Patto di sangue (incassa).
 
 Una macchia di terra marcia che fa tantissimo danno a chi ci sta dentro. Però i nemici, lì sopra, corrono più in fretta.
 
-In italiano: Piaga. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 3. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Piaga. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -658,7 +706,7 @@ Cosa non fa: non rallenta, anzi: chi ne esce, ne esce di corsa.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -707,6 +755,18 @@ Il posto degli altri lo ruba, non lo rovina.
 No solo dal disegno
 
 Resta sospesa in aria con la sua lanterna.
+
+#### Planaria
+
+Sì, dall’inizio nuovo
+
+Dove striscia, la terra marcisce.
+
+#### Stella canestro
+
+Sì, dall’inizio nuovo
+
+Dove resta ferma a lungo, sotto marcisce tutto.
 
 ### Effetto
 
@@ -762,7 +822,7 @@ Terra viva (prepara), Patto di sangue (prepara).
 
 Una covata di piccole ombre affamate che sbranano i nemici da sole. Finché mangiano, restano. Costa un po’ di vita al domatore. Si usa anche in difesa.
 
-In italiano: Covata. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 5. È un Campo: lascia a terra qualcosa che poi lavora da solo.
+In italiano: Covata. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 6. È un Campo: lascia a terra qualcosa che poi lavora da solo.
 
 ### Quando usarla
 
@@ -808,7 +868,7 @@ Cosa non fa: non aumentano di numero: restano cinque.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -857,6 +917,18 @@ Nel nido vuole stare da solo: gli altri li butta fuori.
 No solo dal disegno
 
 La cena non la divide con nessuno.
+
+#### Planaria
+
+Sì, dall’inizio nuovo
+
+Pezzi di sé che vanno in giro da soli: per lei è normale.
+
+#### Stella canestro
+
+No nuovo
+
+Di bocche da sfamare ne ha già abbastanza.
 
 ### Effetto
 
@@ -920,7 +992,7 @@ Quello che cresce ha un massimo: vedi Regole uguali per tutte le mosse.
 
 Per qualche secondo tutta la squadra fa molto più male. Intanto però il domatore prende più danno. Si usa anche in difesa.
 
-In italiano: Sete di sangue. È una mossa di elemento: serve la Corruzione, e dei otto mostri che ce l’hanno la imparano 4. È un Potenziamento: rende più forte un alleato per un po’.
+In italiano: Sete di sangue. È una mossa di elemento: serve la Corruzione, e dei dieci mostri che ce l’hanno la imparano 6. È un Potenziamento: rende più forte un alleato per un po’.
 
 ### Quando usarla
 
@@ -964,7 +1036,7 @@ Cosa non fa: non cura, non accelera e non ferma i nemici.
 
 ### Chi la impara e chi no
 
-Decise con le tre domande. Qui sotto ci sono tutti e otto i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
+Decise con le tre domande. Qui sotto ci sono tutti e dieci i mostri di Corruzione. “Solo dal disegno” vuol dire che il mostro non ha una scheda di gioco: la mossa è scelta guardando il disegno.
 
 #### Tasso
 
@@ -1013,6 +1085,18 @@ Fa perdere la strada, non la testa.
 No solo dal disegno
 
 È uno spazzino: aspetta che sia finita.
+
+#### Planaria
+
+Sì, livello 5 nuovo
+
+Quando la fame sale non distingue più chi è chi. Con la passiva Si ricordano tutto, colpiscono più forte anche i suoi pezzi.
+
+#### Stella canestro
+
+Sì, livello 5 nuovo
+
+La fame la conosce bene. Basta darne un po’ anche agli altri.
 
 ### Effetto
 
