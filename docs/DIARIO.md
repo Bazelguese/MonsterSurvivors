@@ -7742,3 +7742,11 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
+## 2027-01-02 — Il patto, girato dove si gioca, con lo strappo
+
+- Fatto: premendo E accanto a una creatura battuta la telecamera scende lì e lo schermo si strappa in due. Di qua è ancora corrotta, con la folla; di là ha i suoi colori, e il domatore le tende la mano. Scelto il prezzo il viola si stacca e compare il nome. Se la riserva è piena i mostri si mettono in fila, e quello che lasci se ne va nel buio. Poi prova lei le mosse d'inizio sul campo. Funziona in brughiera, bosco, arena e canyon, anche partendo dalla sella. Suono nuovo per lo strappo (`pact_tear`).
+- Come provarlo: in partita si batte un élite, si va accanto al piccolo che resta e si preme E. A e D per guardare, Invio per prendere, Esc per tornare indietro o rifiutare. Un tasto premuto mentre la scena si muove la fa solo finire.
+- Scelte di Claude: la luce ai piedi del domatore ha un colore per ogni prezzo; il nome compare in basso a sinistra; rifiutando si legge "La lasci lì, ancora corrotta".
+- Verificato: la prova nuova (`test_pact_film`) passa nelle quattro mappe, con ogni linea che può essere un élite e in tanti posti diversi; adeguate e passate le prove del patto che c'erano già.
+- Aperto: il giudizio di Davide, e gli fps sul suo PC. `test_elite_bones -- --only=battuto,aspetto` sbaglia un controllo ("e il suo corpo se n'è andato") anche sul ramo principale, senza questo lavoro: non corretto qui.

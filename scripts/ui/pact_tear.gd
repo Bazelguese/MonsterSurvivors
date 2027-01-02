@@ -17,6 +17,8 @@ var _inks: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	layer = 116
+	add_to_group(HudCurtain.IN_BURST)
+	add_to_group(HudCurtain.IN_FOCUS)
 	for shader: Shader in [SHEET, WALL]:
 		var ink: ShaderMaterial = ShaderMaterial.new()
 		ink.shader = shader

@@ -20,6 +20,8 @@ func _run() -> void:
 	_film_of = _scene.film()
 	if not _shots.is_empty():
 		await _shoot_pact()
+	elif _has("--tour"):
+		await _film_pact()
 	else:
 		for group: Array in [["prezzo", _price_checks], ["intero", _whole_checks], ["indietro", _back_checks], ["fretta", _hurry_deal_checks], ["passiva", _passive_checks], ["casi", _case_checks],
 				["sella", _deal_saddle_checks], ["posti", _deal_spot_checks], ["linee", _line_checks]]:
@@ -94,6 +96,37 @@ func _until_ready() -> void:
 		await get_tree().process_frame
 		if _deal.is_ready_to_pick():
 			return
+
+
+# --- Il filmato ---
+
+# Un patto intero, guardando ogni scelta; le righe TAGLIO dicono i fotogrammi buoni (con --write-movie).
+func _film_pact() -> void:
+	if _has("--mounted"):
+		await _mount()
+	for element: String in _option("elite", "lightning").split(","):
+		if not await _beat(element):
+			continue
+		_set_room(_has("--room"))
+		(_main.get_node(^"MovesSystem") as MovesSystem)._pending.clear()
+		RenderingServer.render_loop_enabled = true
+		var from: int = Engine.get_process_frames()
+		await _seconds(0.8)
+		await _key(KEY_E)
+		for page: int in 4:
+			await _until_ready()
+			if _deal.shown_page() == "":
+				break
+			var is_moves: bool = _deal.shown_page() == "mosse"
+			await _seconds(2.2)
+			for k: int in mini(_deal.choice_count() - 1, 3 if is_moves else 4):
+				await _key(KEY_D)
+				await _seconds(2.0 if is_moves else 1.5)
+			await _key(KEY_ENTER)
+		await _seconds(2.6)
+		print("TAGLIO %d %d" % [from, Engine.get_process_frames()])
+		RenderingServer.render_loop_enabled = false
+		await _through()
 
 
 # --- Le foto ---
