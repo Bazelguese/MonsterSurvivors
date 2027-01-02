@@ -75,6 +75,8 @@
 [ext_resource type="Script" path="res://scripts/systems/card_scene.gd" id="card_scene"]
 [ext_resource type="Resource" path="res://data/config/card_scene.tres" id="card_scene_config"]
 [ext_resource type="Resource" path="res://data/config/move_trial.tres" id="move_trial_config"]
+[ext_resource type="Resource" path="res://data/config/pact_film.tres" id="pact_film_config"]
+[ext_resource type="Script" path="res://scripts/ui/pact_tear.gd" id="pact_tear"]
 [ext_resource type="Script" path="res://scripts/ui/evolution_view.gd" id="evo_view"]
 [ext_resource type="Resource" path="res://data/config/evolution_scene.tres" id="evo_config"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="evo_shade"]
@@ -309,6 +311,7 @@ enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), Ex
 spawn_initial = false
 radar = ExtResource("minimap_config")
 return_config = ExtResource("return_config")
+bones_config = ExtResource("field_bones")
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 interlocks_config = ExtResource("interlocks")
@@ -399,6 +402,7 @@ terrain = ExtResource("hills")
 script = ExtResource("card_scene")
 config = ExtResource("card_scene_config")
 trial_config = ExtResource("move_trial_config")
+pact_config = ExtResource("pact_film_config")
 terrain = ExtResource("hills")
 
 [node name="EvolutionView" type="Node3D" parent="."]
@@ -410,6 +414,7 @@ terrain = ExtResource("hills")
 [node name="EliteReturn" type="Node3D" parent="."]
 script = ExtResource("elite_return")
 config = ExtResource("return_config")
+bones_config = ExtResource("field_bones")
 corruption = ExtResource("corruption_look")
 shade_config = ExtResource("evo_shade")
 terrain = ExtResource("hills")
@@ -487,6 +492,9 @@ interlocks_config = ExtResource("interlocks")
 
 [node name="PactScreen" parent="." instance=ExtResource("pact_screen")]
 links_config = ExtResource("links")
+
+[node name="PactTear" type="CanvasLayer" parent="."]
+script = ExtResource("pact_tear")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
 
@@ -1684,7 +1692,7 @@ script = ExtResource("duel_announce")
 [connection signal="body_passed" from="EliteBones" to="EliteReturn" method="on_body_passed"]
 [connection signal="move_watched" from="LearnMoveScreen" to="CardScene" method="on_move_watched"]
 [connection signal="evolution_changed" from="EvolutionSystem" to="CardScene" method="on_other_changed"]
-[connection signal="pact_changed" from="PactSystem" to="CardScene" method="on_other_changed"]
+[connection signal="pact_changed" from="PactSystem" to="CardScene" method="on_pact_changed"]
 [connection signal="trial_changed" from="CardScene" to="LearnMoveScreen" method="on_trial_changed"]
 [connection signal="trial_changed" from="CardScene" to="LevelUpScreen" method="on_trial_changed"]
 [connection signal="trial_changed" from="CardScene" to="PactScreen" method="on_trial_changed"]
@@ -1876,6 +1884,37 @@ script = ExtResource("duel_announce")
 [connection signal="sleepers_told" from="Horde" to="Squad" method="on_sleepers_told"]
 [connection signal="bone_broken" from="Tamer" to="Squad" method="on_tamer_bone_broken"]
 [connection signal="bone_broken" from="MonsterHealth" to="Squad" method="on_bone_broken"]
+[connection signal="watched" from="PactScreen" to="CardScene" method="on_pact_watched"]
+[connection signal="hurried" from="PactScreen" to="CardScene" method="on_pact_hurried"]
+[connection signal="pact_filmed_changed" from="CardScene" to="PactScreen" method="on_filmed_changed"]
+[connection signal="pact_filmed_changed" from="CardScene" to="PactTear" method="on_filmed_changed"]
+[connection signal="pact_filmed_changed" from="CardScene" to="EliteBars" method="on_filmed_changed"]
+[connection signal="pact_ready_changed" from="CardScene" to="PactScreen" method="on_ready_changed"]
+[connection signal="pact_named" from="CardScene" to="PactScreen" method="on_named"]
+[connection signal="pact_changed" from="PactSystem" to="HudCurtain" method="on_pact_changed"]
+[connection signal="creature_wanted" from="CardScene" to="EliteReturn" method="on_creature_wanted"]
+[connection signal="creature_told" from="EliteReturn" to="CardScene" method="on_creature_told"]
+[connection signal="creature_led" from="CardScene" to="EliteReturn" method="on_creature_led"]
+[connection signal="creature_freed" from="CardScene" to="EliteReturn" method="on_creature_freed"]
+[connection signal="creature_shown" from="CardScene" to="EliteReturn" method="on_creature_shown"]
+[connection signal="eye_wanted" from="CardScene" to="EliteReturn" method="on_eye_wanted"]
+[connection signal="eye_told" from="EliteReturn" to="CardScene" method="on_eye_told"]
+[connection signal="torn" from="CardScene" to="EliteReturn" method="on_torn"]
+[connection signal="torn" from="CardScene" to="Horde" method="on_torn"]
+[connection signal="torn" from="CardScene" to="PactTear" method="on_torn"]
+[connection signal="wall_placed" from="CardScene" to="PactTear" method="on_wall_placed"]
+[connection signal="trial_acted" from="CardScene" to="EliteReturn" method="on_trial_acted"]
+[connection signal="trial_posed" from="CardScene" to="EliteReturn" method="on_trial_posed"]
+[connection signal="trial_changed" from="CardScene" to="EliteReturn" method="on_trial_changed"]
+[connection signal="row_wanted" from="CardScene" to="Squad" method="on_row_wanted"]
+[connection signal="row_told" from="Squad" to="CardScene" method="on_row_told"]
+[connection signal="row_placed" from="CardScene" to="Squad" method="on_row_placed"]
+[connection signal="row_lit" from="CardScene" to="Squad" method="on_row_lit"]
+[connection signal="row_left" from="CardScene" to="Squad" method="on_row_left"]
+[connection signal="hand_offered" from="CardScene" to="Tamer" method="on_hand_offered"]
+[connection signal="tamer_lit" from="CardScene" to="Tamer" method="on_scene_lit"]
+[connection signal="front_cleared" from="CardScene" to="Horde" method="on_front_cleared"]
+[connection signal="sound_wanted" from="CardScene" to="Sounds" method="play"]
 [connection signal="needle_taught" from="Squad" to="Horde" method="on_needle_taught"]
 [connection signal="needle_gone" from="Squad" to="Horde" method="on_needle_gone"]
 [connection signal="needle_out" from="Squad" to="Horde" method="on_needle_out"]

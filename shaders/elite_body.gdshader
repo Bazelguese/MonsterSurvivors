@@ -37,6 +37,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (torn_free(SCREEN_UV)) {
+		discard;
+	}
 	vec4 texel = texture(sprite, UV);
 	ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
 	if (texel.a < 0.5 || (see_through > 0.0 && DITHER[cell.y * 4 + cell.x] / 16.0 < see_through * see_through_share)) {

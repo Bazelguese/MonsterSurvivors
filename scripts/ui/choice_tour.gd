@@ -212,8 +212,8 @@ func _see_pact() -> void:
 				break
 			var bad: PackedStringArray = PackedStringArray()
 			for k: int in screen.choice_count():
-				for slab: ChoiceSlab in screen.slabs():
-					bad.append_array(SlabChecks.wrong(slab))
+				screen.board().settle()
+				bad.append_array(SlabChecks.pact_wrong(screen))
 				if k < screen.choice_count() - 1:
 					await _key(KEY_D)
 					await _wait(_calm * 0.8)

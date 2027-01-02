@@ -406,3 +406,8 @@ func shown_prompt() -> Dictionary:
 func _set_tilt(tilt_degrees: float) -> void:
 	_view_tilt = tilt_degrees
 	_basis = CameraConfig.sprite_basis(tilt_degrees, _view_turn)
+
+
+## Da collegare al segnale pact_filmed_changed di CardScene: mentre si gira il patto niente barre né conti.
+func on_filmed_changed(active: bool) -> void:
+	visible = not active

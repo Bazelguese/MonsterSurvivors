@@ -815,6 +815,27 @@ def evolve_bloom():
     return finish(room(pad * 0.9 + low * 0.3 + run * 0.42 + bells * 0.3 + air * 0.05, size=1.8, mix=0.36, tail=0.9), fade=0.25)
 
 
+def pact_tear():
+    """Lo strappo del patto: una tela grossa che si apre di netto dall'alto in basso, fibra per fibra, e in fondo un colpo
+    sordo; sopra, appena, un vetro che canta: di la' ci sono i suoi colori."""
+    t = seconds(1.5)
+    push = line_through(t, ((0.0, 0.25), (0.03, 1.0), (0.2, 0.8), (0.27, 0.0)))
+    fibers = np.clip(crackle(t, 900.0, 7301, 0.0016) * 1.6, -1.0, 1.0)
+    cloth = bandpass(noise(t.size, 7302), 700.0, 5200.0) * (0.35 + 0.65 * np.abs(fibers))
+    rip = (cloth * 1.1 + highpass(fibers, 900.0) * 0.7) * push
+    low = sine(glide(t, 150.0, 46.0), t) * envelope(np.maximum(t - 0.19, 0.0), 0.004, 0.22) * (t > 0.19)
+    flaps = bandpass(noise(t.size, 7303), 180.0, 900.0) * envelope(np.maximum(t - 0.2, 0.0), 0.02, 0.3) * (0.6 + 0.4 * np.sin(t * 74.0)) * (t > 0.2)
+    shine = np.zeros_like(t)
+    for start, freq, gain in ((0.2, 587.33, 0.5), (0.24, 880.0, 0.4), (0.29, 1174.66, 0.3)):
+        shine += place(1.5, bell(freq, seconds(1.2), 0.5) * gain, start)[: t.size]
+    return finish(room(rip * 0.95 + low * 0.9 + flaps * 0.35 + shine * 0.13, size=1.3, mix=0.2, tail=0.5), fade=0.12)
+
+
+def line_through(t, points):
+    """Una linea spezzata che passa da quei punti (secondo, valore)."""
+    return np.interp(t, [p[0] for p in points], [p[1] for p in points])
+
+
 def evolve_name():
     """Il nome nuovo: tre note che salgono e si fermano sull'accordo, come un saluto."""
     t = seconds(1.8)
@@ -1624,6 +1645,7 @@ SOUNDS = {
     **{f"evolve_note_{k + 1}": (lambda k=k: evolve_note(k)) for k in range(len(EVOLVE_NOTES))},
     "evolve_bloom": evolve_bloom,
     "evolve_name": evolve_name,
+    "pact_tear": pact_tear,
     "item_pickup": item_pickup,
     "monster_level_up": monster_level_up,
     "enemy_die": enemy_die,

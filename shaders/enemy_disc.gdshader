@@ -249,6 +249,9 @@ bool state_tiles(vec2 uv, int status, float flicker, inout vec3 color) {
 }
 
 void fragment() {
+	if (torn_free(SCREEN_UV)) {
+		discard;
+	}
 	if (see_through > 0.0) {
 		ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
 		if (DITHER[cell.y * 4 + cell.x] / 16.0 < see_through * see_through_share) {
