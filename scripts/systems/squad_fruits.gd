@@ -387,6 +387,8 @@ func fire_area(i: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 		_squad.fruit_attack_fired.emit(attack)
 		_guests.call_mates(i, made, a, _between(i, _squad.monsters[i], made) * 0.8)
 	if made.in_flight() or flung:
+		if made.in_flight():
+			attack.damage *= made.shot.power
 		_launch(i, volley)
 		return true
 	volley.whole = attack.damage

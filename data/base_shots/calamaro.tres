@@ -14,6 +14,7 @@ radius = 0.8
 drawn_radius = 0.9
 speed = 14.0
 reach = 8.0
+power = 1.6
 orbit_radius = 2.6
 copy_gap = 1.5
 beam_length = 5.0
