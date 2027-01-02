@@ -57,6 +57,10 @@ var _aim_at: Vector3 = Vector3.ZERO
 var _struck: String = ""
 var _struck_at: Vector3 = Vector3.ZERO
 var _struck_left: float = 0.0
+# Il boss che si fa vivo prima della tana: allora la barra non c'è.
+var _guest_line: String = ""
+var _guest_at: Vector3 = Vector3.ZERO
+var _guest_struck: bool = false
 
 
 func _ready() -> void:
@@ -136,7 +140,19 @@ func aim_line() -> String:
 	return "Prende %s: +%d %s" % ["il gigante" if _phase == ZonesGiant.Phase.DOZING else config.boss.lair_part(), _aim, "tacca" if _aim == 1 else "tacche"]
 
 
+## Da ZonesVisit: cosa prenderebbe la mossa che si mira ("" = niente), e com'è andato un colpo.
+func on_guest_aimed(at: Vector2, line: String) -> void:
+	_guest_line = line
+	_guest_at = TerrainData.ground(terrain, at, STRUCK_HEIGHT * 0.5)
+
+
+func on_guest_struck(at: Vector2, line: String) -> void:
+	_float(line, at)
+	_guest_struck = true
+
+
 func _float(what: String, at: Vector2) -> void:
+	_guest_struck = false
 	_struck = what
 	_struck_at = TerrainData.ground(terrain, at, STRUCK_HEIGHT)
 	_struck_left = STRUCK_SECONDS
@@ -251,22 +267,24 @@ func _is_shown() -> bool:
 
 func _draw_on(canvas: Control) -> void:
 	if _is_shown() and _focus:
-		_draw_aim(canvas)
+		_draw_aim(canvas, aim_line(), _aim_at)
+	elif _focus:
+		_draw_aim(canvas, _guest_line, _guest_at)
 
 
 # Quante tacche farebbe la mossa che si sta mirando, sopra la zampa.
-func _draw_aim(canvas: Control) -> void:
+func _draw_aim(canvas: Control, text: String, where: Vector3) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if aim_line() == "" or camera == null or camera.is_position_behind(_aim_at):
+	if text == "" or camera == null or camera.is_position_behind(where):
 		return
-	var at: Vector2 = camera.unproject_position(_aim_at).clamp(Vector2(300.0, 230.0), canvas.size - Vector2(300.0, 160.0))
-	HudPiece.strip(canvas, at, aim_line(), 42, FULL)
+	var at: Vector2 = camera.unproject_position(where).clamp(Vector2(300.0, 230.0), canvas.size - Vector2(300.0, 160.0))
+	HudPiece.strip(canvas, at, text, 42, FULL)
 
 
 # Quante tacche ha fatto l'ultima mossa, sopra la zampa.
 func _draw_struck(canvas: Control) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if _struck_left <= 0.0 or _focus or not _is_shown() or camera == null or camera.is_position_behind(_struck_at):
+	if _struck_left <= 0.0 or _focus or not (_is_shown() or _guest_struck) or camera == null or camera.is_position_behind(_struck_at):
 		return
 	var gone: float = 1.0 - _struck_left / STRUCK_SECONDS
 	var at: Vector2 = camera.unproject_position(_struck_at) - Vector2(0.0, 40.0 * ease(gone, 0.4))

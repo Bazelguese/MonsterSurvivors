@@ -244,6 +244,14 @@ fog_span = Vector2(90, 420)
 config = ExtResource("wood_zones")
 terrain = ExtResource("wood_terrain")
 
+[node name="ZonesVisitView" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
+[node name="ZonesVisit" parent="."]
+config = ExtResource("wood_zones")
+terrain = ExtResource("wood_terrain")
+
 [node name="ZonesLootView" parent="."]
 terrain = ExtResource("wood_terrain")
 

@@ -24,6 +24,10 @@ FREE_CAMERA = "data/config/free_camera_wide.tres"
 # puo' scendere e salire di piu' (FREE_CAMERA), ma il contorno si fa ancora con queste: se
 # seguissero il file, alla prossima sfornata le pareti si sposterebbero.
 CONTOUR_TILTS = {"tilt_min": 35.0, "tilt_max": 50.0}
+# E quanto poteva cadere lontano un colpo allora (la mossa piu' lunga, 16, da un mostro sul
+# perimetro): dopo sono arrivate mosse che vanno dovunque (gittata 60, Hot Pursuit), e per quelle
+# vale la prova della camera di oggi, che il gioco alza.
+CONTOUR_SHOT = 25.0
 RIG = "scripts/systems/camera_rig.gd"
 ZONES = "data/config/zones_round.tres"
 MOVES = "data/moves"
@@ -183,7 +187,7 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS, t
     # nei quattro versi: e' dove l'occhio arriva piu' vicino alla roccia, e con le girate si
     # fanno tutte le direzioni. Come sopra, senza e con il mouse alzato di colpo.
     swiped = next(view for view in views if view.name == "mouse dopo la raffica")
-    reach, move = shot_reach(root)
+    reach, move = (CONTOUR_SHOT, f"gittata {CONTOUR_SHOT:g}") if tilts else shot_reach(root)
     slant = reach * math.sqrt(0.5)
     for shot in (far, swiped):
         for right, near in ((1, 1), (1, -1), (-1, 1), (-1, -1)):

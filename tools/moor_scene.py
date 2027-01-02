@@ -28,6 +28,7 @@ EXT = [
     ("Script", "res://scripts/zones_spike/zones_squad_select.gd", "s_squad_select"), ("Script", "res://scripts/zones_spike/zones_offers.gd", "s_offers"), ("Script", "res://scripts/zones_spike/zones_offer_screen.gd", "s_offer_screen"),
     ("Script", "res://scripts/zones_spike/zones_obstacles.gd", "s_obstacles"), ("Script", "res://scripts/zones_spike/zones_obstacle_hud.gd", "s_obstacle_hud"), ("Script", "res://scripts/zones_spike/zones_obstacle_view.gd", "s_obstacle_view"),
     ("Material", "res://data/zones_spike/moor_obstacle.tres", "obstacle"),
+    ("Script", "res://scripts/zones_spike/zones_visit.gd", "s_visit"), ("Script", "res://scripts/zones_spike/zones_visit_view.gd", "s_visit_view"),
     ("Script", "res://scripts/zones_spike/zones_passages.gd", "s_passages"), ("Script", "res://scripts/zones_spike/zones_passage_hud.gd", "s_passage_hud"), ("Script", "res://scripts/zones_spike/zones_passage_view.gd", "s_passage_view"),
     ("Script", "res://scripts/zones_spike/zones_storm.gd", "s_storm"), ("Script", "res://scripts/zones_spike/zones_storm_view.gd", "s_storm_view"), ("Shader", "res://shaders/moor_rain.gdshader", "rain_shader"), ("Shader", "res://shaders/moor_miasma.gdshader", "mist_shader"), ("Shader", "res://shaders/moor_eye.gdshader", "eye_shader"),
     ("Script", "res://scripts/zones_spike/zones_quarter.gd", "s_quarter"), ("Resource", "res://data/types/fire.tres", "fire"), ("Resource", "res://data/sounds/attack_fire.tres", "burn"), ("Resource", "res://data/sounds/moor_fire.tres", "fire_near"),
@@ -1122,6 +1123,50 @@ sound_wanted ZonesThreshold Sounds play
 shot_started ZonesThreshold ZonesEntranceView on_shot_started
 dimmed ZonesThreshold ZonesEntranceView on_dimmed
 closed ZonesThreshold ZonesEntranceView on_threshold_closed
+run_drawn ZonesDraw ZonesVisit on_run_drawn
+run_drawn ZonesDraw ZonesVisitView on_run_drawn
+field_changed Reserve ZonesEvents on_field_changed
+visit_began ZonesEvents ZonesVisit on_visit_began
+visit_over ZonesEvents ZonesVisit on_visit_over
+visit_won ZonesEvents ZonesReveal on_visit_won
+progressed ZonesVisit ZonesEvents on_visit_progressed
+visit_ended ZonesVisit ZonesEvents on_visit_ended
+sim_speed_changed TimeSystem ZonesVisit on_sim_speed_changed
+sim_speed_changed TimeSystem ZonesVisitView on_sim_speed_changed
+scene_changed TimeSystem ZonesVisit on_scene_changed
+shot_landed TimeSystem ZonesVisit on_shot_landed
+aim_moved AimPreview ZonesVisit on_aim_moved
+techniques_ready Squad ZonesVisit on_techniques_changed
+techniques_changed Squad ZonesVisit on_techniques_changed
+position_changed Tamer ZonesVisit on_tamer_position_changed
+position_changed Tamer ZonesVisitView on_tamer_position_changed
+turn_changed CameraRig ZonesVisitView on_turn_changed
+turn_changed CameraRig ZonesVisit on_turn_changed
+monster_positions_changed Squad ZonesVisit on_monster_positions_changed
+field_changed Reserve ZonesVisit on_field_changed
+burrow_changed Squad ZonesVisit on_burrow_changed
+monster_knocked_out MonsterHealth ZonesVisit on_monster_knocked_out
+monster_revived MonsterHealth ZonesVisit on_monster_revived
+guests_moved ZonesVisit ZonesVisitView on_guests_moved
+darkened ZonesVisit Hd2dFilter on_dimmed
+monster_seized ZonesVisit Squad on_monster_seized
+monster_seized ZonesVisit ZonesRide on_monster_seized
+seized_changed Squad TechniqueWheel on_seized_changed
+seized_changed Squad Hud on_seized_changed
+area_struck ZonesVisit Horde on_area_struck
+crowd_called ZonesVisit ZonesWar on_scream_heard
+tamer_struck ZonesVisit Tamer take_damage
+tamer_shoved ZonesVisit Tamer on_shoved
+marks_changed ZonesVisit ZonesTricks on_giant_marks_changed
+aim_told ZonesVisit ZonesGiantHud on_guest_aimed
+focus_granted ZonesVisit TimeSystem on_focus_granted
+struck_told ZonesVisit ZonesGiantHud on_guest_struck
+told ZonesVisit ZonesHud on_told
+sound_wanted ZonesVisit Sounds play
+shaken ZonesVisit CameraRig on_shaken
+camera_widened ZonesVisit CameraRig on_widened_changed
+camera_led ZonesVisit CameraRig on_led
+camera_kept ZonesVisit CameraRig on_rush_called
 staged_changed ZonesEventScene ZonesBard on_staged_changed
 staged_changed ZonesEventScene TimeSystem on_staged_changed
 staged_changed ZonesEventScene CameraLook on_staged_changed
@@ -1146,6 +1191,8 @@ staged_changed ZonesEventScene EliteReturn on_staged_changed
 staged_changed ZonesEventScene EliteBones on_staged_changed
 pace_wanted ZonesEventScene Horde on_sim_speed_changed
 pace_wanted ZonesEventScene ZonesWar on_sim_speed_changed
+pace_wanted ZonesEventScene ZonesVisit on_sim_speed_changed
+pace_wanted ZonesEventScene ZonesVisitView on_sim_speed_changed
 framed ZonesEventScene CameraRig on_directed
 released ZonesEventScene CameraRig on_released
 grass_parted ZonesEventScene Moor on_grass_parted
@@ -1201,6 +1248,8 @@ out.append('[node name="ZonesEntranceView" type="Node3D" parent="."]\nscript = E
 out.append('[node name="ZonesErrandView" type="Node3D" parent="."]\nscript = ExtResource("s_errand_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nbody_material = ExtResource("errand")\n'
            'light_material = ExtResource("prize")\nstone_shape = ExtResource("rock1")\n')
 out.append('[node name="ZonesEventView" type="Node3D" parent="."]\nscript = ExtResource("s_event_view")\ntrader_picture = ExtResource("trader")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prize")\n')
+out.append('[node name="ZonesVisitView" type="Node3D" parent="."]\nscript = ExtResource("s_visit_view")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
+out.append('[node name="ZonesVisit" type="Node" parent="."]\nscript = ExtResource("s_visit")\nconfig = ExtResource("zones")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesLootView" type="Node3D" parent="."]\nscript = ExtResource("s_loot_view")\nterrain = ExtResource("moor")\n')
 out.append('[node name="ZonesShieldView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_shield_view")\nterrain = ExtResource("moor")\nshield_shader = ExtResource("shield_shader")\nbreak_sound = ExtResource("break")\n')
 out.append('[node name="ZonesTrailView" type="MultiMeshInstance3D" parent="."]\nscript = ExtResource("s_trail_view")\nconfig = ExtResource("zones")\nprints = ExtResource("print_numbers")\nterrain = ExtResource("moor")\nmaterial = ExtResource("prints")\n')

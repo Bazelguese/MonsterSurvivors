@@ -31,6 +31,7 @@ extends "res://scripts/ui/autoplay_test.gd"
 @onready var _prize_screen: ZonesPrizeScreen = $Main/ZonesPrizeScreen
 @onready var _tricks: ZonesTricks = $Main/ZonesTricks
 @onready var _giant: ZonesGiant = $Main/ZonesGiant
+@onready var _visit: ZonesVisit = $Main/ZonesVisit
 @onready var _relics: ZonesRelics = $Main/ZonesRelics
 @onready var _altars: ZonesAltars = $Main/ZonesAltars
 @onready var _relic_screen: ZonesRelicScreen = $Main/ZonesRelicScreen
@@ -55,6 +56,8 @@ const PRIZE_SHOW_SECONDS: float = 0.8
 const RARE_CHASE: float = 45.0
 const RARE_BESIDE: float = 10.0
 const RARE_LEAD: float = 25.0
+## A quanto si avvicina al boss che si fa vivo.
+const VISIT_NEAR: float = 8.0
 const MOUNT_FROM: float = 20.0
 ## Nella nebbia che arriva aspetta a tanto dal centro.
 const FOG_WAIT: float = 44.0
@@ -144,6 +147,8 @@ var _jumps: int = 0
 var _event_every: float = -1.0
 var _gift_levels: int = 0
 var _event_only: int = -1
+var _visit_ran: bool = false
+var _usual_focus: float = 0.0
 var _deal_wait: float = 0.0
 var _event_count: int = 0
 # Gli scatti (--frames): quando è cominciato il fotogramma, quanti nodi c'erano, le durate di tutti.
@@ -323,6 +328,12 @@ func _ready() -> void:
 				setup.fighters.map(func(who: DuelFighter) -> String: return "%s stadio %d potenza %.2f mosse %d" % [who.monster.name_at(who.stage - 1), who.stage, who.power_multiplier, who.moves.size()])]))
 	if _sleepy:
 		$Main/ZonesErrands.sleep_broken.emit()
+	# Il boss che si fa vivo: quali mosse lo prendono.
+	_time.shot_landed.connect(func(_slot: int, move: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+		if _visit.is_running():
+			var at: ZonesVisit.Guest = _visit.best_target()
+			_log("VISITA  %s: %s, Focus %.0f" % [move.display_name, "nessuno da colpire" if at == null else ("a segno" if ZonesGiant.reaches(move, origin, a, b, at.at, _visit._visit.width) else "fuori di %.1f (gittata %.1f)" % [a.distance_to(at.at), move.attack_range]), _focus]))
+	_visit.monster_seized.connect(func(monster: int, at: Vector2, _lift: float) -> void: _log("VISITA  mostro %d %s" % [monster, "preso" if at.is_finite() else "libero"]))
 	_giant.phase_changed.connect(func(phase: ZonesGiant.Phase) -> void:
 		if _giant_from < 0.0 and phase in [ZonesGiant.Phase.DOZING, ZonesGiant.Phase.CALM]:
 			_log("è uscito con %d tacche" % _giant.hits)
@@ -461,6 +472,15 @@ func _walk(delta: float, can_move: bool) -> void:
 	if _giant_focus >= 0.0 and _giant.phase == ZonesGiant.Phase.HIDDEN and _run_clock > 1.0:
 		_tap(KEY_F7)
 	# Contro il gigante il Focus si tiene per la zampa piantata.
+	if _visit.is_running():
+		var target: ZonesVisit.Guest = _visit.best_target()
+		_focus_every = 0.0 if target != null and target.at.distance_to(_tamer_pos) < VISIT_NEAR + 2.0 else 1000.0
+	elif _visit_ran:
+		_focus_every = _usual_focus
+	if _visit.is_running() != _visit_ran:
+		_visit_ran = _visit.is_running()
+	if not _visit_ran:
+		_usual_focus = _focus_every
 	if _giant.is_fighting():
 		_focus_every = 0.0 if _giant.is_open() else 1000.0
 	_real += delta * _time.sim_speed
@@ -616,6 +636,8 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	if show.event.kind == ZonesEventData.Kind.CHARGE and show.phase == ZonesEvents.Phase.RUNNING:
 		return show.at + Vector2.from_angle(show.left * 0.9) * (12.0 + 14.0 * absf(sin(show.left * 0.7)))
 	match show.event.kind:
+		ZonesEventData.Kind.VISIT:
+			return _visit_goal()
 		ZonesEventData.Kind.MOON:
 			return usual
 		ZonesEventData.Kind.FOG:
@@ -664,6 +686,17 @@ func _event_goal(usual: Vector2, delta: float) -> Vector2:
 	return show.at
 
 
+# Il boss che si fa vivo: va verso chi può colpire, a portata di mosse; fuori dai cerchi; e fra le maschere gira in tondo.
+func _visit_goal() -> Vector2:
+	var target: ZonesVisit.Guest = _visit.best_target()
+	for guest: ZonesVisit.Guest in _visit.guests():
+		if guest.state == ZonesVisit.State.WARNING and guest.at.distance_to(_tamer_pos) < _visit._visit.radius + 1.5:
+			return guest.at + (_tamer_pos - guest.at).normalized() * 12.0 if _tamer_pos != guest.at else _tamer_pos + Vector2(12.0, 0.0)
+	if target == null or target.at.distance_to(_tamer_pos) < VISIT_NEAR:
+		return _tamer_pos + Vector2.from_angle(_run_clock * 1.5) * 4.0
+	return target.at
+
+
 # La prima delle due che si fanno la guerra.
 func _config_of(show: ZonesEvents.Show) -> StrongholdData:
 	return _events.config.strongholds[show.rivals.x]
@@ -699,6 +732,10 @@ func _same_event(drawn: ZonesConfig) -> void:
 		copy.act = act
 		same.append(copy)
 	drawn.events = same
+	if _event_only == ZonesEventData.Kind.VISIT:
+		drawn.visit_window = Vector2(drawn.event_times[0], 1200.0)
+		drawn.visit_apart = 0.0
+		drawn.event_times = PackedFloat32Array([INF, INF, INF])
 	if _event_only == ZonesEventData.Kind.COLOSSUS:
 		# Una libera subito, la più vicina: se no non esce.
 		_war._free.call_deferred(0)
@@ -867,6 +904,8 @@ func _giant_escape() -> Vector2:
 # Con la zampa piantata si mira a lei; prima ci si tiene pronti.
 func _aim_screen_point(slot: int) -> Vector2:
 	var paw: Vector2 = _giant.open_paw()
+	if _visit.best_target() != null:
+		paw = _visit.best_target().at
 	if paw == Vector2.INF:
 		if _war._inside >= 0 and _wants_obstacle(_war._inside) and _tamer_pos.distance_to(_place(_war._inside).obstacle_at()) < 12.0:
 			_aim_note = "sull'ostacolo"

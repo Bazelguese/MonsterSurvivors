@@ -105,7 +105,7 @@ func lines() -> PackedStringArray:
 func is_here() -> bool:
 	if _show == null or _show.phase != ZonesEvents.Phase.RUNNING:
 		return false
-	if _show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.ASSAULT]:
+	if _show.event.kind in [ZonesEventData.Kind.CHARGE, ZonesEventData.Kind.ASSAULT, ZonesEventData.Kind.VISIT]:
 		return true
 	return _show.event.has_place() and _show.event.kind != ZonesEventData.Kind.STORM and _tamer.distance_to(_show.spot()) < HudPiece.CONFIG.event_near
 
@@ -167,7 +167,8 @@ func _center_message() -> HudMessage:
 	else:
 		message.value = "%d s" % ceili(_show.left)
 		return message
-	message.line += " · %d secondi" % ceili(_show.left)
+	if _show.event.kind != ZonesEventData.Kind.VISIT:
+		message.line += " · %d secondi" % ceili(_show.left)
 	return message
 
 
@@ -238,6 +239,10 @@ func _task() -> String:
 				var foe: int = _show.rivals[_show.picked]
 				return "Battili! %s: ne restano %d" % [config.strongholds[foe].display_name, _armies[foe]]
 			return "Aiuta una parte, o aspetta: %d contro %d" % [_show.fielded.x, _show.fielded.y]
+		ZonesEventData.Kind.VISIT:
+			if calling:
+				return _show.event.visit.call_line
+			return _show.event.visit.task + (": %d su %d" % [_show.count, _show.goal] if _show.goal > 1 else "")
 	return "Raggiungi il campo %s" % _show.side
 
 
@@ -285,12 +290,12 @@ func _draw_pointer(canvas: Control, camera: Camera3D) -> void:
 	leads = leads or (_show.event.kind == ZonesEventData.Kind.MUSTER and not _show.fighting)
 	if not (_show.event.has_place() or leads) or (stealing and _show.phase == ZonesEvents.Phase.CALLING):
 		return
-	if (_show.event.kind == ZonesEventData.Kind.STORM and _show.home == null) or _show.guided:
+	if (_show.event.kind == ZonesEventData.Kind.STORM and _show.home == null) or _show.guided or (_show.event.kind == ZonesEventData.Kind.VISIT and _show.phase == ZonesEvents.Phase.CALLING):
 		return
 	var there: Vector2 = _show.spot()
 	if _tamer.distance_to(there) > ZonesHud.SIGN_FAR * 0.3:
 		ZonesHud.arrow(canvas, camera, terrain, _tamer, there, _show.event.color)
-	if _show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near:
+	if _show.event.kind == ZonesEventData.Kind.VISIT or (_show.event.kind == ZonesEventData.Kind.COLOSSUS and _tamer.distance_to(_show.at) < config.colossus_near):
 		return  # gli coprirebbe la faccia
 	var at: Vector3 = TerrainData.ground(terrain, there, SIGN_HEIGHT)
 	if camera.is_position_behind(at) or _tamer.distance_to(there) > ZonesHud.SIGN_FAR:
