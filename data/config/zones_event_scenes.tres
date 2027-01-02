@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="ZonesEventScenesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_scenes_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_shot.gd" id="2"]
+[ext_resource type="Resource" path="res://data/sounds/lair_rise.tres" id="3"]
+
+[sub_resource type="Resource" id="colossus"]
+resource_name = "Il Colosso ti viene addosso"
+script = ExtResource("2")
+seconds = 3.0
+look_from = Vector3(0, 2.0, 0)
+look_to = Vector3(0, 2.6, 0)
+tilt = Vector2(2, -7)
+heading = Vector2(200, 178)
+distance = Vector2(19, 14.5)
+lens = 44.0
+eased = 1.0
+moon_behind = Vector3(-5, 12, -50)
+moon_size = 0.22
+mist = Vector4(14, 0.035, 0.7, 0.66)
+rim = 0.5
+sound = ExtResource("3")
+
+[sub_resource type="Resource" id="war"]
+resource_name = "Le due schiere, di lato"
+script = ExtResource("2")
+seconds = 3.0
+look_from = Vector3(0, 1.0, -3)
+look_to = Vector3(0, 1.2, 1)
+tilt = Vector2(15, 8)
+heading = Vector2(98, 86)
+distance = Vector2(24, 17)
+lens = 46.0
+eased = 1.0
+moon_behind = Vector3(60, 12, 0)
+moon_size = 0.18
+mist = Vector4(18, 0.03, 0.7, 0.7)
+rim = 0.4
+sound = ExtResource("3")
+
+[sub_resource type="Resource" id="leavers"]
+resource_name = "Escono tutti"
+script = ExtResource("2")
+seconds = 2.6
+look_from = Vector3(0, 1.0, -2)
+look_to = Vector3(0, 1.0, 3)
+tilt = Vector2(9, 6)
+heading = Vector2(188, 176)
+distance = Vector2(17, 15)
+lens = 46.0
+eased = 1.0
+moon_behind = Vector3(6, 14, -60)
+moon_size = 0.18
+mist = Vector4(16, 0.03, 0.7, 0.7)
+rim = 0.4
+sound = ExtResource("3")
+
+[sub_resource type="Resource" id="ranks"]
+resource_name = "Le file davanti alla tana"
+script = ExtResource("2")
+seconds = 3.0
+look_from = Vector3(-9, 0.2, -2)
+look_to = Vector3(6, 0.2, -2)
+tilt = Vector2(14, 11)
+heading = Vector2(-8, 8)
+distance = Vector2(17, 15)
+lens = 46.0
+eased = 1.0
+moon_behind = Vector3(0, 14, 70)
+moon_size = 0.2
+mist = Vector4(18, 0.03, 0.7, 0.7)
+rim = 0.4
+sound = ExtResource("3")
+
+[sub_resource type="Resource" id="charge"]
+resource_name = "La carica: alle sue spalle"
+script = ExtResource("2")
+seconds = 2.6
+look_from = Vector3(0, 0.4, 2)
+look_to = Vector3(0, 0.2, 5)
+tilt = Vector2(15, 11)
+heading = Vector2(-10, 4)
+distance = Vector2(12, 15)
+lens = 50.0
+eased = 1.0
+moon_behind = Vector3(4, 16, 80)
+moon_size = 0.2
+mist = Vector4(24, 0.02, 0.6, 0.72)
+rim = 0.5
+
+[sub_resource type="Resource" id="moon"]
+resource_name = "La luna rossa dietro di lui"
+script = ExtResource("2")
+seconds = 3.0
+look_from = Vector3(0, 0.5, 0)
+look_to = Vector3(0, 0.9, 0)
+tilt = Vector2(7, 1)
+heading = Vector2(-10, 4)
+distance = Vector2(7.5, 9.5)
+lens = 44.0
+eased = 1.0
+moon_behind = Vector3(1.5, 6.5, 40)
+moon_size = 0.34
+moon_color = Color(0.86, 0.16, 0.13, 1)
+mist = Vector4(12, 0.03, 0.7, 0.6)
+rim = 0.7
+
+[resource]
+script = ExtResource("1")
+colossus = SubResource("colossus")
+war = SubResource("war")
+leavers = SubResource("leavers")
+ranks = SubResource("ranks")
+charge = SubResource("charge")
+moon = SubResource("moon")

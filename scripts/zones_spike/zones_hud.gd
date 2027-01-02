@@ -586,7 +586,7 @@ func _tell_radar() -> void:
 			colors.append(config.errands[k].shade())
 			sizes.append(0.7 if k == _call else 0.45)
 	if _event != null:
-		spots.append(_event.at)
+		spots.append(_event.spot())
 		colors.append(_event.event.color)
 		sizes.append(0.95)
 	for one: ZonesFirst.Track in _tracks:

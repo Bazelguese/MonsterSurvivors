@@ -323,6 +323,7 @@ func _case_checks() -> void:
 	await _key(KEY_3)
 	await _until_plays()
 	_check("e poi si gioca", _time.sim_speed > 0.0 and not _learn.board().visible)
+	_check("e la squadra è libera: nessuno resta fermo in posa", not _squad._cards.is_on())
 	# Prima uno in campo, poi quello in riserva: dal campo ai raggi.
 	_teach(0, _fresh(0)[0])
 	_moves._batch.append([last, _fresh(last)[0], false, false])
