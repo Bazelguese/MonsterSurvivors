@@ -7881,3 +7881,8 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 | Cacciatore, tana a 13:55 | Il Coro | Filone e Ladri, riusciti | vinta in 9 giri |
 | Stratega, 20:00 | L'ultimo domatore | Stella (14 sotto: mancata), Caccia, boss, Grande carica: riusciti | vinta in 10 giri |
 | Specialista, 20:00 | L'ultimo domatore col set del Lombrico | Raduno, Colosso, Grande carica: riusciti; boss: mancato | vinta in 7 giri |
+| Cacciatore, nel Bosco, 20:00 | Il Padrone | Viandante, Colosso: riusciti; nessun terzo evento | vinta in 5 giri |
+
+- In tutte e cinque: 0 errori di script, 0 mire coperte, 0 zone dello schermo che si toccano, 0 élite sbagliati; nel Bosco nessuno dentro i tronchi.
+- **Da decidere con Davide, il terzo evento:** il bot libera tutte le roccaforti fra 10:30 e 15:00, e quattro dei cinque eventi del terzo atto vogliono un esercito in piedi. Così nella brughiera, a chi è veloce, tocca sempre la Grande carica (tre partite su tre), e nel Bosco, dove la carica non c'è, non esce niente. Proposta di Claude: quando resta una roccaforte sola il terzo evento arriva subito, senza aspettare la sua ora.
+- Il Filone resta molto facile (3,5 livelli in 7-20 secondi). Da fare: il giudizio di Davide giocando, e gli fps sul suo PC coi 150 corrotti sotto la stella.
