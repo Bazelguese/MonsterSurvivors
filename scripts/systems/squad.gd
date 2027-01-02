@@ -1449,6 +1449,8 @@ func _process(delta: float) -> void:
 		return
 	_hide_small(_cards.is_on() and (_cards.row() != null or _cards.circle() != null))
 	if _cards.is_on():
+		# Chi è appena uscito dalla bestia è già com'è sempre: qui lo si guarda da vicino.
+		_melt.clear()
 		_cards.advance(delta)
 		return
 	var sim_delta: float = delta * _sim_speed
