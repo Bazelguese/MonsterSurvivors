@@ -7724,3 +7724,12 @@ Prove: scelte della brughiera 79 (42 di questa schermata), squadra offerta 32 / 
 - `docs/DESIGN.md` dice ancora la regola vecchia della guerra fra corrotti: si cambia solo col suo ok.
 - Da fare: il giudizio di Davide su V1 e V2, poi V3.
 - Corretto un guasto che c'era già, visto nelle partite automatiche del raduno: quando un mostro **in riserva** impara una mossa da solo, la scena si chiudeva senza liberare la squadra (`_finish` di `CardScene` usciva prima di `cast_released`): i mostri restavano fermi, e a volte sparivano, fino alla scena dopo. C'è una prova nel gruppo `casi` di `test_move_trial`.
+
+## 2027-01-02 — Eventi della brughiera, passo V3: il boss si fa vivo (da giudicare giocando)
+
+- Davide: "Unisci la PR 260 e fai il V3". Una volta a partita, fra 7:30 e 13:00, il boss che c'è nella tana si fa vedere a modo suo. Il Padrone è una figura ferma lontano, e ogni volta che si fa buio è più vicino; se arriva posa la mano su un mostro, che resta lì mezzo minuto. Il Coro sono sette maschere che ti fissano: si girano tutte insieme, una in ritardo, ed è quella da colpire. L'ultimo domatore sono tre mani enormi che escono da terra e afferrano i mostri.
+- Chi ci riesce sa chi è e comincia il duello con due colpi di Squilibrio già dati (tre se lo sapeva già). Chi non ci riesce non perde niente di definitivo. Il nome a schermo non c'è mai, prima.
+- Scelte di Claude, da confermare: ogni mossa a segno ridà 25 di Focus (provato in partita automatica: lontano dalle battaglie il Focus si ricarica piano, e spezzare due mani era quasi impossibile); la telecamera si abbassa da sola perché lo si veda, e il mouse la riprende; il Padrone ricompare sempre dove stai guardando; se sei nel Focus lui aspetta; con un mostro solo l'evento non esce; nel Bosco non c'è.
+- Visto provando: la mano usciva girata di dorso e con le dita che si chiudevano al contrario; le maschere non si vedevano perché il motore le credeva fuori dallo schermo; se uno dei tre eventi normali non poteva uscire, il boss lo avrebbe aspettato per sempre.
+- Prove: `--only=events_visit` con tutti e cinque i boss; partite automatiche coi tre modi (riuscito 8 volte su 9 da un bot che sa già quale maschera colpire).
+- Da fare: il giudizio di Davide ("Ti fa paura?"), poi V4.

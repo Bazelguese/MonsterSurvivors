@@ -458,8 +458,13 @@ func _group_texts() -> void:
 	var frames: Array[Rect2] = []
 	var places: Array[StrongholdData] = _war.config.places.duplicate()
 	places.sort_custom(func(one: StrongholdData, other: StrongholdData) -> bool: return one.after("di").length() > other.after("di").length())
-	for kind: int in ZonesEventData.Kind.values():
-		var show: ZonesEvents.Show = _show_of(kind)
+	# Il boss che si fa vivo, com'è di ogni corpo.
+	var shows: Array = ZonesEventData.Kind.values().filter(func(kind: int) -> bool: return kind != ZonesEventData.Kind.VISIT).map(_show_of)
+	for file: String in DirAccess.get_files_at("res://data/bosses/visits/"):
+		var visit: ZonesEvents.Show = _show_of(ZonesEventData.Kind.VISIT)
+		visit.event = visit.event.dressed(load("res://data/bosses/visits/" + file))
+		shows.append(visit)
+	for show: ZonesEvents.Show in shows:
 		show.home = places[0]
 		show.side = "a sud-ovest"
 		show.rivals = Vector2i(0, 1)

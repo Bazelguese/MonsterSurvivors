@@ -88,6 +88,10 @@ var _look_turn: float = 0.0
 var _look_tilt: float = 0.0
 var _told_turn: float = 0.0
 var _told_tilt: float = 0.0
+# Dove qualcuno la sta portando (on_led): inclinazione, direzione (gradi), e com'era prima. INF = nessuno.
+var _led_tilt: float = INF
+var _led_turn: float = INF
+var _tilt_before: float = INF
 var _lift: float = 0.0  # quota del terreno guardato, seguita con dolcezza
 # Di quanto si è alzata per stare sopra le rocce, e l'inclinazione con cui da lì guarda
 # lo stesso punto (_tilt resta quella della vista).
@@ -191,6 +195,7 @@ func _process(delta: float) -> void:
 				_hold_left -= delta
 				if _hold_left <= 0.0:
 					_set_mode(Mode.CLASSIC if _spotlight == -1 else Mode.FOCUS)
+	_follow_lead(delta)
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
@@ -236,6 +241,11 @@ func _process(delta: float) -> void:
 func on_looked(pixels: Vector2) -> void:
 	if _mode != Mode.CLASSIC or free_config == null:
 		return
+	# Chi muove il mouse la riprende.
+	if pixels != Vector2.ZERO:
+		_led_tilt = INF
+		_led_turn = INF
+		_tilt_before = INF
 	var turned: float = -pixels.x * free_config.turn_per_pixel
 	var before: float = _look_tilt
 	_look_turn += turned
@@ -486,6 +496,41 @@ func on_widened_changed(multiplier: float) -> void:
 ## guarda da più lontano. Si somma agli altri due.
 func on_opened_changed(multiplier: float) -> void:
 	_opened = multiplier
+
+
+## Da collegare al segnale camera_led di ZonesVisit (prova della brughiera): c'è qualcosa da guardare più in là,
+## quindi la vista classica si abbassa piano fino a tilt gradi e si gira verso way (zero = resta girata com'è).
+## Tilt zero = basta, torna com'era. Il mouse la riprende subito.
+func on_led(tilt: float, way: Vector2) -> void:
+	if free_config == null:
+		return
+	if tilt <= 0.0:
+		_led_tilt = _tilt_before
+		_led_turn = INF
+		_tilt_before = INF
+		return
+	if _look_tilt > tilt:
+		_tilt_before = _look_tilt
+		_led_tilt = tilt
+	if way != Vector2.ZERO:
+		_led_turn = _look_turn + rad_to_deg(angle_difference(deg_to_rad(_look_turn), -Vector2.UP.angle_to(way)))
+
+
+func _follow_lead(delta: float) -> void:
+	if (_led_tilt == INF and _led_turn == INF) or _mode != Mode.CLASSIC:
+		return
+	var share: float = 1.0 - exp(-free_config.lead_speed * delta)
+	if _led_tilt != INF:
+		_look_tilt = lerpf(_look_tilt, _led_tilt, share)
+		if absf(_look_tilt - _led_tilt) < SNAP_DEGREES:
+			_look_tilt = _led_tilt
+			_led_tilt = INF
+	if _led_turn != INF:
+		_look_turn = lerpf(_look_turn, _led_turn, share)
+		if absf(_look_turn - _led_turn) < SNAP_DEGREES:
+			_look_turn = _led_turn
+			_led_turn = INF
+	_emit_ground_view()
 
 
 ## Da collegare al segnale camera_shared del gigante (prova della brughiera): nella vista

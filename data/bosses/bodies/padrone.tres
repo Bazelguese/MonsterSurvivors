@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/marks/shadow.tres" id="shadow"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_dark.tres" id="dark"]
 [ext_resource type="Resource" path="res://data/sounds/padrone_bark.tres" id="bark"]
+[ext_resource type="Resource" path="res://data/bosses/visits/padrone.tres" id="visit"]
 
 [sub_resource type="Resource" id="crushed"]
 script = ExtResource("4")
@@ -117,3 +118,4 @@ end_seconds = 9.7
 end_beats = PackedFloat32Array(1.2)
 pips_bone = "chest"
 pips_up = -1.45
+visit = ExtResource("visit")

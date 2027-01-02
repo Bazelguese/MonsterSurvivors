@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/resources/boss_attack_data.gd" id="5"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/presa.tres" id="6"]
 [ext_resource type="Resource" path="res://data/bosses/attacks/pugni.tres" id="7"]
+[ext_resource type="Resource" path="res://data/bosses/visits/last_tamer.tres" id="visit"]
 
 [sub_resource type="Resource" id="crushed"]
 script = ExtResource("4")
@@ -60,3 +61,4 @@ recover_seconds = 0.22
 charged_glow = 0.7
 end_seconds = 5.9
 end_beats = PackedFloat32Array(0.62, 1.22, 1.88)
+visit = ExtResource("visit")

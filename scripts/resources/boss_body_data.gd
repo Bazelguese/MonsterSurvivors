@@ -173,6 +173,9 @@ extends Resource
 ## Quella in cui cade e si passa al duello (vuota = come sopra).
 @export var fall_scene: ZonesEntranceConfig
 
+## Come si fa vivo nella brughiera, prima (vuoto = non lo fa).
+@export var visit: BossVisitData
+
 @export_group("Alle 20:00")
 ## La scena in cui arriva, dovunque sia il domatore (vuota = quella di ZonesEntrance).
 @export var rise_scene: ZonesEntranceConfig

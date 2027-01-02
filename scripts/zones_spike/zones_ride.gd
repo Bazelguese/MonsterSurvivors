@@ -62,6 +62,7 @@ var _walk_speed: float = 6.0
 var _count: int = 0
 var _team: PackedInt32Array = PackedInt32Array()
 var _down: Dictionary[int, bool] = {}
+var _seized: Dictionary[int, bool] = {}
 var _mounted: int = -1
 var _wanted: int = -1
 var _wait: float = 0.0
@@ -137,6 +138,18 @@ func on_monster_knocked_out(monster: int) -> void:
 
 func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 	_down.erase(monster)
+
+
+## Da ZonesVisit: il boss lo tiene fermo (at finito), o l'ha lasciato.
+func on_monster_seized(monster: int, at: Vector2, _lift: float) -> void:
+	if not at.is_finite():
+		_seized.erase(monster)
+		return
+	_seized[monster] = true
+	if monster == _mounted:
+		dismount()
+	elif monster == _wanted:
+		_forget_climb()
 
 
 func on_sim_speed_changed(sim_speed: float) -> void:
@@ -288,7 +301,7 @@ func _forget_climb() -> void:
 
 
 func _can_carry(monster: int) -> bool:
-	return _playing and not _down.has(monster) and (_is_mount(monster) or _charging)
+	return _playing and not _down.has(monster) and not _seized.has(monster) and (_is_mount(monster) or _charging)
 
 
 # Se a questo stadio si può cavalcare (nella grande carica, se non c'è altro, chiunque).

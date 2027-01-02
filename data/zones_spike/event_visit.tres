@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZonesEventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/zones_spike/zones_event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 14
+act = 3
+display_name = "Il boss si fa vivo"
+color = Color(0.93, 0.9, 0.82, 1)
+hint = ""
+reward = "Sai chi c'è nella tana, e il duello comincia con lui già scosso"
+cost = ""
+call_seconds = 6.0
+seconds = 60.0
+size = 0
+field = 0
+spread = 0.0
+stage_two = 0.0
+goal = 3

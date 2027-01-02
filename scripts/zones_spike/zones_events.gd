@@ -127,6 +127,10 @@ signal war_worn(shares: Vector2)
 signal war_picked(side: int)
 signal war_broken
 signal war_ended(won: bool, winner: int, loser: int)
+## Il boss si fa vivo (ZonesVisit): comincia; basta (at_once = sparisce tutto); ci si è riusciti.
+signal visit_began(visit: BossVisitData)
+signal visit_over(at_once: bool)
+signal visit_won
 ## La camera si allontana di tante volte, per guardarla.
 signal camera_widened(multiplier: float)
 ## La creatura rara e il Colosso: sono vicini, l'orda li metta in campo; se ne sono andati. La
@@ -227,6 +231,9 @@ var _gift: RelicData
 var _joined: int = -1
 var _cross: Vector2 = Vector2.ZERO
 var _steps: PackedVector2Array = PackedVector2Array()
+# Quando è finito l'ultimo evento, e quanti mostri ci sono in campo.
+var _ended_at: float = -INF
+var _team_size: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -303,6 +310,25 @@ func on_stronghold_entered(index: int) -> void:
 func on_stronghold_left(index: int) -> void:
 	if _inside == index:
 		_inside = -1
+
+
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_team_size = Array(field).filter(func(monster: int) -> bool: return monster >= 0).size()
+
+
+## Da ZonesVisit: a che punto si è col boss che si fa vivo, e com'è finita.
+func on_visit_progressed(count: int, goal: int, at: Vector2, left: float, seen: bool) -> void:
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.VISIT:
+		_show.seen = seen
+		_show.count = count
+		_show.goal = goal
+		_show.at = at
+		_show.left = maxf(left, 0.5)  # quando finisce lo dice lei
+
+
+func on_visit_ended(won: bool) -> void:
+	if _phase == Phase.RUNNING and _show.event.kind == ZonesEventData.Kind.VISIT:
+		_finish(won)
 
 
 func on_choosing_changed(active: bool) -> void:
@@ -531,19 +557,23 @@ func on_hunter_fell(index: int) -> void:
 
 
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
-	_halt()
-	_started = false
+	_stop()
 
 
 func on_boss_requested(_elapsed: float) -> void:
-	_halt()
-	_started = false
+	_stop()
 
 
 ## Chiusi col gigante: fuori non succede più niente.
 func on_arena_entered(_index: int) -> void:
+	_stop()
+
+
+# Chi era ancora tenuto fermo dal boss è libero, anche a visita finita.
+func _stop() -> void:
 	_halt()
 	_started = false
+	visit_over.emit(true)
 
 
 ## Per le prove e la partita automatica.
@@ -580,9 +610,25 @@ func _consider(sim_delta: float) -> void:
 ## primo del mazzo che ha senso. Se non ne ha nessuno si aspetta.
 func due() -> ZonesEventData:
 	for event: ZonesEventData in config.events:
-		if not _acted.has(event.act) and _clock >= config.event_times[event.act] and why_not(event).is_empty():
+		if not _acted.has(event.act) and _is_time(event) and why_not(event).is_empty():
 			return event
 	return null
+
+
+# È cominciato il suo atto? Il boss si fa vivo in un momento libero: passato un po' dall'ultimo evento, e
+# non a ridosso del prossimo.
+func _is_time(event: ZonesEventData) -> bool:
+	if event.kind != ZonesEventData.Kind.VISIT:
+		return event.act < config.event_times.size() and _clock >= config.event_times[event.act]
+	if _clock < config.visit_window.x or _clock > config.visit_window.y or _clock < _ended_at + config.visit_apart:
+		return false
+	for act: int in config.event_times.size():
+		if _acted.has(act) or _clock <= config.event_times[act] - config.visit_apart:
+			continue
+		# È il momento di un altro: se però di quell'atto non può uscire niente, non lo si aspetta.
+		if _clock < config.event_times[act] or config.events.any(func(other: ZonesEventData) -> bool: return other.act == act and other != event and why_not(other).is_empty()):
+			return false
+	return true
 
 
 ## Perché questo evento non può uscire adesso ("" = può).
@@ -608,6 +654,8 @@ func why_not(event: ZonesEventData) -> String:
 			return "" if _find_rivals().x >= 0 else "Non ci sono due eserciti abbastanza grandi, col guardiano in casa"
 		ZonesEventData.Kind.COLOSSUS:
 			return "" if not _freed.is_empty() else "Non hai ancora roccaforti libere"
+		ZonesEventData.Kind.VISIT:
+			return "" if _team_size >= 2 else "Serve almeno un compagno in campo"
 	return ""
 
 
@@ -706,6 +754,9 @@ func _call(event: ZonesEventData) -> void:
 			_show.wholes = Vector2i(_armies[_show.rivals.x], _armies[_show.rivals.y])
 			told.emit("Guerra fra corrotti", "%s contro %s: si scontrano %s" % [_name_of(_show.rivals.x), _name_of(_show.rivals.y), ZonesErrands.side_of(_tamer, _show.at)], event.color)
 			war_called.emit(_show.rivals, _show.at, event.call_seconds)
+		ZonesEventData.Kind.VISIT:
+			_show.at = _tamer
+			told.emit(event.display_name, event.visit.call_line, event.color)
 	_phase = Phase.CALLING
 	_show.phase = _phase
 	event_changed.emit(true)
@@ -810,6 +861,13 @@ func _run_call() -> void:
 				told.emit("Si scontrano!", "Battine %d di una parte sola e aiuti l'altra. O aspetta" % config.war_anger, _show.event.color)
 				sound_wanted.emit(charge_sound)
 				shaken.emit(config.giant_shake.x)
+		ZonesEventData.Kind.VISIT:
+			_show.at = _tamer
+			if _show.left <= 0.0:
+				_begin()
+				visit_began.emit(_show.event.visit)
+				_show.total = maxf(_show.left, 0.01)
+				told.emit(_show.event.display_name, _show.event.visit.start_line, _show.event.color)
 		_:
 			if _show.left <= 0.0:
 				_begin()
@@ -1081,6 +1139,7 @@ func _finish(won: bool, tells: bool = true) -> void:
 	var event: ZonesEventData = _show.event
 	var ran: bool = _phase == Phase.RUNNING
 	_phase = Phase.IDLE
+	_ended_at = _clock
 	match event.kind:
 		ZonesEventData.Kind.RALLY:
 			host_left.emit(not won)
@@ -1133,6 +1192,11 @@ func _finish(won: bool, tells: bool = true) -> void:
 				told.emit("Gli eserciti rientrano", "Fra %d secondi le roccaforti sono di nuovo piene" % roundi(config.muster_seconds), LOST_COLOR)
 		ZonesEventData.Kind.WAR:
 			_end_war(won)
+		ZonesEventData.Kind.VISIT:
+			visit_over.emit(false)
+			told.emit(event.visit.won_line if won else event.visit.lost_line, event.reward if won else event.visit.lost_more, WON_COLOR if won else LOST_COLOR)
+			if won:
+				visit_won.emit()
 		ZonesEventData.Kind.RARE:
 			if won:
 				told.emit("%s è a terra!" % event.line.monster.name_at(0), "Stringi il patto: la passiva la scegli tu", WON_COLOR)
@@ -1239,11 +1303,14 @@ func _halt() -> void:
 			war_ended.emit(false, -1, -1)
 		if _show.event.walks():
 			_dismiss_walker()
+		if _show.event.kind == ZonesEventData.Kind.VISIT:
+			visit_over.emit(true)
 		if _show.event.kind != ZonesEventData.Kind.HUNT:
 			host_left.emit(false)
 		if _show.event.kind == ZonesEventData.Kind.THIEVES:
 			loot_carried.emit(null)
 		_phase = Phase.IDLE
+		_ended_at = _clock
 		_check_prompt()
 		event_shown.emit(null)
 		event_changed.emit(false)
