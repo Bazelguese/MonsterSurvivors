@@ -58,8 +58,8 @@ func notes() -> PackedStringArray:
 			return ["Carica %d su %d" % [charge, data.count], "piena, colpisce tutti", "a terra si scarica"]
 		Kind.STUCK:
 			if stuck_round >= duel._round and stuck_round > 0:
-				return ["PIANTATO: %s" % _fewer()]
-			return ["dopo lo speciale resta piantato", "il giro dopo, %s" % _fewer()]
+				return ["%s: %s" % [data.staying, _fewer()]]
+			return ["dopo lo speciale %s" % data.stays, "il giro dopo, %s" % _fewer()]
 		Kind.RIDDLE:
 			if riddle != null:
 				return ["ENIGMA: %s" % riddle.display_name, "come prima mossa:", "Squilibrio +%d" % data.count]
