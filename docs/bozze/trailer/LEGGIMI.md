@@ -27,3 +27,10 @@ Chiesta da Davide: più meccaniche, mosse, passive, mostri e varietà, un po' pi
 - `python3 tagli2.py` controlla che nessun tratto di ripresa compaia due volte e che non ci siano buchi. Il montaggio lo fa `montaggio.py`, come prima.
 - `mostri.gd` gira la galleria: ogni mostro nel posto del suo elemento, che fa la sua mossa. `trailer.gd` ha in più: squadra e passive a scelta (`--team`, `--passives`), `moves` (una mossa da vicino), `places` (i luoghi), `elites`, `drag` e `save` (due passive).
 - Più di quattro partite insieme non stanno nella memoria di una macchina da 16 GB: la quinta viene chiusa dal sistema.
+
+### Terza stesura (2027-01-02)
+
+Chiesta da Davide: la schermata di scelta nuova (lo schedario "Con chi parti?") e parti delle domande iniziali. Dura 3 minuti e 10.
+
+- Le prime 19 battute sono nuove (`START` in `tagli2.py`): le domande sul lago con le loro scritte, la porta, il cortile, i vestiti, la conca, lo schedario. Il resto è la seconda stesura spostata di 7 battute, sia nei tagli (`LATER`) sia nella musica (`moved`).
+- La galleria ha anche i quattro mostri dell'ottavo gruppo (ripresa `moD`), e i numeri sono quelli di oggi: 40 linee, 120 forme, 185 mosse, 120 passive.

@@ -7765,3 +7765,9 @@ Aperto: giudizio di Davide giocando, e gli fps sul suo PC mentre la telecamera s
 - Nuovi: la galleria dei 36 mostri coi nomi, venti mosse, quattro passive spiegate mentre succedono, sei luoghi, tre duelli con squadre diverse. Musica rifatta a 150 battiti.
 - Nessun file del gioco è cambiato: copioni, musica e tagli in `docs/bozze/trailer/`.
 - Da fare: il giudizio di Davide. Il nome Providence nel titolo di `docs/DESIGN.md` aspetta il suo sì.
+
+## 2027-01-02 — Il trailer introduttivo, terza stesura
+
+- Chiesto da Davide: lo schedario nuovo e parti delle domande iniziali. Ora si apre sul lago, con le domande del gioco; lo schedario prende il posto della fila al tramonto. 3 minuti e 10.
+- Aggiunti alla galleria i quattro mostri dell'ottavo gruppo; numeri aggiornati (40 linee, 120 forme, 185 mosse, 120 passive). Musica allungata di sette battute.
+- Da fare: il giudizio di Davide.

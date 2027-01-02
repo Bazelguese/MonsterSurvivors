@@ -1,11 +1,14 @@
-"""I tagli del trailer introduttivo, seconda stesura (TAGLI=tagli2): 150 battiti al minuto, una battuta = 96 fotogrammi.
+"""I tagli del trailer introduttivo, terza stesura (TAGLI=tagli2): 150 battiti al minuto, una battuta = 96 fotogrammi.
 Regola di Davide (2026-12-30): niente si ripete. Nessun tratto di ripresa compare due volte e ogni scena ha mostri e posti suoi (lo controlla
 `python3 tagli2.py`). from/to e il primo numero di ogni punto di `at` sono in battute, il secondo e' il fotogramma della ripresa.
-Bande nere = momento da film; senza = gioco vero."""
+Bande nere = momento da film; senza = gioco vero.
+START sono le prime battute vere (0-19: le domande sul lago, chi sei, lo schedario). Tutto il resto tiene i numeri della seconda stesura
+(dalla 12 in poi) e in fondo al file slitta di LATER battute, come nella musica."""
 from tagli import WHITE
 
 BPM = 150.0
 B = 96  # fotogrammi in una battuta
+LATER = 7
 
 
 def cut(start, end, clip, frame, sound=0.4, **more):
@@ -18,7 +21,7 @@ def react(start, end, clip, f):
     return cut(start, end, clip, [(start, f), (start + 0.06, f + 5), (start + 0.14, f + 9), (end, f + 9 + (end - start - 0.14) * B * 0.8)], 0.75, kick=[(start, 0.09)])
 
 
-# I trentasei: ripresa di mostri.gd, primo fotogramma (righe TAGLIO), nome di quello stadio.
+# I quaranta: ripresa di mostri.gd, primo fotogramma (righe TAGLIO), nome di quello stadio.
 MONSTERS = {
     "ghepardo": ("moA", 20, "Sciabolampo"), "squalo": ("moA", 109, "Turbomaglio"), "leone": ("moA", 199, "Tarassaleone"),
     "lombrico": ("moA", 294, "Folgoverme"), "gipeto": ("moA", 384, "Avvoltosso"), "colibri": ("moA", 473, "Tifoclo"),
@@ -31,12 +34,16 @@ MONSTERS = {
     "upupa": ("moC", 24, "Florupupa"), "axolotl": ("moC", 113, "Eternotl"), "bruco": ("moC", 203, "Falceottero"),
     "lucciola": ("moC", 296, "Malaluce"), "tasso": ("moC", 384, "Rampasso"), "cuculo": ("moC", 475, "Scroccucù"),
     "elefante": ("moC", 564, "Mastargilla"), "furetto": ("moC", 651, "Mascardo"), "barracuda": ("moC", 739, "Rotaiodonte"),
+    "grillo": ("moD", 19, "Cantabrace"), "canocchia": ("moD", 108, "Pavonda"), "casuario": ("moD", 197, "Elmosauro"), "diavolo": ("moD", 286, "Saguardo"),
     "lumaca": ("moC", 828, "Selvalla"), "cavalluccio": ("moC", 914, "Galoppino"), "medusa": ("moC", 1003, "Ciclomeda"),
 }
-# Uno lungo (mezza battuta) e due corti (un quarto); mai due dello stesso elemento o dello stesso posto di fila.
-PARADE = ["ghepardo", "squalo", "leone", "montone", "clamidosauro", "bruco", "falena", "istrice", "lucciola", "rana", "talpa", "cuculo",
-          "cervo", "scarabeo", "barracuda", "axolotl", "scoiattolo", "elefante", "martin", "furetto", "gipeto", "sfinge", "coniglio", "medusa",
-          "pescepalla", "upupa", "lemure", "colibri", "pipistrello", "scorpione", "formica", "lumaca", "tasso", "tartaruga", "cavalluccio", "lombrico"]
+# Uno lungo (mezza battuta) e due corti (un quarto); nelle battute 15, 19, 22 e 23 quattro corti. Mai due dello stesso posto di fila.
+PARADE = [("ghepardo", 2), ("squalo", 1), ("leone", 1), ("montone", 2), ("clamidosauro", 1), ("bruco", 1), ("casuario", 2), ("falena", 1), ("istrice", 1),
+          ("lucciola", 1), ("rana", 1), ("talpa", 1), ("cuculo", 1),
+          ("cervo", 2), ("scarabeo", 1), ("barracuda", 1), ("axolotl", 2), ("scoiattolo", 1), ("elefante", 1), ("martin", 2), ("furetto", 1), ("canocchia", 1),
+          ("gipeto", 1), ("sfinge", 1), ("coniglio", 1), ("medusa", 1),
+          ("grillo", 2), ("pescepalla", 1), ("upupa", 1), ("diavolo", 2), ("lemure", 1), ("colibri", 1),
+          ("pipistrello", 1), ("scorpione", 1), ("formica", 1), ("lumaca", 1), ("tasso", 1), ("tartaruga", 1), ("cavalluccio", 1), ("lombrico", 1)]
 # Le mosse: ripresa di trailer.gd (take_moves), primo fotogramma (il lampo arriva 8 dopo), nome.
 MOVES = {
     "upheaval": ("mv1", 36, "Upheaval"), "railshot": ("mv1", 141, "Railshot"), "thorn_volley": ("mv1", 246, "Thorn Volley"), "shadow_brood": ("mv1", 351, "Shadow Brood"),
@@ -69,17 +76,25 @@ def row(start, order, book, early, sound):
     return out
 
 
+START = [
+    # Le domande sul lago, con le scritte del gioco
+    cut(0, 2.6, "lago1", [(0, 205), (0.55, 300), (1.6, 510), (2.6, 648)], 0.35, fade=(40, 0), blend=False),
+    cut(2.6, 4, "lago1", [(2.6, 935), (3.5, 1085), (4, 1170)], 0.35, blend=False),
+    cut(4, 6, "lago2", [(4, 1368), (6, 1650)], 0.4, blend=False),
+    cut(6, 7.5, "lago2", [(6, 2560), (7.5, 2742)], 0.4, blend=False),
+    cut(7.5, 9, "lago3", 3750, 0.35, fade=(6, 10)),
+    # Chi sei? La porta, il cortile, i vestiti
+    cut(9, 10.5, "porta", 136, 0.3, fade=(14, 14)),
+    cut(10.5, 13, "corte", 178, 0.25, fade=(16, 0)),
+    *[cut(13 + k / 4.0, 13.25 + k / 4.0, "ward", f, 0.35, kick=[(13 + k / 4.0, 0.05)]) for k, f in enumerate((186, 228, 272, 320, 408, 454, 502, 700))],
+    # Con chi parti? La conca, e lo schedario nella via delle botteghe
+    cut(15, 16.25, "conca", 118, 0.35, fade=(6, 0)),
+    cut(16.25, 16.5, "creature", 150, 0.3),
+    cut(16.5, 19, "schedario", [(16.5, 34), (17.05, 118), (19, 415)], 0.5, blend=False),
+]
 CUTS = [
-    # Chi sei? La cabina, la porta, il cortile, i vestiti
-    cut(0, 3, "notte", 118, 0.3, fade=(50, 0)),
-    cut(3, 4.5, "porta", 136, 0.3, fade=(0, 14)),
-    cut(4.5, 7, "corte", 178, 0.25, fade=(16, 0)),
-    *[cut(7 + k / 4.0, 7.25 + k / 4.0, "ward", f, 0.35, kick=[(7 + k / 4.0, 0.05)]) for k, f in enumerate((186, 228, 272, 320, 408, 454, 502, 700))],
-    # Chi viene con te? La conca, la fila, i trentasei
-    cut(9, 10.5, "conca", 118, 0.35, fade=(6, 0)),
-    cut(10.5, 11, "creature", 140, 0.3),
-    cut(11, 12, "firs", [(11, 112), (12, 400)], 0.5, blend=False),
-    *row(12, [(n, 1 if k % 3 else 2) for k, n in enumerate(PARADE)], MONSTERS, (6, 14), 0.5),
+    # I quaranta
+    *row(12, PARADE, MONSTERS, (6, 14), 0.5),
     # Loro combattono da soli: due squadre, l'orda, i capi, l'All-Out
     cut(24, 26, "playC", 120, 0.6, kick=[(24, 0.07)]),
     cut(26, 28, "playB", 140, 0.6, kick=[(26, 0.07)]),
@@ -152,7 +167,7 @@ CUTS = [
     *[cut(a, z, clip, f, 0.6, kick=[(a, 0.05)]) for a, z, clip, f in (
         (103, 103.5, "v_dpresa", 612), (103.5, 103.75, "v_ride", 262), (103.75, 104, "due1", 2200), (104, 104.25, "pasB", 96), (104.25, 104.5, "mount0", 176),
         (104.5, 104.75, "v_dcoro", 540), (104.75, 105, "via", 260), (105, 105.5, "v_dpad", 530), (105.5, 105.75, "reactB", 502), (105.75, 106, "due2", 1480),
-        (106, 106.25, "v_run", 140), (106.25, 106.5, "playA", 312), (106.5, 106.75, "due3", 1840), (106.75, 107, "hab2", 236))],
+        (106, 106.25, "v_run", 140), (106.25, 106.5, "playA", 312), (106.5, 106.75, "due3", 1840), (106.75, 107, "lago3", 4440))],
     cut(107, 107.35, "v_dom", 1570, 0.7, kick=[(107, 0.1)]),
     cut(107.35, 108, None, 0, 0),
     cut(108, 112, "bagni", 152, 0.2, light=(0.72, 0.42), fade=(0, 60)),
@@ -181,18 +196,16 @@ def passive(name, line, start, end):
 
 FORMULA = dict(size=88, y=1000, **{"in": 0.05, "out": 0.05})
 TEXTS = [
-    ask("Chi sei?", 5.5, 6.95),
-    ask("Chi viene con te?", 9.15, 10.95),
-    tell("36 linee. 108 forme.", 20.2, 23.9, y=150, size=96),
+    tell("40 linee. 120 forme.", 20.2, 23.9, y=150, size=96),
     tell("Loro combattono da soli.", 24.3, 27.8, dx=230),
     ask("E se il tempo si fermasse?", 33.1, 34.45),
-    tell("177 mosse.", 46.2, 49.9, y=150, size=96),
+    tell("185 mosse.", 46.2, 49.9, y=150, size=96),
     ask("Cosa succede se li unisci?", 50.1, 51.45),
     tell("Fulmine + Fuoco = Detonazione", 51.52, 52.48, **FORMULA),
     tell("Fuoco + Acqua = Vapore", 52.52, 53.48, **FORMULA),
     tell("Natura + Fulmine = Rigoglio", 53.52, 54.48, **FORMULA),
     tell("Ce ne sono 28.", 54.55, 55.45, **FORMULA),
-    tell("108 passive. Una sola per mostro.", 55.6, 56.95, size=76, left=90, y=1000),
+    tell("120 passive. Una sola per mostro.", 55.6, 56.95, size=76, left=90, y=1000),
     *passive("Imboscata", "La mossa parte dal cespuglio, non da lei.", 57, 58.5),
     *passive("In formazione", "Quando un compagno scatta, scatta anche lui.", 58.5, 60),
     *passive("Salta su!", "Se un élite sta per colpire un compagno, lo porta via.", 60, 61.5),
@@ -207,6 +220,9 @@ TEXTS = [
 ]
 
 
+START_TEXTS = [ask("Chi sei?", 11.5, 12.95), ask("Chi viene con te?", 15.1, 16.45)]
+
+
 def bands(*films):
     """Bande nere chiuse in questi tratti, aperte altrove; si muovono in poco piu' di un decimo di battuta."""
     out = []
@@ -215,9 +231,27 @@ def bands(*films):
     return out
 
 
-MATTES = bands((0, 6.95), (9, 10.95), (29, 30.95), (33, 34.45), (50, 51.45), (63, 64.9), (67.5, 68.4), (70.5, 74.05), (75, 76.4), (82, 87.95), (103, 103.45), (107, 112.1))
+MATTES = bands((29, 30.95), (33, 34.45), (50, 51.45), (63, 64.9), (67.5, 68.4), (70.5, 74.05), (75, 76.4), (82, 87.95), (103, 103.45), (107, 112.1))
 FLASHES = [(24, 0.3, WHITE), (42, 0.3, WHITE), (98, 0.3, WHITE), (107, 0.35, WHITE)]
-SFX = [(3.2, "lake_moon_out.wav", 0.25), (107, "duel_stomp.wav", 0.6)]
+SFX = [(107, "duel_stomp.wav", 0.6)]
+
+
+def later(x):
+    return x + LATER
+
+
+for _c in CUTS:
+    _c["from"], _c["to"] = later(_c["from"]), later(_c["to"])
+    for _key in ("at", "hear", "kick"):
+        if _key in _c:
+            _c[_key] = [(later(p[0]), p[1]) for p in _c[_key]]
+for _t in TEXTS:
+    _t["from"], _t["to"] = later(_t["from"]), later(_t["to"])
+CUTS = START + CUTS
+TEXTS = START_TEXTS + TEXTS
+MATTES = bands((9, 12.95), (15, 16.45)) + [(later(a), v) for a, v in MATTES]
+FLASHES = [(later(f[0]), *f[1:]) for f in FLASHES]
+SFX = [(later(f[0]), *f[1:]) for f in SFX]
 
 
 def repeated():

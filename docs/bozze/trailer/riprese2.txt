@@ -90,3 +90,11 @@ TRWIN=25-125,265-450,555-760,835-1050,1080-1380,1825-1905 due3 res://scenes/test
 # - duel_flow_test.gd: --setup=<file di data/duel>, --foe=<boss>, righe "D fotogramma segnale", --allout (All-Out pieno appena si puo' scegliere, boss a 5 di vita).
 # - habitat_stage.gd e habitat_guest.gd: scegliere posto e ospite da fuori, senza frustata (li usa mostri.gd). camp_menu_checks.gd: il secondo bivacco con altri sei mostri.
 # - questions_view.gd, evolution_view.gd, zones_entrance_view.gd: senza scritte. project.godot: windows.gd fra gli autoload.
+
+# Terza stesura (2027-01-02), col gioco di quel giorno. `--fast` di test_squad_screen (solo nella copia) passa venti mostri dello schedario, uno ogni 17 fotogrammi.
+# Qui le scritte delle domande restano: sono quelle del gioco.
+- moD res://trailer/mostri.tscn --list=grillo:3:signatures/face_the_music:fire,canocchia:3:signatures/punch_drunk:water,casuario:3:signatures/no_stone_unturned:earth,diavolo:3:signatures/heads_or_tails:nature
+- schedario res://scenes/tests/test_squad_screen.tscn --tour --fast
+TRWIN=200-660,925-1175 lago1 res://scenes/tests/test_questions.tscn --tour
+TRWIN=1360-1660,2550-2750 lago2 res://scenes/tests/test_questions.tscn --tour
+TRWIN=3735-3905,4420-4500 lago3 res://scenes/tests/test_questions.tscn --tour

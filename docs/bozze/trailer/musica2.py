@@ -1,4 +1,4 @@
-"""La musica del trailer introduttivo (il secondo): strumenti del gioco (tools/music_*.py), Re minore, 150 bpm, 112 battute (una battuta = 1,6 s = 96 fotogrammi).
+"""La musica del trailer introduttivo (il secondo): strumenti del gioco (tools/music_*.py), Re minore, 150 bpm, 119 battute (una battuta = 1,6 s = 96 fotogrammi).
 Uso: python3 musica2.py <file.wav> [battuta d'inizio battuta di fine]."""
 import os
 import sys
@@ -16,11 +16,14 @@ from sfx_bake import RATE  # noqa: E402
 
 BEAT = 60.0 / 150.0
 BAR = BEAT * 4
-BARS = 112
+BARS = 119
 N = int((BARS * BAR + 3.0) * RATE)
 TRIAD = {"Dm": (62, 65, 69), "Bb": (62, 65, 70), "C": (64, 67, 72), "A": (61, 64, 69), "Gm": (62, 67, 70),
          "F": (60, 65, 69), "D": (62, 66, 69), "Eb": (63, 67, 70)}
 BASS = {"Dm": 38, "Bb": 34, "C": 36, "A": 33, "Gm": 31, "F": 29, "D": 38, "Eb": 27}
+
+
+PARADE_OF_FOUR = (15, 19, 22, 23)  # battute della sfilata con quattro mostri da un quarto
 
 
 class Bus:
@@ -51,6 +54,11 @@ def hall(seconds, seed, dark):
     return ir / np.sqrt(np.sum(ir ** 2))
 
 
+def moved(bar):
+    """Dove cade nel trailer la battuta `bar` della seconda stesura."""
+    return bar + (6 if bar < 11 else 7)
+
+
 def score():
     b = {name: Bus(*args) for name, args in {
         "drone": (0.0, 900.0, None, 0.35, 1.0), "pad": (0.2, 3200.0, 90.0, 0.4, 1.0),
@@ -60,7 +68,10 @@ def score():
         "drum": (0.0, None, None, 0.16, 1.0), "timp": (-0.1, None, None, 0.25, 1.0),
         "cym": (0.2, None, 300.0, 0.25, 1.0), "choir": (0.0, 5500.0, 110.0, 0.5, 1.0),
         "bell": (0.2, None, None, 0.45, 1.0), "sub": (0.0, 400.0, None, 0.0, 1.0)}.items()}
-    at = lambda bar, beat=0.0: bar * BAR + beat * BEAT  # noqa: E731
+    # Terza stesura: davanti ci sono sei battute nuove (le domande sul lago), e una in piu' prima della 11 (lo schedario). Il resto della
+    # partitura conserva i numeri di battuta della seconda stesura: li sposta `at`. `new[0]` acceso = battute contate dall'inizio vero.
+    new = [False]
+    at = lambda bar, beat=0.0: (bar if new[0] else moved(bar)) * BAR + beat * BEAT  # noqa: E731
 
     def chord(bus, name, bar, length, g, make, octave=0, seed=0):
         for k, m in enumerate(TRIAD[name]):
@@ -196,10 +207,34 @@ def score():
             for m in TRIAD[name]:
                 b["stab"].add(brass(m - 12, BEAT * 0.4, bar), at(bar, pos), 0.26 * v * g)
             b["low"].add(string_stac(r, BEAT * 0.5, bar), at(bar, pos), 0.4 * v * g)
+        if bar in PARADE_OF_FOUR:
+            b["drum"].add(taiko(0), at(bar, 1.0), 0.6 * g)
+            for m in TRIAD[name]:
+                b["stab"].add(brass(m - 12, BEAT * 0.4, bar), at(bar, 1.0), 0.2 * g)
         for pos in (1.0, 2.5, 3.5):
             b["drum"].add(snare(1), at(bar, pos), 0.2 * g)
         for k in range(16):
             b["low"].add(string_stac(r + 12, BEAT * 0.2, k), at(bar, k / 4), (0.2 if k % 4 else 0.3) * g)
+
+    # Le domande sul lago (battute vere 0-9): un pedale, l'arpa che chiede, le sciarpe una nota per una, la luna rossa (6), la domanda (7,5).
+    new[0] = True
+    low_drone(0, 6.4, 0.36, 21)
+    for bar, beat, m, g in ((0, 2, 62, 0.4), (1, 1, 69, 0.4), (1, 3, 74, 0.3), (2, 2, 69, 0.34), (2, 3, 65, 0.3)):
+        b["harp"].add(harp(m, int(bar * 4 + beat)), at(bar, beat), g)
+    for k, m in enumerate((62, 65, 69, 70, 74, 77, 81, 82)):
+        b["harp"].add(harp_fast(m), at(3, 0.25 + k * 0.25), 0.3)
+    tune("solo", violin, 4, [(None, 2), (69, 0.5), (74, 0.5), (77, 1), (81, 1.5), (79, 0.5), (77, 2)], 0.24, 0, 31)
+    chord("pad", "Dm", 3, BAR * 2.9, 0.12, strings, 0, 32)
+    suck(6, 0.6, 0.5)
+    boom(6, 0.9, 2.4)
+    for q in range(6):
+        heart(6, q, 0.7)
+    chord("choir", "Eb", 6, BAR * 1.45, 0.15, choir, -12, 33)
+    boom(7.5, 0.5, 1.8)
+    chord("choir", "Dm", 7.5, BAR * 1.5, 0.13, choir, -12, 34)
+    b["harp"].add(harp(81, 35), at(7.5), 0.36)
+    b["harp"].add(harp(77, 36), at(8, 1), 0.3)
+    new[0] = False
 
     # 0-9: la cabina di notte, la porta, il cortile (4,5), i vestiti (7).
     low_drone(0, 7.2, 0.42)
@@ -226,8 +261,13 @@ def score():
     # 9-12: la conca di giorno, la fila al tramonto.
     for bar, name in ((9, "Bb"), (10, "F"), (11, "C")):
         bright(bar, name, 1.05)
+    new[0] = True
+    bright(17, "Gm", 1.05)  # la battuta in piu' dello schedario
+    tune("solo", flute, 17, [(82, 1), (79, 0.5), (82, 0.5), (86, 1), (84, 1)], 0.32)
+    new[0] = False
     b["cym"].add(crash(), at(9), 0.16)
-    tune("solo", flute, 9, [(77, 1.5), (79, 0.5), (81, 1), (82, 1), (84, 2), (81, 1), (77, 1), (79, 1.5), (81, 0.5), (79, 1), (76, 1)], 0.32)
+    tune("solo", flute, 9, [(77, 1.5), (79, 0.5), (81, 1), (82, 1), (84, 2), (81, 1), (77, 1)], 0.32)
+    tune("solo", flute, 11, [(79, 1.5), (81, 0.5), (79, 1), (76, 1)], 0.32)
     for k in range(16):
         b["low"].add(string_stac(48, BEAT * 0.2, k), at(11, k / 4), 0.08 + 0.02 * k)
     roll(11, 12, 0.7)
@@ -543,9 +583,9 @@ def main():
     for n, x in done.items():
         print("%-6s picco %.2f  rms %.3f" % (n, np.abs(x).max(), np.sqrt(np.mean(x ** 2))))
     x = sum(done.values())
-    # Il tempo fermo (battute 34,5-38): ovattato, come nel gioco; si riapre col colpo.
-    a, z = int(34.52 * BAR * RATE), int(38.2 * BAR * RATE)
-    e = int(39.0 * BAR * RATE)
+    # Il tempo fermo (battute 34,5-38 della seconda stesura): ovattato, come nel gioco; si riapre col colpo.
+    a, z = int(moved(34.52) * BAR * RATE), int(moved(38.2) * BAR * RATE)
+    e = int(moved(39.0) * BAR * RATE)
     muffled = np.stack([filt(c, "low", 750.0) for c in x])
     m = np.zeros(N)
     m[a:z] = 1.0
